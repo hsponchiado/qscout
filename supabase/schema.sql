@@ -1,0 +1,48 @@
+create extension if not exists "uuid-ossp";
+
+create table profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  university text not null,
+  program text,
+  year_of_study smallint,
+  career_interests text[] default '{}',
+  skills text[] default '{}',
+  excluded_types text[] default '{}',
+  created_at timestamptz default now()
+);
+
+alter table profiles add column if not exists display_name text;
+alter table profiles add column if not exists study_stage text;
+alter table profiles add column if not exists academic_standing text;
+alter table profiles add column if not exists financial_need text;
+alter table profiles add column if not exists residency text;
+alter table profiles add column if not exists eligibility_groups text[] default '{}';
+alter table profiles add column if not exists funding_amount text;
+alter table profiles add column if not exists application_effort text;
+
+create table opportunities (
+  id uuid primary key default uuid_generate_v4(),
+  title text not null,
+  organization text not null,
+  category text not null,
+  description text not null,
+  source_url text unique not null,
+  deadline timestamptz,
+  tags text[] default '{}',
+  created_at timestamptz default now()
+);
+
+create table opportunity_feedback (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  opportunity_id uuid not null references opportunities(id) on delete cascade,
+  action text not null check (action in ('saved','dismissed','applied','more_like_this')),
+  created_at timestamptz default now(),
+  unique(user_id, opportunity_id, action)
+);
+
+alter table profiles enable row level security;
+alter table opportunity_feedback enable row level security;
+create policy "users manage own profile" on profiles for all using (auth.uid() = id);
+create policy "users manage own feedback" on opportunity_feedback for all using (auth.uid() = user_id);

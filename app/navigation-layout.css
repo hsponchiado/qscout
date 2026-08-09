@@ -1,0 +1,4 @@
+/* The card navigator replaces the desktop sidebar and keeps the feed centered. */
+.sidebar{display:none}
+.content{width:min(900px,100%);margin-left:auto;margin-right:auto;padding-top:146px}
+@media(max-width:760px){.content{padding-top:112px}}
