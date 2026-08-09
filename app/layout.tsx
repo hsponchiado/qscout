@@ -3,8 +3,8 @@ import "./globals.css";
 import "./navigation-layout.css";
 
 export const metadata: Metadata = {
-  title: "QScout | Opportunities that fit",
-  description: "A personal opportunity feed for university students."
+  title: "QScout | Scholarships that fit",
+  description: "A personalized scholarship and bursary finder for Queen's students."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

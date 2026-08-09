@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import {
   Bell,
   Bookmark,
   BriefcaseBusiness,
-  ChevronDown,
   Clock3,
   ExternalLink,
   GraduationCap,
@@ -65,79 +64,6 @@ const scholarshipRequirements = [
     detail: "When requested, prepare statements, references, proof of enrollment, transcripts, and any financial or identity documentation before the award’s deadline.",
   },
 ] as const;
-
-const scholarshipSources = [
-  { label: "Queen’s Financial Aid & Awards overview", url: "https://www.queensu.ca/registrar/financial-aid" },
-  { label: "Current-student application forms and deadlines", url: "https://www.queensu.ca/registrar/financial-aid/application-forms" },
-  { label: "Queen’s General Bursary eligibility", url: "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/general-bursary" },
-  { label: "Ontario Graduate Scholarship requirements", url: "https://www.queensu.ca/grad-postdoc/grad-studies/funding/ontario-graduate-scholarship" },
-] as const;
-
-type ScholarshipAnswers = {
-  studyStage: "current-undergrad" | "entering-undergrad" | "graduate";
-  financialNeed: "yes" | "no" | "unsure";
-  residency: "canadian" | "us" | "international" | "unsure";
-  academicStanding: "strong" | "other" | "unsure";
-  specialGroup: "none" | "indigenous" | "black-racialized" | "disability";
-  athlete: "yes" | "no";
-};
-
-const scholarshipRecommendations = (answers: ScholarshipAnswers) => {
-  const routes: { title: string; reason: string; url: string }[] = [];
-  const undergrad = answers.studyStage !== "graduate";
-  const needPossible = answers.financialNeed !== "no";
-
-  if (answers.studyStage === "current-undergrad" && needPossible) {
-    routes.push({
-      title: "Queen’s General Bursary",
-      reason: "A strong starting point for current undergraduates who may have demonstrated financial need. Government student-aid assessment may also be required.",
-      url: "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/general-bursary",
-    });
-  }
-  if (answers.studyStage === "entering-undergrad" && needPossible) {
-    routes.push({
-      title: "Undergraduate admission bursaries",
-      reason: "Admission bursaries are designed for students entering first-year undergraduate studies and are assessed through the Financial Aid and Awards Profile in SOLUS.",
-      url: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries",
-    });
-  }
-  if (answers.studyStage === "entering-undergrad" && needPossible && ["indigenous", "black-racialized", "disability"].includes(answers.specialGroup)) {
-    routes.push({
-      title: "Commitment Bursary",
-      reason: "This route is for entering first-year students who self-identify with an underserved or underrepresented group and demonstrate financial need.",
-      url: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries",
-    });
-  }
-  if (undergrad && answers.academicStanding !== "other") {
-    routes.push({
-      title: "Automatic undergraduate awards",
-      reason: "Queen’s automatically considers eligible students for some grades-based admission or in-course awards, so check SOLUS and your faculty notifications even when no separate application is listed.",
-      url: "https://www.queensu.ca/registrar/financial-aid",
-    });
-  }
-  if (answers.studyStage === "graduate" && answers.academicStanding !== "other") {
-    routes.push({
-      title: "Ontario Graduate Scholarship (OGS)",
-      reason: "OGS is a merit-based graduate scholarship. Queen’s lists a first-class/A- academic minimum for the applicable study stage.",
-      url: "https://www.queensu.ca/grad-postdoc/grad-studies/funding/ontario-graduate-scholarship",
-    });
-  }
-  if (answers.athlete === "yes" && answers.studyStage === "current-undergrad") {
-    routes.push({
-      title: "Athletic scholarships and bursaries",
-      reason: "Upper-year students participating on a Queen’s inter-university team may be eligible for athletic awards; some named bursaries use the General Bursary application.",
-      url: "https://www.queensu.ca/registrar/financial-aid/specific-students",
-    });
-  }
-  if (answers.residency === "international" || answers.residency === "us") {
-    routes.push({
-      title: "International and U.S. student financial aid",
-      reason: "Citizenship and residency can change which awards you can apply for, so start with Queen’s international/U.S. funding guidance before applying.",
-      url: "https://www.queensu.ca/registrar/financial-aid",
-    });
-  }
-  return routes;
-};
 
 const apiUrl = process.env.NEXT_PUBLIC_QSCOUT_API_URL ?? "http://localhost:8000";
 
@@ -235,19 +161,18 @@ export default function HomePage() {
   const [saved, setSaved] = useState<string[]>([]);
   const [applied, setApplied] = useState<string[]>([]);
   const [feedStatus, setFeedStatus] = useState<"fallback" | "loading" | "live">("fallback");
-  const [message, setMessage] = useState("Start the live collector to load individual research and internship postings.");
+  const [message, setMessage] = useState("Personalized scholarships, bursaries, and awards for your path.");
   const [greeting, setGreeting] = useState("Good morning");
-  const [activeFilter, setActiveFilter] = useState<OpportunityFilter>("Best matches");
-  const [scholarshipAnswers, setScholarshipAnswers] = useState<ScholarshipAnswers>({
-    studyStage: "current-undergrad",
-    financialNeed: "unsure",
-    residency: "unsure",
-    academicStanding: "unsure",
-    specialGroup: "none",
-    athlete: "no",
-  });
-
-  const matchingItems = items.filter((item) => matchesFilter(item, activeFilter));
+  const [activeFilter, setActiveFilter] = useState<OpportunityFilter>("Scholarships");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+  const searchedItems = searchQuery.trim()
+    ? items.filter((item) => `${item.title} ${item.organization} ${item.category} ${item.description} ${item.tags.join(" ")}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : items;
+  const matchingItems = searchedItems.filter((item) => matchesFilter(item, activeFilter));
   const personalizedItems = profile ? matchingItems.filter((item) => relevanceScore(item, profile) > 0) : matchingItems;
   const filteredItems = (personalizedItems.length > 0 ? personalizedItems : matchingItems).sort((left, right) => relevanceScore(right, profile) - relevanceScore(left, profile));
   const countFor = (filter: OpportunityFilter) => {
@@ -260,6 +185,23 @@ export default function HomePage() {
     event.currentTarget.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
     event.currentTarget.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
   };
+
+  useEffect(() => {
+    if (isSearchOpen) searchInputRef.current?.focus();
+  }, [isSearchOpen]);
+
+  useEffect(() => {
+    if (!isSearchOpen && !isNotificationsOpen) return;
+    const closeOnOutsideClick = (event: globalThis.PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !headerActionsRef.current?.contains(target)) {
+        setIsSearchOpen(false);
+        setIsNotificationsOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [isSearchOpen, isNotificationsOpen]);
 
   const remove = (id: string, text: string) => {
     setItems((current) => current.filter((item) => item.id !== id));
@@ -301,6 +243,10 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("section") === "scholarships") setActiveFilter("Scholarships");
+  }, []);
+
+  useEffect(() => {
     const supabase = getSupabaseClient();
     if (!supabase) {
       setUser(null);
@@ -320,34 +266,16 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!profile) return;
-    const controller = new AbortController();
-    setFeedStatus("loading");
-    fetch(`${apiUrl}/opportunities`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Opportunity API returned ${response.status}`);
-        return response.json() as Promise<unknown>;
-      })
-      .then((data) => {
-        if (!Array.isArray(data) || data.length === 0) throw new Error("No opportunities returned");
-        const postings = data
-          .map((item) => normalizeOpportunity(item as Record<string, unknown>))
-          .filter((item) => item.isPosting);
-        setItems(postings);
-        setFeedStatus("live");
-        setMessage("Fresh opportunities, matched to your path.");
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setItems([]);
-        setFeedStatus("fallback");
-        setMessage("The live collector is offline. Start the QScout API to load individual postings.");
-      });
-    return () => controller.abort();
+    setItems([]);
+    setFeedStatus("live");
+    setMessage("Personalized scholarships, bursaries, and awards for your path.");
   }, [profile]);
 
   const completeOnboarding = async (nextProfile: StudentProfile) => {
     if (!user) return;
     await saveProfile(nextProfile, user.id);
+    window.localStorage.setItem("qscout-opportunity-types", JSON.stringify(nextProfile.opportunityTypes));
+    window.sessionStorage.setItem("qscout-scholarship-profile", JSON.stringify(nextProfile));
     setProfile(nextProfile);
   };
 
@@ -369,48 +297,32 @@ export default function HomePage() {
       <section className="content" id="digest">
         <header>
           <div>
-            <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • LIVE SOURCES</p>
+            <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p>
             <h1>{greeting}, {profile.name} <span>✦</span></h1>
             <p className="subhead">{message}</p>
           </div>
-          <div className="header-actions"><button className="icon-button" aria-label="Search"><Search size={20} /></button><button className="icon-button notification" aria-label="Notifications"><Bell size={20} /><i /></button></div>
+          <div className="header-actions" ref={headerActionsRef}>
+            <button className="icon-button" aria-label="Search opportunities" aria-expanded={isSearchOpen} aria-controls="dashboard-search" onClick={() => { setIsSearchOpen((current) => !current); setIsNotificationsOpen(false); }}><Search size={20} /></button>
+            <button className="icon-button notification" aria-label="Notifications" aria-expanded={isNotificationsOpen} aria-controls="dashboard-notifications" onClick={() => { setIsNotificationsOpen((current) => !current); setIsSearchOpen(false); }}><Bell size={20} /><i /></button>
+            {isSearchOpen && <div className="dashboard-popover dashboard-search-popover" id="dashboard-search"><label htmlFor="opportunity-search"><Search size={16} /><input ref={searchInputRef} id="opportunity-search" type="search" placeholder="Search opportunities" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} /></label>{searchQuery && <button type="button" className="popover-clear" onClick={() => setSearchQuery("")}>Clear search</button>}</div>}
+            {isNotificationsOpen && <div className="dashboard-popover dashboard-notifications-popover" id="dashboard-notifications"><div className="popover-heading"><strong>Notifications</strong><button type="button" className="popover-close" aria-label="Close notifications" onClick={() => setIsNotificationsOpen(false)}><X size={15} /></button></div><div className="notification-item"><span className="notification-dot" />Your scholarship catalogue and eligibility workspace are ready.</div>{saved.length > 0 && <div className="notification-item"><span className="notification-dot saved-dot" />You have {saved.length} saved scholarship {saved.length === 1 ? "match" : "matches"} to review.</div>}{applied.length > 0 && <div className="notification-item"><span className="notification-dot applied-dot" />You have marked {applied.length} scholarship {applied.length === 1 ? "application" : "applications"} as applied.</div>}{saved.length === 0 && applied.length === 0 && <p className="notification-empty">You&apos;re all caught up.</p>}</div>}
+          </div>
         </header>
 
-        <div className="filters">
-          {(["Best matches", "Research", "Scholarships", "Internships"] as OpportunityFilter[]).map((filter) => (
-            <button
-              className={`filter ${activeFilter === filter ? "selected" : ""}`}
-              key={filter}
-              onClick={() => setActiveFilter(filter)}
-              onPointerMove={moveSpecular}
-              aria-pressed={activeFilter === filter}
-            >
-              {filter}{filter === "Best matches" && <span>{countFor(filter)}</span>}
-            </button>
-          ))}
-        </div>
-        <div className="feed-title"><div><h2>Your opportunity digest</h2><p>{feedStatus === "loading" ? "Checking for current individual postings…" : feedStatus === "live" ? "Updated from live public postings" : "Live collector offline"}</p></div><button className="sort">This week <ChevronDown size={16} /></button></div>
+        <div className="feed-title"><div><h2>Your scholarship dashboard</h2><p>Compare awards, answer eligibility questions, and keep track of what to apply for.</p></div></div>
 
         {activeFilter === "Scholarships" && <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
           <div className="scholarship-matcher">
-            <div className="scholarship-guide-heading"><div><p className="type">PERSONALIZED SCHOLARSHIP MATCHER</p><h2>Answer a few questions first</h2><p>These answers stay on this page for now. They help QScout point you toward the right Queen’s funding routes.</p></div><div className="scholarship-badge"><Sparkles size={18} />Tailored to you</div></div>
-            <div className="scholarship-questions">
-              <label>What are you applying as?<select value={scholarshipAnswers.studyStage} onChange={(event) => setScholarshipAnswers((current) => ({ ...current, studyStage: event.target.value as ScholarshipAnswers["studyStage"] }))}><option value="current-undergrad">Current undergraduate student</option><option value="entering-undergrad">Entering first-year undergraduate</option><option value="graduate">Graduate student or applicant</option></select></label>
-              <label>Do you have financial need?<select value={scholarshipAnswers.financialNeed} onChange={(event) => setScholarshipAnswers((current) => ({ ...current, financialNeed: event.target.value as ScholarshipAnswers["financialNeed"] }))}><option value="yes">Yes</option><option value="no">No</option><option value="unsure">I&apos;m not sure</option></select></label>
-              <label>Citizenship or residency<select value={scholarshipAnswers.residency} onChange={(event) => setScholarshipAnswers((current) => ({ ...current, residency: event.target.value as ScholarshipAnswers["residency"] }))}><option value="canadian">Canadian citizen or permanent resident</option><option value="us">U.S. student</option><option value="international">International student</option><option value="unsure">I&apos;m not sure</option></select></label>
-              <label>Academic standing<select value={scholarshipAnswers.academicStanding} onChange={(event) => setScholarshipAnswers((current) => ({ ...current, academicStanding: event.target.value as ScholarshipAnswers["academicStanding"] }))}><option value="strong">Strong academic standing (around A-/80%+)</option><option value="other">Below that or not merit-focused</option><option value="unsure">I&apos;m not sure</option></select></label>
-              <label>Special eligibility group<select value={scholarshipAnswers.specialGroup} onChange={(event) => setScholarshipAnswers((current) => ({ ...current, specialGroup: event.target.value as ScholarshipAnswers["specialGroup"] }))}><option value="none">None / prefer not to say</option><option value="indigenous">Indigenous student</option><option value="black-racialized">Black or racialized student</option><option value="disability">Student with a disability</option></select></label>
-              <label>Are you a Queen&apos;s varsity athlete?<select value={scholarshipAnswers.athlete} onChange={(event) => setScholarshipAnswers((current) => ({ ...current, athlete: event.target.value as ScholarshipAnswers["athlete"] }))}><option value="no">No</option><option value="yes">Yes</option></select></label>
-            </div>
-            <button className="scholarship-submit" type="button" onClick={() => { window.sessionStorage.setItem("qscout-scholarship-answers", JSON.stringify(scholarshipAnswers)); router.push("/scholarships"); }}>Find my scholarships <Sparkles size={16} /></button>
+            <div className="scholarship-guide-heading"><div><p className="type">PERSONALIZED SCHOLARSHIP MATCHER</p><h2>Your scholarship profile is ready</h2><p>QScout will use your program, year, and eligibility answers to narrow the catalogue. Each scholarship can still ask a specific follow-up when needed.</p></div><div className="scholarship-badge"><Sparkles size={18} />Tailored to you</div></div>
+            <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "—"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><button className="scholarship-submit" type="button" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div>
           </div>
           <div className="scholarship-guide-heading"><div><p className="type">QUEEN’S SCHOLARSHIPS &amp; AWARDS</p><h2 id="scholarship-guide-title">The requirements most awards have in common</h2><p>Use this as a preparation checklist. Every award has its own eligibility rules, and some Queen’s awards require no separate application.</p></div><div className="scholarship-badge"><Sparkles size={18} />Checklist</div></div>
           <div className="scholarship-grid">{scholarshipRequirements.map((requirement, index) => <div className="scholarship-requirement" key={requirement.label}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{requirement.label}</h3><p>{requirement.detail}</p></div></div>)}</div>
           <div className="scholarship-note"><Sparkles size={16} /><p><b>Important:</b> automatic awards do not need a separate application. Need-based bursaries and many named awards may require the SOLUS Financial Aid &amp; Awards Profile or another application.</p></div>
-          <div className="scholarship-links"><span>Official Queen’s guides</span>{scholarshipSources.map((source) => <a href={source.url} target="_blank" rel="noreferrer" key={source.url}>{source.label}<ExternalLink size={13} /></a>)}</div>
+          <div className="scholarship-links"><span>All scholarship requirements and questions appear inside the QScout match workspace.</span></div>
         </section>}
 
-        <div className="opportunity-list">
+        {false && <div className="opportunity-list">
           {filteredItems.map((item) => (
             <article className="opportunity" key={item.id}>
               <div className={`opportunity-icon ${item.color}`}>{item.category.toLowerCase().includes("research") ? <GraduationCap size={24} /> : item.category.toLowerCase().includes("scholar") ? <Heart size={23} /> : <BriefcaseBusiness size={23} />}</div>
@@ -428,10 +340,7 @@ export default function HomePage() {
               </div>
             </article>
           ))}
-        </div>
-        {feedStatus === "loading" && <div className="empty"><Sparkles size={24} /><h2>Loading live postings…</h2><p>Checking public job feeds for current research and internship roles.</p></div>}
-        {feedStatus === "fallback" && <div className="empty"><Sparkles size={24} /><h2>Live postings are offline.</h2><p>Start the QScout API in a second terminal, then refresh this page.</p><code>uvicorn app.main:app --reload</code></div>}
-        {feedStatus === "live" && filteredItems.length === 0 && activeFilter !== "Scholarships" && <div className="empty"><Sparkles size={24} /><h2>No {activeFilter.toLowerCase()} postings found.</h2><p>Try another category or check back soon as public sources are refreshed.</p></div>}
+        </div>}
       </section>
     </main>
   );

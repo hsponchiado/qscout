@@ -8,9 +8,9 @@ import styles from "./CardNav.module.css";
 type NavigationItem = { label: string; color: string; links: { label: string; href: string }[] };
 
 const items: NavigationItem[] = [
-  { label: "Discover", color: "#11335D", links: [{ label: "New this week", href: "/new-this-week" }, { label: "Closing soon", href: "/closing-soon" }] },
-  { label: "My progress", color: "#9D1939", links: [{ label: "Saved opportunities", href: "/saved-opportunities" }, { label: "Applications", href: "/applications" }] },
-  { label: "Your profile", color: "#EEBD31", links: [{ label: "Match preferences", href: "#digest" }, { label: "Notifications", href: "#digest" }] }
+  { label: "Scholarships", color: "#11335D", links: [{ label: "Find scholarships", href: "/scholarships" }, { label: "General answers", href: "/scholarship" }] },
+  { label: "My progress", color: "#EEBD31", links: [{ label: "Scholarship matches", href: "/scholarships?view=matches" }, { label: "Needs review", href: "/scholarships?view=review" }] },
+  { label: "Your profile", color: "#9D1939", links: [{ label: "Settings", href: "/settings" }, { label: "Notifications", href: "/settings#notifications" }] }
 ];
 
 export function CardNav({ onSignOut }: { onSignOut: () => Promise<void> }) {

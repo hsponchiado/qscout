@@ -11,6 +11,13 @@ export type StudentProfile = {
   skills: string[];
   opportunityTypes: string[];
   exclusions: string[];
+  studyStage?: string;
+  academicStanding?: string;
+  financialNeed?: string;
+  residency?: string;
+  eligibilityGroups?: string[];
+  fundingAmount?: string;
+  applicationEffort?: string;
 };
 
 let client: SupabaseClient | null | undefined;
@@ -26,7 +33,7 @@ export function getSupabaseClient() {
 export async function loadProfile(userId: string): Promise<StudentProfile | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("profiles").select("display_name, university, program, year_of_study, career_interests, skills, excluded_types").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error || !data) return null;
   return {
     name: data.display_name ?? "",
@@ -36,14 +43,21 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
     interests: data.career_interests ?? [],
     skills: data.skills ?? [],
     opportunityTypes: [],
-    exclusions: data.excluded_types ?? []
+    exclusions: data.excluded_types ?? [],
+    studyStage: data.study_stage ?? undefined,
+    academicStanding: data.academic_standing ?? undefined,
+    financialNeed: data.financial_need ?? undefined,
+    residency: data.residency ?? undefined,
+    eligibilityGroups: data.eligibility_groups ?? [],
+    fundingAmount: data.funding_amount ?? undefined,
+    applicationEffort: data.application_effort ?? undefined,
   };
 }
 
 export async function saveProfile(profile: StudentProfile, userId: string) {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error("Supabase is not configured.");
-  const { error } = await supabase.from("profiles").upsert({
+  const values = {
     id: userId,
     display_name: profile.name,
     university: profile.university,
@@ -51,7 +65,28 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     year_of_study: Number(profile.year) || null,
     career_interests: profile.interests,
     skills: profile.skills,
-    excluded_types: profile.exclusions
+    excluded_types: profile.exclusions,
+    study_stage: profile.studyStage ?? null,
+    academic_standing: profile.academicStanding ?? null,
+    financial_need: profile.financialNeed ?? null,
+    residency: profile.residency ?? null,
+    eligibility_groups: profile.eligibilityGroups ?? [],
+    funding_amount: profile.fundingAmount ?? null,
+    application_effort: profile.applicationEffort ?? null,
+  };
+  const { error } = await supabase.from("profiles").upsert(values);
+  if (!error) return;
+  // Older projects may not have the optional scholarship columns yet. Keep
+  // the core profile save working until the migration is run.
+  const legacy = await supabase.from("profiles").upsert({
+    id: userId,
+    display_name: profile.name,
+    university: profile.university,
+    program: profile.program,
+    year_of_study: Number(profile.year) || null,
+    career_interests: profile.interests,
+    skills: profile.skills,
+    excluded_types: profile.exclusions,
   });
-  if (error) throw error;
+  if (legacy.error) throw legacy.error;
 }

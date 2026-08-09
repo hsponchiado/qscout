@@ -13,6 +13,13 @@ create table profiles (
 );
 
 alter table profiles add column if not exists display_name text;
+alter table profiles add column if not exists study_stage text;
+alter table profiles add column if not exists academic_standing text;
+alter table profiles add column if not exists financial_need text;
+alter table profiles add column if not exists residency text;
+alter table profiles add column if not exists eligibility_groups text[] default '{}';
+alter table profiles add column if not exists funding_amount text;
+alter table profiles add column if not exists application_effort text;
 
 create table opportunities (
   id uuid primary key default uuid_generate_v4(),
