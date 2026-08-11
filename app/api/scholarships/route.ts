@@ -49,7 +49,7 @@ function clean(value: string) {
     .replace(/&amp;/gi, "&")
     .replace(/&quot;/gi, '"')
     .replace(/&#039;|&#39;/gi, "'")
-    .replace(/&rsquo;|&apos;/gi, "'")
+    .replace(/&rsquo;|&apos;/gi, "’")
     .replace(/&ldquo;|&rdquo;/gi, '"')
     .replace(/\s+/g, " ")
     .trim();
