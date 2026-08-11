@@ -38,6 +38,10 @@ type CatalogueAward = {
   section: string;
   title: string;
   details: string;
+  sourceUrl: string;
+  sourceLabel: string;
+  applicationRequired: boolean;
+  audience?: "entering-undergrad";
 };
 
 type ScholarshipContext = {
@@ -125,6 +129,7 @@ function yearLooksRelevant(text: string, year: string) {
 function initiallyLooksEligible(award: CatalogueAward, context: ScholarshipContext) {
   const text = catalogueText(award);
   if (!programLooksRelevant(text, context.program) || !yearLooksRelevant(text, context.year)) return false;
+  if (award.audience === "entering-undergrad" && context.studyStage !== "entering-undergrad") return false;
   if (context.studyStage !== "graduate" && /\bgraduate student|graduate program|graduate degree|master'?s|doctoral\b/.test(text) && !/undergraduate|any year of an undergraduate/.test(text)) return false;
   if (context.studyStage === "graduate" && /\bundergraduate student|undergraduate degree|entering first year of an undergraduate\b/.test(text) && !/graduate/.test(text)) return false;
   if (context.residency === "canadian" && /japanese nationality|citizens of ukraine|ukrainian students/.test(text)) return false;
@@ -391,14 +396,17 @@ function CatalogueCard({ award, context, answers, onAnswer }: { award: Catalogue
   const relevance = catalogueRelevance(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
-  const applicationHint = award.details.match(/(?:application|apply|applications|submit|nomination)[^.]{0,180}/i)?.[0] ?? "Application instructions are included in the award details shown below.";
+  const extractedApplicationHint = award.details.match(/(?:application|apply|applications|submit|nomination)[^.]{0,180}/i)?.[0];
+  const applicationHint = extractedApplicationHint ?? (award.applicationRequired
+    ? "Application instructions are included in the award details shown below."
+    : "This is an automatic award — Queen's considers you without a separate application.");
   const requirementSentences = award.details.split(/(?<=[.!?])\s+/).filter(Boolean);
 
   return <article className={`scholarship-match-card catalogue-award ${evaluation.status}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div>
-    <div className="scholarship-match-meta"><span><b>Profile fit:</b> {relevance >= 8 ? "High" : relevance >= 4 ? "Good" : "Broad match"}</span><span><b>Application clue:</b> {applicationHint}</span></div>
+    <div className="scholarship-match-meta"><span><b>Profile fit:</b> {relevance >= 8 ? "High" : relevance >= 4 ? "Good" : "Broad match"}</span><span><b>Application clue:</b> {applicationHint}</span><span><b>Source:</b> {award.sourceLabel}</span></div>
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
-    {evaluation.status === "match" && <a className="scholarship-official-link" href={officialScholarshipsUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
+    {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref({ kind: "catalogue", id: award.id, label: award.section, title: award.title, summary: requirementSentences.slice(0, 2).join(" "), value: "See award details", application: applicationHint, requirements: requirementSentences, questions: eligibilityQuestions })}>Open eligibility check</Link>}
     <details className="scholarship-details"><summary>Show all requirements in QScout <ChevronDown size={15} /></summary><p className="catalogue-full-details">{award.details}</p></details>
   </article>;
@@ -411,6 +419,7 @@ export default function ScholarshipMatchesPage() {
   const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [context, setContext] = useState<ScholarshipContext>(emptyContext);
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "offline">("loading");
+  const [catalogueFetchedAt, setCatalogueFetchedAt] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -445,7 +454,7 @@ export default function ScholarshipMatchesPage() {
         setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes, exclusions: profile.exclusions ?? current.exclusions }));
       } catch { /* use the general answers */ }
     }
-    fetch("/api/scholarships").then((response) => { if (!response.ok) throw new Error("Catalogue unavailable"); return response.json() as Promise<{ scholarships: CatalogueAward[] }>; }).then((data) => { setCatalogue(data.scholarships); setCatalogueStatus("ready"); }).catch(() => setCatalogueStatus("offline"));
+    fetch("/api/scholarships").then((response) => { if (!response.ok) throw new Error("Catalogue unavailable"); return response.json() as Promise<{ scholarships: CatalogueAward[]; fetchedAt: string }>; }).then((data) => { setCatalogue(data.scholarships); setCatalogueFetchedAt(data.fetchedAt); setCatalogueStatus("ready"); }).catch(() => setCatalogueStatus("offline"));
   }, []);
 
   useEffect(() => {
@@ -537,7 +546,7 @@ export default function ScholarshipMatchesPage() {
       <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
       <div className="scholarship-summary"><div><strong>{totalMatches}</strong><span>strong matches</span></div><div><strong>{totalReviews}</strong><span>to review</span></div><div><strong>{totalRoutes}</strong><span>funding routes</span></div></div>
       <div className="scholarship-tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button></div>
-      <div className="scholarship-catalogue-toolbar"><div><b>Queen’s current-student catalogue</b><small>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue` : "The live catalogue is unavailable; showing the core routes."}</small></div><input aria-label="Search scholarships" placeholder="Search awards" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+      <div className="scholarship-catalogue-toolbar"><div><b>Queen’s scholarship catalogue</b><small>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · updated ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</small></div><input aria-label="Search scholarships" placeholder="Search awards" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
       <div className="scholarship-page-list scholarship-match-list">{paginatedCards.map((item) => item.kind === "static" ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} onAnswer={(questionId, value) => answer(item.scholarship.id, questionId, value)} /> : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} onAnswer={(questionId, value) => answerCatalogue(item.award.id, questionId, value)} />)}</div>
       {orderedCards.length > 0 && pageCount > 1 && <nav className="scholarship-pagination" aria-label="Scholarship pages"><button type="button" disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {activePage} of {pageCount}</span><button type="button" disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></nav>}
       {orderedCards.length === 0 && <div className="scholarship-page-empty"><CircleHelp size={20} /><h3>No routes in this view</h3><p>Complete more scholarship-specific questions or adjust your search.</p></div>}

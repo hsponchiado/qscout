@@ -2,7 +2,43 @@ import { NextResponse } from "next/server";
 
 export const revalidate = 86400;
 
-const sourceUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
+type Source = {
+  url: string;
+  sectionAllowlist?: string[];
+  flatSectionTitle?: string;
+  sourceLabel: string;
+  applicationRequired: boolean;
+  audience?: "entering-undergrad";
+};
+
+const sources: Source[] = [
+  {
+    url: "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards",
+    sourceLabel: "Current students · Scholarships & Awards catalogue",
+    applicationRequired: true,
+  },
+  {
+    url: "https://www.queensu.ca/registrar/financial-aid/no-application-required/future-students/automatic-awards",
+    sectionAllowlist: ["Named Awards"],
+    sourceLabel: "Entering students · Automatic admission awards",
+    applicationRequired: false,
+    audience: "entering-undergrad",
+  },
+  {
+    url: "https://www.queensu.ca/registrar/financial-aid/no-application-required/current-students",
+    sectionAllowlist: ["Open to All Current Students"],
+    sourceLabel: "Current students · No-application awards",
+    applicationRequired: false,
+  },
+  {
+    url: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries/any-faculty-school",
+    sectionAllowlist: ["Named Undergraduate Admission Bursaries"],
+    flatSectionTitle: "Named Undergraduate Admission Bursaries",
+    sourceLabel: "Entering students · Admission bursaries",
+    applicationRequired: true,
+    audience: "entering-undergrad",
+  },
+];
 
 function clean(value: string) {
   return value
@@ -19,7 +55,7 @@ function clean(value: string) {
     .trim();
 }
 
-function parseAwards(html: string) {
+function parseAwards(html: string, flatSectionTitle?: string) {
   const headingPattern = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
   const headings = [...html.matchAll(headingPattern)];
   const awards: { id: string; section: string; title: string; details: string }[] = [];
@@ -29,11 +65,12 @@ function parseAwards(html: string) {
     const level = heading[1];
     const title = clean(heading[2]);
     if (!title) return;
-    if (level === "2") {
+    const isSectionHeading = flatSectionTitle ? title === flatSectionTitle : level === "2";
+    if (isSectionHeading) {
       section = title;
       return;
     }
-    if (["Related Pages", "Scholarships & Awards"].includes(title)) return;
+    if (["Related Pages", "Scholarships & Awards", "Thank Your Donor", "Automatic Awards"].includes(title)) return;
     const start = (heading.index ?? 0) + heading[0].length;
     const end = headings[index + 1]?.index ?? html.length;
     const details = clean(html.slice(start, end));
@@ -56,15 +93,59 @@ function parseAwards(html: string) {
   return [...unique.values()];
 }
 
-export async function GET() {
-  try {
-    const response = await fetch(sourceUrl, { next: { revalidate } });
-    if (!response.ok) throw new Error(`Source returned ${response.status}`);
-    const html = await response.text();
-    const scholarships = parseAwards(html);
-    if (scholarships.length === 0) throw new Error("No scholarship headings found");
-    return NextResponse.json({ sourceUrl, fetchedAt: new Date().toISOString(), scholarships });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to load the scholarship catalogue." }, { status: 502 });
+type TaggedAward = ReturnType<typeof parseAwards>[number] & {
+  sourceUrl: string;
+  sourceLabel: string;
+  applicationRequired: boolean;
+  audience?: "entering-undergrad";
+};
+
+async function fetchSource(source: Source): Promise<TaggedAward[]> {
+  const response = await fetch(source.url, { next: { revalidate } });
+  if (!response.ok) throw new Error(`Source returned ${response.status}: ${source.url}`);
+  const html = await response.text();
+  const awards = parseAwards(html, source.flatSectionTitle);
+  const filtered = source.sectionAllowlist
+    ? awards.filter((award) => source.sectionAllowlist!.includes(award.section))
+    : awards;
+  if (filtered.length === 0) throw new Error(`No scholarship headings found for ${source.url}`);
+  return filtered.map((award) => ({
+    ...award,
+    sourceUrl: source.url,
+    sourceLabel: source.sourceLabel,
+    applicationRequired: source.applicationRequired,
+    audience: source.audience,
+  }));
+}
+
+function mergeAwards(groups: TaggedAward[][]) {
+  const unique = new Map<string, TaggedAward>();
+  for (const award of groups.flat()) {
+    const key = award.title.toLowerCase().replace(/\s+/g, " ").trim();
+    const existing = unique.get(key);
+    if (existing) {
+      existing.section = existing.section === award.section ? existing.section : `${existing.section} · ${award.section}`;
+      if (award.details.length > existing.details.length) existing.details = award.details;
+    } else {
+      unique.set(key, award);
+    }
   }
+  return [...unique.values()];
+}
+
+export async function GET() {
+  const results = await Promise.allSettled(sources.map(fetchSource));
+  for (const result of results) {
+    if (result.status === "rejected") console.error("[scholarships] source failed:", result.reason);
+  }
+  const succeeded = results
+    .filter((result): result is PromiseFulfilledResult<TaggedAward[]> => result.status === "fulfilled")
+    .map((result) => result.value);
+
+  if (succeeded.length === 0) {
+    return NextResponse.json({ error: "Unable to load the scholarship catalogue." }, { status: 502 });
+  }
+
+  const scholarships = mergeAwards(succeeded);
+  return NextResponse.json({ sourceUrl: sources[0].url, fetchedAt: new Date().toISOString(), scholarships });
 }
