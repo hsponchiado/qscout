@@ -52,7 +52,7 @@ type Source = {
 - Reuse the existing `parseAwards(html)` function unchanged for every source. After parsing, filter to `sectionAllowlist` when the source defines one — this is the mechanism that drops the "Faculty Specific" link-only entries and any other off-target headings (e.g. "Thank Your Donor", "Related Pages", "Eligibility") without needing a manually maintained noise-title blocklist, because those headings simply aren't in the allowlist.
 - Tag each parsed award with `sourceUrl`, `sourceLabel`, `applicationRequired`, and `audience` from its source config.
 - Merge all sources' awards into one array and extend the existing title-based dedup `Map` (currently scoped to a single page's `parseAwards` call) to run across the merged, multi-source list, so the same award named on two different pages collapses into one entry exactly as same-page duplicates already do.
-- Response shape gains nothing structurally new beyond the per-award fields above; `fetchedAt` and `sourceUrl` (top-level) can stay as today for backward compatibility, though the top-level `sourceUrl` becomes less meaningful with multiple sources and can be dropped or repurposed as "primary source" — implementation detail, not a contract other code depends on today.
+- Response shape gains nothing structurally new beyond the per-award fields above. `fetchedAt` stays as today. The top-level `sourceUrl` field stays too, set to source #1's URL (the original catalogue page) for backward compatibility — nothing in the client reads it today, so this is a safe default rather than a load-bearing decision.
 
 ## Matching changes (`app/scholarships/page.tsx`)
 
