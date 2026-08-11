@@ -393,7 +393,6 @@ function ScholarshipCard({ scholarship, answers, onAnswer }: { scholarship: Scho
 
 function CatalogueCard({ award, context, answers, onAnswer }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void }) {
   const likelyEligible = initiallyLooksEligible(award, context);
-  const relevance = catalogueRelevance(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
   const extractedApplicationHint = award.details.match(/(?:application|apply|applications|submit|nomination)[^.]{0,180}/i)?.[0];
@@ -404,7 +403,6 @@ function CatalogueCard({ award, context, answers, onAnswer }: { award: Catalogue
 
   return <article className={`scholarship-match-card catalogue-award ${evaluation.status}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div>
-    <div className="scholarship-match-meta"><span><b>Profile fit:</b> {relevance >= 8 ? "High" : relevance >= 4 ? "Good" : "Broad match"}</span><span><b>Application clue:</b> {applicationHint}</span><span><b>Source:</b> {award.sourceLabel}</span></div>
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
     {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref({ kind: "catalogue", id: award.id, label: award.section, title: award.title, summary: requirementSentences.slice(0, 2).join(" "), value: "See award details", application: applicationHint, requirements: requirementSentences, questions: eligibilityQuestions })}>Open eligibility check</Link>}
@@ -506,7 +504,7 @@ export default function ScholarshipMatchesPage() {
     const priority = (status: EvaluationStatus) => status === "match" ? 0 : status === "review" ? 1 : 2;
     return priority(leftStatus) - priority(rightStatus);
   });
-  const pageSize = 6;
+  const pageSize = 8;
   const pageCount = Math.max(1, Math.ceil(orderedCards.length / pageSize));
   const activePage = Math.min(page, pageCount);
   const paginatedCards = orderedCards.slice((activePage - 1) * pageSize, activePage * pageSize);
