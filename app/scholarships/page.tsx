@@ -38,6 +38,10 @@ type CatalogueAward = {
   section: string;
   title: string;
   details: string;
+  sourceUrl: string;
+  sourceLabel: string;
+  applicationRequired: boolean;
+  audience?: "entering-undergrad";
 };
 
 type ScholarshipContext = {
@@ -125,6 +129,7 @@ function yearLooksRelevant(text: string, year: string) {
 function initiallyLooksEligible(award: CatalogueAward, context: ScholarshipContext) {
   const text = catalogueText(award);
   if (!programLooksRelevant(text, context.program) || !yearLooksRelevant(text, context.year)) return false;
+  if (award.audience === "entering-undergrad" && context.studyStage !== "entering-undergrad") return false;
   if (context.studyStage !== "graduate" && /\bgraduate student|graduate program|graduate degree|master'?s|doctoral\b/.test(text) && !/undergraduate|any year of an undergraduate/.test(text)) return false;
   if (context.studyStage === "graduate" && /\bundergraduate student|undergraduate degree|entering first year of an undergraduate\b/.test(text) && !/graduate/.test(text)) return false;
   if (context.residency === "canadian" && /japanese nationality|citizens of ukraine|ukrainian students/.test(text)) return false;
