@@ -70,7 +70,7 @@ function parseAwards(html: string, flatSectionTitle?: string) {
       section = title;
       return;
     }
-    if (["Related Pages", "Scholarships & Awards", "Thank Your Donor"].includes(title)) return;
+    if (["Related Pages", "Scholarships & Awards", "Thank Your Donor", "Automatic Awards"].includes(title)) return;
     const start = (heading.index ?? 0) + heading[0].length;
     const end = headings[index + 1]?.index ?? html.length;
     const details = clean(html.slice(start, end));
@@ -135,6 +135,9 @@ function mergeAwards(groups: TaggedAward[][]) {
 
 export async function GET() {
   const results = await Promise.allSettled(sources.map(fetchSource));
+  for (const result of results) {
+    if (result.status === "rejected") console.error("[scholarships] source failed:", result.reason);
+  }
   const succeeded = results
     .filter((result): result is PromiseFulfilledResult<TaggedAward[]> => result.status === "fulfilled")
     .map((result) => result.value);
