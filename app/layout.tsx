@@ -1,12 +1,21 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./navigation-layout.css";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "QScout | Scholarships that fit",
   description: "A personalized scholarship and bursary finder for Queen's students."
 };
 
+const themeInitScript = `try{if(localStorage.getItem("qscout-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en">
+    <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
+    <body>
+      {children}
+      <ThemeToggle />
+    </body>
+  </html>;
 }
