@@ -5,6 +5,7 @@ export const revalidate = 86400;
 type Source = {
   url: string;
   sectionAllowlist?: string[];
+  flatSectionTitle?: string;
   sourceLabel: string;
   applicationRequired: boolean;
   audience?: "entering-undergrad";
@@ -32,6 +33,7 @@ const sources: Source[] = [
   {
     url: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries/any-faculty-school",
     sectionAllowlist: ["Named Undergraduate Admission Bursaries"],
+    flatSectionTitle: "Named Undergraduate Admission Bursaries",
     sourceLabel: "Entering students · Admission bursaries",
     applicationRequired: true,
     audience: "entering-undergrad",
@@ -53,7 +55,7 @@ function clean(value: string) {
     .trim();
 }
 
-function parseAwards(html: string) {
+function parseAwards(html: string, flatSectionTitle?: string) {
   const headingPattern = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
   const headings = [...html.matchAll(headingPattern)];
   const awards: { id: string; section: string; title: string; details: string }[] = [];
@@ -63,11 +65,12 @@ function parseAwards(html: string) {
     const level = heading[1];
     const title = clean(heading[2]);
     if (!title) return;
-    if (level === "2") {
+    const isSectionHeading = flatSectionTitle ? title === flatSectionTitle : level === "2";
+    if (isSectionHeading) {
       section = title;
       return;
     }
-    if (["Related Pages", "Scholarships & Awards"].includes(title)) return;
+    if (["Related Pages", "Scholarships & Awards", "Thank Your Donor"].includes(title)) return;
     const start = (heading.index ?? 0) + heading[0].length;
     const end = headings[index + 1]?.index ?? html.length;
     const details = clean(html.slice(start, end));
@@ -101,7 +104,7 @@ async function fetchSource(source: Source): Promise<TaggedAward[]> {
   const response = await fetch(source.url, { next: { revalidate } });
   if (!response.ok) throw new Error(`Source returned ${response.status}: ${source.url}`);
   const html = await response.text();
-  const awards = parseAwards(html);
+  const awards = parseAwards(html, source.flatSectionTitle);
   const filtered = source.sectionAllowlist
     ? awards.filter((award) => source.sectionAllowlist!.includes(award.section))
     : awards;
