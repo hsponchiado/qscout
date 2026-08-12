@@ -10,6 +10,7 @@ import {
   eligibilityGroups,
   financialNeedOptions,
   fundingAmounts,
+  programs,
   residencyOptions,
   scholarshipTypes,
   studyStages,
@@ -73,7 +74,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <div className={styles.fields}>
             <label>Your name<input autoFocus value={profile.name} onChange={(event) => set("name", event.target.value)} placeholder="e.g. Henrique" /></label>
             <div className={styles.two}>
-              <label>Program<select value={profile.program} onChange={(event) => set("program", event.target.value)}><option value="">Choose your program</option><option value="Computing">Computing</option><option value="Commerce">Commerce</option><option value="Health Sciences">Health Sciences</option><option value="Engineering">Engineering</option></select></label>
+              <label>Program<select value={profile.program} onChange={(event) => set("program", event.target.value)}><option value="">Choose your program</option>{programs.map((program) => <option value={program} key={program}>{program}</option>)}</select></label>
               <label>Year<select value={profile.year} onChange={(event) => set("year", event.target.value)}><option value="">Choose</option><option value="1">First year</option><option value="2">Second year</option><option value="3">Third year</option><option value="4">Fourth year+</option></select></label>
             </div>
           </div>
