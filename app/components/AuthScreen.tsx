@@ -21,6 +21,7 @@ export function AuthScreen() {
   const [email, setEmail] = useState("");
   const [signUpLocalPart, setSignUpLocalPart] = useState("");
   const [password, setPassword] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const configured = Boolean(getSupabaseClient());
@@ -59,6 +60,7 @@ export function AuthScreen() {
           ? <label>Queen’s email address<div className={styles.input}><Mail size={17}/><input value={signUpLocalPart} onChange={(e) => setSignUpLocalPart(e.target.value)} type="text" autoComplete="email" required placeholder="Enter your email"/><span className={styles.suffix}>{QUEENSU_SUFFIX}</span></div></label>
           : <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>}
         <label>Password<div className={styles.input}><LockKeyhole size={17}/><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} required minLength={6} placeholder="At least 6 characters"/></div></label>
+        {mode === "sign-up" && <label className={styles.acknowledge}><input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} required/><span>I understand this tool is unofficial and not affiliated with Queen’s University.</span></label>}
         {message && <p className={styles.message}>{message}</p>}
         <button className={styles.submit} disabled={loading}>{loading ? "Please wait…" : mode === "sign-up" ? "Create account" : "Sign in"} <ArrowRight size={17}/></button>
       </form> : <button className={styles.secondary} type="button" onClick={changeEmail}><ArrowLeft size={15}/> Use a different email</button>}
