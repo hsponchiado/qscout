@@ -1,0 +1,184 @@
+import type { AnswerValue, Evaluation, ScholarshipQuestion } from "./scholarships-data";
+
+export type CatalogueAward = {
+  id: string;
+  section: string;
+  title: string;
+  details: string;
+  sourceUrl: string;
+  sourceLabel: string;
+  applicationRequired: boolean;
+  audience?: "entering-undergrad";
+};
+
+export type ScholarshipContext = {
+  studyStage: string;
+  residency: string;
+  academicStanding: string;
+  program: string;
+  year: string;
+  interests: string[];
+  skills: string[];
+  opportunityTypes: string[];
+  exclusions: string[];
+  financialNeed?: string;
+  eligibilityGroups?: string[];
+  fundingAmount?: string;
+  applicationEffort?: string;
+};
+
+export type CatalogueQuestion = ScholarshipQuestion & { signal: string };
+
+export const emptyContext: ScholarshipContext = { studyStage: "current-undergrad", residency: "unsure", academicStanding: "unsure", program: "", year: "", interests: [], skills: [], opportunityTypes: [], exclusions: [], financialNeed: "unsure", eligibilityGroups: [], fundingAmount: "any", applicationEffort: "any" };
+
+const programSignals: Record<string, string[]> = {
+  "Art History and Art Conservation": ["art history", "art conservation", "visual art"],
+  "Bio Psychology": ["biopsychology", "bio-psychology", "neuroscience", "behavioural neuroscience"],
+  Biochemistry: ["biochemistry", "molecular biology", "biochemical"],
+  Biology: ["biology", "biological sciences", "ecology", "zoology", "botany"],
+  Biotech: ["biotechnology", "biotech"],
+  Chemistry: ["chemistry", "chemical sciences"],
+  "Classics and Archaeology": ["classics", "archaeology", "ancient history", "classical studies"],
+  Commerce: ["commerce", "business", "accounting", "finance", "marketing", "entrepreneur", "social impact", "management"],
+  Computing: ["computing", "computer", "software", "technology", "data", "artificial intelligence", "machine learning", "cyber"],
+  "Concurrent Education": ["concurrent education", "teacher education", "teaching"],
+  "Drama and Music": ["drama", "theatre", "music", "performing arts"],
+  Economics: ["economics", "econometrics"],
+  "Employment Relations": ["employment relations", "labour relations", "industrial relations", "human resources"],
+  Engineering: ["engineering", "civil", "chemical", "mechanical", "materials", "mining", "geological", "design innovation"],
+  "English Literature and Creative Writing": ["english literature", "creative writing", "literary studies"],
+  "Environmental Studies": ["environmental studies", "environmental science", "sustainability"],
+  "Film and Media": ["film", "media studies", "cinema", "film and media"],
+  "Fine Art": ["fine art", "studio art", "visual art"],
+  "French Studies": ["french studies", "francophone"],
+  "Gender Studies": ["gender studies", "women's studies", "sexuality studies"],
+  "Geography and Planning": ["geography", "urban planning", "regional planning", "cartography"],
+  "Geological Sciences": ["geological sciences", "geology", "earth science", "earth sciences"],
+  "Global Development Studies": ["global development", "international development", "development studies"],
+  "Health Sciences": ["health", "nursing", "kinesiology", "medicine", "clinical", "biolog", "physical and health"],
+  History: ["history", "historical studies"],
+  "International Studies": ["international studies", "global affairs", "international relations"],
+  "Kinesiology and Health Studies": ["kinesiology", "exercise science", "physical education"],
+  "Languages, Literatures, and Cultures": ["languages, literatures", "linguistics", "modern languages"],
+  "Liberal Studies": ["liberal studies", "interdisciplinary studies"],
+  "Life Sciences": ["life sciences"],
+  "Mathematics and Statistics": ["mathematics", "statistics", "applied mathematics", "actuarial"],
+  Philosophy: ["philosophy"],
+  "Physics, Engineering Physics, and Astronomy": ["physics", "astronomy", "engineering physics", "astrophysics"],
+  "Political Studies": ["political studies", "political science", "public policy"],
+  Psychology: ["psychology", "psychological science", "cognitive science"],
+  Religion: ["religious studies", "theology"],
+  Sociology: ["sociology", "social sciences"],
+};
+
+const eligibilityGroupSignals: Record<string, string[]> = {
+  "Indigenous student": ["indigenous", "first nations", "métis", "metis", "inuit"],
+  "Black or racialized student": ["black", "racialized", "african", "caribbean"],
+  "First-generation university student": ["first-generation", "first generation"],
+  "Student with a disability": ["disability", "disabilities"],
+  "Varsity athlete": ["varsity", "student-athlete", "student athlete", "inter-university sport", "athletic"],
+  "Student with dependants": ["dependant", "dependent child", "dependent children", "single parent"],
+};
+
+export function catalogueText(award: CatalogueAward) {
+  return `${award.section} ${award.title} ${award.details}`.toLowerCase();
+}
+
+export function catalogueRequirementSentences(award: CatalogueAward) {
+  return award.details.split(/(?<=[.!?])\s+/).filter(Boolean);
+}
+
+export function catalogueApplicationHint(award: CatalogueAward) {
+  const extractedApplicationHint = award.details.match(/(?:application|apply|applications|submit|nomination)[^.]{0,180}/i)?.[0];
+  return extractedApplicationHint ?? (award.applicationRequired
+    ? "Application instructions are included in the award details shown below."
+    : "This is an automatic award — Queen's considers you without a separate application.");
+}
+
+function programLooksRelevant(text: string, program: string) {
+  if (!program) return true;
+  const signals = programSignals[program];
+  if (!signals) return true;
+  const explicitProgram = Object.values(programSignals).flat().some((signal) => text.includes(signal));
+  if (!explicitProgram) return true;
+  return signals.some((signal) => text.includes(signal));
+}
+
+function yearLooksRelevant(text: string, year: string) {
+  if (!year) return true;
+  const normalizedYear = year.toLowerCase();
+  const yearNumber = normalizedYear.match(/[1-4]/)?.[0];
+  if (!yearNumber) return true;
+  const explicitYears = [...text.matchAll(/(?:entering|in|beyond|after)\s+(?:the\s+)?(?:first|second|third|fourth|final|graduating)\s+year/g)].map((match) => match[0]);
+  if (explicitYears.length === 0) return true;
+  const names: Record<string, string[]> = { "1": ["first"], "2": ["second"], "3": ["third"], "4": ["fourth", "final", "graduating"] };
+  return explicitYears.some((value) => names[yearNumber].some((name) => value.includes(name)));
+}
+
+export function initiallyLooksEligible(award: CatalogueAward, context: ScholarshipContext) {
+  const text = catalogueText(award);
+  if (!programLooksRelevant(text, context.program) || !yearLooksRelevant(text, context.year)) return false;
+  if (award.audience === "entering-undergrad" && context.studyStage !== "entering-undergrad") return false;
+  if (context.studyStage !== "graduate" && /\bgraduate student|graduate program|graduate degree|master'?s|doctoral\b/.test(text) && !/undergraduate|any year of an undergraduate/.test(text)) return false;
+  if (context.studyStage === "graduate" && /\bundergraduate student|undergraduate degree|entering first year of an undergraduate\b/.test(text) && !/graduate/.test(text)) return false;
+  if (context.residency === "canadian" && /japanese nationality|citizens of ukraine|ukrainian students/.test(text)) return false;
+  return true;
+}
+
+function profileTokens(values: string[]) {
+  return values.flatMap((value) => value.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 3));
+}
+
+export function catalogueRelevance(award: CatalogueAward, context: ScholarshipContext) {
+  const text = catalogueText(award);
+  let score = 0;
+  const program = context.program ? programSignals[context.program] : undefined;
+  if (program?.some((signal) => text.includes(signal))) score += 8;
+  else if (!Object.values(programSignals).flat().some((signal) => text.includes(signal))) score += 3;
+
+  const tokens = profileTokens([...context.interests, ...context.skills]);
+  const matchedTokens = new Set(tokens.filter((token) => text.includes(token)));
+  score += Math.min(6, matchedTokens.size);
+  if (context.opportunityTypes.some((type) => /scholar|fund|bursar/i.test(type))) score += 2;
+  if (context.financialNeed === "yes" && /bursary|financial need|need-based/.test(text)) score += 3;
+  if (context.academicStanding === "strong" && /merit|academic|gpa|average|standing/.test(text)) score += 2;
+  if (context.applicationEffort === "automatic" && /automatic|no separate application/.test(text)) score += 3;
+  if (context.applicationEffort === "essay" && /essay|reference|statement|proposal/.test(text)) score += 2;
+  if (context.fundingAmount === "over-5000" && /\$?(?:[5-9],?\d{3}|\d{2,3},\d{3})|major award|full tuition/.test(text)) score += 2;
+  if (/research|leadership|community|volunteer|exchange|travel|practicum|design|essay|poetry|music|drama/.test(text) && profileTokens(context.interests).some((token) => text.includes(token))) score += 2;
+  if (context.exclusions.some((exclusion) => text.includes(exclusion.toLowerCase()))) score -= 6;
+  if (context.eligibilityGroups?.some((group) => eligibilityGroupSignals[group]?.some((signal) => text.includes(signal)))) score += 4;
+  return score;
+}
+
+export function recommendedAward(award: CatalogueAward, context: ScholarshipContext) {
+  return initiallyLooksEligible(award, context) && catalogueRelevance(award, context) >= 3;
+}
+
+export function catalogueQuestions(award: CatalogueAward): CatalogueQuestion[] {
+  const text = catalogueText(award);
+  const questions: CatalogueQuestion[] = [];
+  const yesNo = [
+    { value: "yes", label: "Yes" },
+    { value: "no", label: "No" },
+    { value: "unsure", label: "I’m not sure" },
+  ];
+  const add = (signal: string, label: string, helper: string) => questions.push({ id: `${award.id}-${signal}`, signal, label, helper, options: yesNo });
+  if (/program|faculty|department|school of|engineering|nursing|commerce|biology|drama|history|physics|kinesiology/.test(text)) add("program", "Does your program, department, or faculty match the field described?", "This question is based on the field-specific wording in the award description.");
+  if (/entering|year|upper year|final year|graduat|beyond the second|second, third|third or fourth/.test(text)) add("year", "Does your current year or study stage match the award description?", "QScout detected a year or study-stage condition in the award details.");
+  if (/academic|gpa|average|standing|grades|merit|scholarship/.test(text)) add("academic", "Do you meet the academic standing, GPA, or average described?", "Use your current academic record; QScout will not make a final award decision.");
+  if (/leadership|volunteer|community|extra-curricular|extracurricular|involvement|service|teamwork/.test(text)) add("impact", "Do you have the leadership, volunteer, community, or involvement experience described?", "The award description mentions experience beyond coursework.");
+  if (/financial need|bursary|financial statement/.test(text)) add("need", "Can you demonstrate the financial need described?", "Some awards require a separate financial statement or need assessment.");
+  if (/canadian|permanent resident|citizen|residency|japanese nationality|ukrainian/.test(text)) add("residency", "Do you meet the citizenship or residency condition described?", "Only answer yes when the award’s wording clearly applies to you.");
+  if (/research|exchange|practicum|travel|field course|conference|q u b s|qubs|internship|portfolio|essay|poem|composition/.test(text)) add("experience", "Do you have the research, exchange, practicum, travel, submission, or portfolio item described?", "The complete requirement is shown above this question.");
+  return questions;
+}
+
+export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipContext, answers: Record<string, AnswerValue>): Evaluation {
+  if (!initiallyLooksEligible(award, context)) return { status: "not-eligible", reason: "Based on your program, year, study stage, or residency, this award does not look like a likely fit, so QScout is not asking the extra questions." };
+  const questions = catalogueQuestions(award);
+  const answered = questions.filter((question) => answers[question.id]);
+  if (answered.some((question) => answers[question.id] === "no")) return { status: "not-eligible", reason: "One of the award’s key conditions does not appear to match your answers." };
+  if (questions.length > 0 && answered.length === questions.length && questions.every((question) => answers[question.id] === "yes")) return { status: "match", reason: "Your answers match the key conditions QScout detected in this award’s published description." };
+  return { status: "review", reason: questions.length > 0 ? "This award looks possible. Answer the questions to narrow the result." : "This award looks possible, but its published description needs a manual review of the full details." };
+}
