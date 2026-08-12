@@ -6,6 +6,7 @@ import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Spar
 import SilkBackground from "../components/SilkBackground";
 import { getSupabaseClient } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
+import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 
 type AnswerValue = string;
 
@@ -377,7 +378,7 @@ function staticLooksEligible(scholarship: ScholarshipDefinition, answers: Record
   return true;
 }
 
-function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void }) {
+function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, deadlineText }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void; deadlineText?: string | null }) {
   const evaluation = scholarship.evaluate(answers);
   const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
 
@@ -390,6 +391,7 @@ function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave }
       </div>
     </div>
     <div className="scholarship-match-meta"><span><b>Value:</b> {scholarship.value}</span><span><b>Application:</b> {scholarship.application}</span></div>
+    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award's description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
     {evaluation.status === "match" && <a className="scholarship-official-link" href={officialScholarshipsUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref({ kind: "static", id: scholarship.id, label: scholarship.label, title: scholarship.title, summary: scholarship.summary, value: scholarship.value, application: scholarship.application, requirements: scholarship.requirements, questions: eligibilityQuestions })}>Open eligibility check</Link>}
@@ -400,7 +402,7 @@ function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave }
   </article>;
 }
 
-function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void }) {
+function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave, deadlineText }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void; deadlineText?: string | null }) {
   const likelyEligible = initiallyLooksEligible(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
@@ -412,6 +414,7 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave 
 
   return <article className={`scholarship-match-card catalogue-award ${evaluation.status}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
+    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award's description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
     {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref({ kind: "catalogue", id: award.id, label: award.section, title: award.title, summary: requirementSentences.slice(0, 2).join(" "), value: "See award details", application: applicationHint, requirements: requirementSentences, questions: eligibilityQuestions })}>Open eligibility check</Link>}
@@ -421,7 +424,7 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave 
 
 export default function ScholarshipMatchesPage() {
   const [answers, setAnswers] = useState(defaultAnswers);
-  const [view, setView] = useState<"recommended" | "all" | "matches" | "review">("recommended");
+  const [view, setView] = useState<"recommended" | "all" | "matches" | "review" | "saved">("recommended");
   const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
   const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [context, setContext] = useState<ScholarshipContext>(emptyContext);
@@ -505,13 +508,13 @@ export default function ScholarshipMatchesPage() {
   const visibleScholarships = scholarships.filter((scholarship) => {
     const matchesSearch = normalizedSearch.length === 0 || `${scholarship.title} ${scholarship.label} ${scholarship.summary} ${scholarship.requirements.join(" ")}`.toLowerCase().includes(normalizedSearch);
     const status = evaluations[scholarship.id].status;
-    const matchesView = normalizedSearch.length > 0 || view === "all" || (view === "recommended" ? status !== "not-eligible" : view === "matches" ? status === "match" : status === "review");
+    const matchesView = view === "saved" ? savedKeys.has(savedKey("static", scholarship.id)) : normalizedSearch.length > 0 || view === "all" || (view === "recommended" ? status !== "not-eligible" : view === "matches" ? status === "match" : status === "review");
     return matchesSearch && matchesView;
   });
   const visibleCatalogue = catalogue.filter((award) => {
     const matchesSearch = normalizedSearch.length === 0 || `${award.title} ${award.section} ${award.details}`.toLowerCase().includes(normalizedSearch);
     const status = catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status;
-    const matchesView = normalizedSearch.length > 0 || view === "all" || (view === "recommended" ? recommendedAward(award, context) : view === "matches" ? status === "match" : status === "review");
+    const matchesView = view === "saved" ? savedKeys.has(savedKey("catalogue", award.id)) : normalizedSearch.length > 0 || view === "all" || (view === "recommended" ? recommendedAward(award, context) : view === "matches" ? status === "match" : status === "review");
     return matchesSearch && matchesView;
   });
   const catalogueMatches = catalogue.filter((award) => catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status === "match").length;
@@ -520,10 +523,12 @@ export default function ScholarshipMatchesPage() {
   const totalMatches = matches.length + catalogueMatches;
   const totalReviews = reviewCount + catalogueReviews;
   const totalRoutes = scholarships.length + catalogue.length;
+  const itemDeadlineText = (item: ScholarshipListItem) => extractDeadline(item.kind === "static" ? `${item.scholarship.application} ${item.scholarship.requirements.join(" ")}` : item.award.details);
   const orderedCards: ScholarshipListItem[] = [
     ...visibleScholarships.map((scholarship) => ({ kind: "static" as const, scholarship })),
     ...visibleCatalogue.map((award) => ({ kind: "catalogue" as const, award })),
   ].sort((left, right) => {
+    if (view === "saved") return deadlineSortKey(itemDeadlineText(left)) - deadlineSortKey(itemDeadlineText(right));
     const leftStatus = left.kind === "static" ? evaluations[left.scholarship.id].status : catalogueEvaluation(left.award, context, catalogueAnswers[left.award.id] ?? {}).status;
     const rightStatus = right.kind === "static" ? evaluations[right.scholarship.id].status : catalogueEvaluation(right.award, context, catalogueAnswers[right.award.id] ?? {}).status;
     const priority = (status: EvaluationStatus) => status === "match" ? 0 : status === "review" ? 1 : 2;
@@ -587,11 +592,23 @@ export default function ScholarshipMatchesPage() {
       <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
       {needsSignInPrompt && !userId && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
       <div className="scholarship-summary"><div><strong>{totalMatches}</strong><span>strong matches</span></div><div><strong>{totalReviews}</strong><span>to review</span></div><div><strong>{totalRoutes}</strong><span>funding routes</span></div></div>
-      <div className="scholarship-tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button></div>
+      <div className="scholarship-tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button><button className={view === "saved" ? "active" : ""} type="button" onClick={() => setView("saved")}>Saved <span>{savedKeys.size}</span></button></div>
       <div className="scholarship-catalogue-toolbar"><div><b>Queen’s scholarship catalogue</b><small>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · updated ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</small></div><input aria-label="Search scholarships" placeholder="Search awards" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-      <div className="scholarship-page-list scholarship-match-list">{paginatedCards.map((item) => item.kind === "static" ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} onAnswer={(questionId, value) => answer(item.scholarship.id, questionId, value)} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} /> : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} onAnswer={(questionId, value) => answerCatalogue(item.award.id, questionId, value)} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} />)}</div>
+      <div className="scholarship-page-list scholarship-match-list">{paginatedCards.map((item) => {
+        const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
+        return item.kind === "static"
+          ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} onAnswer={(questionId, value) => answer(item.scholarship.id, questionId, value)} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} />
+          : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} onAnswer={(questionId, value) => answerCatalogue(item.award.id, questionId, value)} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} />;
+      })}</div>
       {orderedCards.length > 0 && pageCount > 1 && <nav className="scholarship-pagination" aria-label="Scholarship pages"><button type="button" disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {activePage} of {pageCount}</span><button type="button" disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></nav>}
-      {orderedCards.length === 0 && <div className="scholarship-page-empty"><CircleHelp size={20} /><h3>No routes in this view</h3><p>Complete more scholarship-specific questions or adjust your search.</p></div>}
+      {orderedCards.length === 0 && <div className="scholarship-page-empty"><CircleHelp size={20} /><h3>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h3><p>{view === "saved" ? "Tap the bookmark icon on any scholarship to save it here." : "Complete more scholarship-specific questions or adjust your search."}</p></div>}
+      {view === "saved" && [...savedKeys].filter((key) => {
+        const [kind, id] = key.split(":");
+        return kind === "static" ? !scholarships.some((scholarship) => scholarship.id === id) : !catalogue.some((award) => award.id === id);
+      }).map((key) => {
+        const [kind, id] = key.split(":") as ["static" | "catalogue", string];
+        return <div key={key} className="scholarship-save-unresolved"><p>This award is no longer listed in the live catalogue.</p><button type="button" onClick={() => toggleSave(kind, id)}>Remove from saved</button></div>;
+      })}
       <Link className="scholarship-page-edit" href="/scholarship">Edit general answers</Link>
     </section>
     <p className="scholarship-page-disclaimer">QScout’s eligibility summaries are designed to help you decide where to spend your time. Requirements, deadlines, and award amounts can change, so QScout will label information that needs a final confirmation before submission.</p>
