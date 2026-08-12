@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import {
-  Bell,
   Bookmark,
   BriefcaseBusiness,
   Clock3,
@@ -12,7 +11,6 @@ import {
   GraduationCap,
   Heart,
   MoreHorizontal,
-  Search,
   Sparkles,
   X,
 } from "lucide-react";
@@ -164,15 +162,7 @@ export default function HomePage() {
   const [message, setMessage] = useState("Personalized scholarships, bursaries, and awards for your path.");
   const [greeting, setGreeting] = useState("Good morning");
   const [activeFilter, setActiveFilter] = useState<OpportunityFilter>("Scholarships");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const headerActionsRef = useRef<HTMLDivElement>(null);
-  const searchedItems = searchQuery.trim()
-    ? items.filter((item) => `${item.title} ${item.organization} ${item.category} ${item.description} ${item.tags.join(" ")}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
-    : items;
-  const matchingItems = searchedItems.filter((item) => matchesFilter(item, activeFilter));
+  const matchingItems = items.filter((item) => matchesFilter(item, activeFilter));
   const personalizedItems = profile ? matchingItems.filter((item) => relevanceScore(item, profile) > 0) : matchingItems;
   const filteredItems = (personalizedItems.length > 0 ? personalizedItems : matchingItems).sort((left, right) => relevanceScore(right, profile) - relevanceScore(left, profile));
   const countFor = (filter: OpportunityFilter) => {
@@ -185,23 +175,6 @@ export default function HomePage() {
     event.currentTarget.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
     event.currentTarget.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
   };
-
-  useEffect(() => {
-    if (isSearchOpen) searchInputRef.current?.focus();
-  }, [isSearchOpen]);
-
-  useEffect(() => {
-    if (!isSearchOpen && !isNotificationsOpen) return;
-    const closeOnOutsideClick = (event: globalThis.PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Node && !headerActionsRef.current?.contains(target)) {
-        setIsSearchOpen(false);
-        setIsNotificationsOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
-  }, [isSearchOpen, isNotificationsOpen]);
 
   const remove = (id: string, text: string) => {
     setItems((current) => current.filter((item) => item.id !== id));
@@ -300,12 +273,6 @@ export default function HomePage() {
             <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p>
             <h1>{greeting}, {profile.name} <span>✦</span></h1>
             <p className="subhead">{message}</p>
-          </div>
-          <div className="header-actions" ref={headerActionsRef}>
-            <button className="icon-button" aria-label="Search opportunities" aria-expanded={isSearchOpen} aria-controls="dashboard-search" onClick={() => { setIsSearchOpen((current) => !current); setIsNotificationsOpen(false); }}><Search size={20} /></button>
-            <button className="icon-button notification" aria-label="Notifications" aria-expanded={isNotificationsOpen} aria-controls="dashboard-notifications" onClick={() => { setIsNotificationsOpen((current) => !current); setIsSearchOpen(false); }}><Bell size={20} /><i /></button>
-            {isSearchOpen && <div className="dashboard-popover dashboard-search-popover" id="dashboard-search"><label htmlFor="opportunity-search"><Search size={16} /><input ref={searchInputRef} id="opportunity-search" type="search" placeholder="Search opportunities" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} /></label>{searchQuery && <button type="button" className="popover-clear" onClick={() => setSearchQuery("")}>Clear search</button>}</div>}
-            {isNotificationsOpen && <div className="dashboard-popover dashboard-notifications-popover" id="dashboard-notifications"><div className="popover-heading"><strong>Notifications</strong><button type="button" className="popover-close" aria-label="Close notifications" onClick={() => setIsNotificationsOpen(false)}><X size={15} /></button></div><div className="notification-item"><span className="notification-dot" />Your scholarship catalogue and eligibility workspace are ready.</div>{saved.length > 0 && <div className="notification-item"><span className="notification-dot saved-dot" />You have {saved.length} saved scholarship {saved.length === 1 ? "match" : "matches"} to review.</div>}{applied.length > 0 && <div className="notification-item"><span className="notification-dot applied-dot" />You have marked {applied.length} scholarship {applied.length === 1 ? "application" : "applications"} as applied.</div>}{saved.length === 0 && applied.length === 0 && <p className="notification-empty">You&apos;re all caught up.</p>}</div>}
           </div>
         </header>
 
