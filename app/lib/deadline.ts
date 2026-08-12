@@ -1,7 +1,7 @@
 const monthOrder = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 export function extractDeadline(text: string): string | null {
-  const match = text.match(/(?:deadline|due|no later than|by)\s*:?\s*((?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?)/i);
+  const match = text.match(/(?:deadline|due|no later than|by)\s*:?\s*((?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?!\d)(?:st|nd|rd|th)?)/i);
   return match ? match[1] : null;
 }
 
