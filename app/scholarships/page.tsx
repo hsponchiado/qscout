@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles } from "lucide-react";
 import SilkBackground from "../components/SilkBackground";
-import { getSupabaseClient } from "../lib/profile";
+import { getSupabaseClient, loadProfile } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 
@@ -500,6 +500,15 @@ export default function ScholarshipMatchesPage() {
   useEffect(() => {
     if (!userId) { setSavedKeys(new Set()); return; }
     loadSavedAwards(userId).then((rows) => setSavedKeys(new Set(rows.map((row) => savedKey(row.kind, row.id)))));
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    loadProfile(userId).then((profile) => {
+      if (!profile) return;
+      setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes, exclusions: profile.exclusions ?? current.exclusions }));
+      try { window.sessionStorage.setItem("qscout-scholarship-profile", JSON.stringify(profile)); } catch { /* keep in-memory context only */ }
+    });
   }, [userId]);
 
   useEffect(() => {
