@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles } from "lucide-react";
 import SilkBackground from "../components/SilkBackground";
+import Logo from "../components/Logo";
 import { getSupabaseClient, loadProfile } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
@@ -611,7 +612,7 @@ export default function ScholarshipMatchesPage() {
 
   return <main className="scholarship-page">
     <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
-    <div className="scholarship-page-top"><Link className="scholarship-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><img src="/qscout-logo.png" alt="QScout" /></div>
+    <div className="scholarship-page-top"><Link className="scholarship-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Logo /></div>
     <section className="scholarship-page-hero"><p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p><h1>Find funding that fits<span>✦</span></h1><p>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p></section>
     <section className="scholarship-page-card" aria-labelledby="matches-title">
       <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, Save, Sparkles } from "lucide-react";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "../lib/profile";
+import Logo from "../components/Logo";
 import {
   academicStandings,
   applicationEfforts,
@@ -63,7 +64,7 @@ export default function SettingsPage() {
   if (!profile) return <main className="settings-page"><div className="settings-loading"><h1>Profile settings</h1><p>{message}</p><Link className="settings-back" href="/">Back to QScout</Link></div></main>;
 
   return <main className="settings-page">
-    <div className="settings-top"><Link className="settings-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><img src="/qscout-logo.png" alt="QScout" /></div>
+    <div className="settings-top"><Link className="settings-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Logo /></div>
     <section className="settings-hero"><p className="eyebrow">YOUR PROFILE • SETTINGS</p><h1>Shape your scholarship matches<span>✦</span></h1><p>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you.</p></section>
     <form className="settings-card" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <section className="settings-section"><div className="settings-section-heading"><div><p className="type">YOUR BASICS</p><h2>Where you are headed</h2></div><Sparkles size={18} /></div><div className="settings-grid"><label>Name<input value={profile.name} onChange={(event) => update("name", event.target.value)} /></label><label>Program<select value={profile.program} onChange={(event) => update("program", event.target.value)}><option value="">Choose your program</option><option value="Computing">Computing</option><option value="Commerce">Commerce</option><option value="Health Sciences">Health Sciences</option><option value="Engineering">Engineering</option></select></label><label>Year<select value={profile.year} onChange={(event) => update("year", event.target.value)}><option value="">Choose</option><option value="1">First year</option><option value="2">Second year</option><option value="3">Third year</option><option value="4">Fourth year+</option></select></label></div></section>

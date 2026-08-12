@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, BriefcaseBusiness, Clock3, ExternalLink, Sparkles } from "lucide-react";
+import Logo from "./Logo";
 
 type ProgressMode = "saved" | "applications";
 type Opportunity = { id: string; title: string; organization: string; category: string; description: string; deadline: string | null; sourceUrl: string };
@@ -48,7 +49,7 @@ export function ProgressView({ mode }: { mode: ProgressMode }) {
   const trackedItems = ids === null ? [] : items.filter((item) => ids.includes(item.id));
 
   return <main className="progress-page">
-    <div className="progress-page-top"><Link className="progress-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><img src="/qscout-logo.png" alt="QScout" /></div>
+    <div className="progress-page-top"><Link className="progress-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Logo /></div>
     <section className="progress-hero"><p className="eyebrow">{view.eyebrow}</p><h1>{view.title}<span>✦</span></h1><p>{view.description}</p></section>
     <section className="progress-card"><div className="progress-card-heading"><div><p className="type">{mode === "saved" ? "YOUR SHORTLIST" : "YOUR TRACKER"}</p><h2>{loading ? "Loading…" : `${trackedItems.length} ${trackedItems.length === 1 ? "opportunity" : "opportunities"}`}</h2></div><div className="progress-badge">{mode === "saved" ? <Bookmark size={16} /> : <BriefcaseBusiness size={16} />}{mode === "saved" ? "Saved for later" : "Marked applied"}</div></div>
       {loading && <div className="progress-empty"><Sparkles size={22} /><h3>Loading your progress</h3><p>We&apos;re finding the postings connected to this list.</p></div>}

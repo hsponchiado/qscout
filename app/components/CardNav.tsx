@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { gsap } from "gsap";
+import Logo from "./Logo";
 import styles from "./CardNav.module.css";
 
 type NavigationItem = { label: string; color: string; links: { label: string; href: string }[] };
@@ -49,7 +50,7 @@ export function CardNav({ onSignOut }: { onSignOut: () => Promise<void> }) {
         <button className={styles.menu} type="button" onClick={toggle} aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
           {open ? <X size={27}/> : <Menu size={28}/>} 
         </button>
-        <a className={styles.brand} href="#digest" aria-label="QScout home"><img src="/qscout-logo.png" alt="QScout" /></a>
+        <a className={styles.brand} href="#digest" aria-label="QScout home"><Logo /></a>
         <button className={styles.cta} type="button" onClick={onSignOut}>Sign out</button>
       </div>
       <div className={styles.cards} aria-hidden={!open}>

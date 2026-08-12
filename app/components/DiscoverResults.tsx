@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock3, ExternalLink, Sparkles } from "lucide-react";
+import Logo from "./Logo";
 
 type DiscoverMode = "new" | "closing" | "interest";
 type Opportunity = { id: string; title: string; organization: string; category: string; description: string; tags: string[]; deadline: string | null; sourceUrl: string; lastChecked: string | null; postedAt: string | null };
@@ -67,7 +68,7 @@ export function DiscoverResults({ mode }: { mode: DiscoverMode }) {
   }, [items, mode, selectedInterest]);
 
   return <main className="discover-page">
-    <div className="discover-page-top"><Link className="discover-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><img src="/qscout-logo.png" alt="QScout" /></div>
+    <div className="discover-page-top"><Link className="discover-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Logo /></div>
     <section className="discover-hero"><p className="eyebrow">{copy.eyebrow}</p><h1>{copy.title}<span>✦</span></h1><p>{copy.description}</p></section>
     {mode === "interest" && <div className="interest-picker" aria-label="Choose an interest">{interests.map((interest) => <button className={selectedInterest === interest ? "selected" : ""} type="button" onClick={() => setSelectedInterest(interest)} key={interest}>{interest}</button>)}</div>}
     <section className="discover-card"><div className="discover-card-heading"><div><p className="type">{mode === "interest" ? `MATCHES FOR ${selectedInterest.toUpperCase()}` : "LIVE OPPORTUNITIES"}</p><h2>{loading ? "Loading postings…" : `${visibleItems.length} ${visibleItems.length === 1 ? "opportunity" : "opportunities"}`}</h2></div><div className="discover-badge"><Sparkles size={16} />Updated live</div></div>

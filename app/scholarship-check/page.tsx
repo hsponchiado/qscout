@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
 import SilkBackground from "../components/SilkBackground";
+import Logo from "../components/Logo";
 
 type Question = {
   id: string;
@@ -103,7 +104,7 @@ export default function ScholarshipCheckPage() {
 
   return <main className="scholarship-check-page">
     <SilkBackground speed={5} scale={1} color="#9D1939" noiseIntensity={1.5} rotation={0} />
-    <div className="scholarship-check-top"><Link className="scholarship-check-back" href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link><img src="/qscout-logo.png" alt="QScout" /></div>
+    <div className="scholarship-check-top"><Link className="scholarship-check-back" href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link><Logo /></div>
     <section className="scholarship-check-hero"><p className="eyebrow">PERSONALIZED ELIGIBILITY CHECK</p><h1>Could this funding fit?</h1><p>Answer the questions for this scholarship. Your progress saves automatically as you go.</p></section>
     <section className="scholarship-check-card" aria-labelledby="check-title">
       <div className="scholarship-check-heading"><div><span className="scholarship-page-label">{award.label}</span><h2 id="check-title">{award.title}</h2><p>{award.summary}</p></div><span className="scholarship-check-count">{answeredCount}/{award.questions.length} answered</span></div>

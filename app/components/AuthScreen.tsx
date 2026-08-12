@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from "lucide-react";
 import { getSupabaseClient } from "../lib/profile";
+import Logo from "./Logo";
 import styles from "./AuthScreen.module.css";
 
 function readableError(error: unknown, fallback: string) {
@@ -52,7 +53,7 @@ export function AuthScreen() {
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i/><i/><i/><i/></div>
     <section className={styles.card}>
-      <div className={styles.brand}><img src="/qscout-logo.png" alt="QScout" /></div>
+      <div className={styles.brand}><Logo /></div>
       <p className={styles.eyebrow}>BUILT FOR QUEEN’S STUDENTS</p>
       {step === "credentials" ? <><h1>{mode === "sign-up" ? "Your opportunities, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a confirmation link to your inbox." : "Sign in with your email and password to see your personal opportunity feed."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Check your inbox.</h1><p className={styles.intro}>We sent a confirmation link to <b>{activeEmail}</b>. Click it to activate your account and return to QScout.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
       {!configured ? <div className={styles.setup}><b>Supabase needs to be connected first.</b><p>Add your project URL and publishable key to <code>.env.local</code>, then restart the app.</p></div> : step === "credentials" ? <form onSubmit={submitCredentials}>

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import type { StudentProfile } from "../lib/profile";
+import Logo from "./Logo";
 import {
   academicStandings,
   applicationEfforts,
@@ -60,7 +61,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i/><i/><i/><i/></div>
     <section className={styles.panel}>
-      <div className={styles.brand}><img src="/qscout-logo.png" alt="QScout" /></div>
+      <div className={styles.brand}><Logo /></div>
       <div className={styles.progress} aria-label={`Onboarding step ${step} of 4`}>
         {[1, 2, 3, 4].map((value) => <span className={step >= value ? styles.done : ""} key={value} />)}
       </div>
