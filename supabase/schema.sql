@@ -46,3 +46,14 @@ alter table profiles enable row level security;
 alter table opportunity_feedback enable row level security;
 create policy "users manage own profile" on profiles for all using (auth.uid() = id);
 create policy "users manage own feedback" on opportunity_feedback for all using (auth.uid() = user_id);
+
+create table saved_scholarships (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  award_kind text not null check (award_kind in ('static','catalogue')),
+  award_id text not null,
+  created_at timestamptz default now(),
+  unique(user_id, award_kind, award_id)
+);
+alter table saved_scholarships enable row level security;
+create policy "users manage own saved scholarships" on saved_scholarships for all using (auth.uid() = user_id);
