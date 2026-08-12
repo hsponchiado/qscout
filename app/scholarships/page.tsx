@@ -604,7 +604,8 @@ export default function ScholarshipMatchesPage() {
       {orderedCards.length === 0 && <div className="scholarship-page-empty"><CircleHelp size={20} /><h3>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h3><p>{view === "saved" ? "Tap the bookmark icon on any scholarship to save it here." : "Complete more scholarship-specific questions or adjust your search."}</p></div>}
       {view === "saved" && [...savedKeys].filter((key) => {
         const [kind, id] = key.split(":");
-        return kind === "static" ? !scholarships.some((scholarship) => scholarship.id === id) : !catalogue.some((award) => award.id === id);
+        if (kind === "static") return !scholarships.some((scholarship) => scholarship.id === id);
+        return catalogueStatus === "ready" && !catalogue.some((award) => award.id === id);
       }).map((key) => {
         const [kind, id] = key.split(":") as ["static" | "catalogue", string];
         return <div key={key} className="scholarship-save-unresolved"><p>This award is no longer listed in the live catalogue.</p><button type="button" onClick={() => toggleSave(kind, id)}>Remove from saved</button></div>;
