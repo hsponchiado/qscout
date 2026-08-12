@@ -504,7 +504,7 @@ export default function ScholarshipMatchesPage() {
     const priority = (status: EvaluationStatus) => status === "match" ? 0 : status === "review" ? 1 : 2;
     return priority(leftStatus) - priority(rightStatus);
   });
-  const pageSize = 8;
+  const pageSize = 10;
   const pageCount = Math.max(1, Math.ceil(orderedCards.length / pageSize));
   const activePage = Math.min(page, pageCount);
   const paginatedCards = orderedCards.slice((activePage - 1) * pageSize, activePage * pageSize);
