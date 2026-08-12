@@ -57,3 +57,18 @@ create table saved_scholarships (
 );
 alter table saved_scholarships enable row level security;
 create policy "users manage own saved scholarships" on saved_scholarships for all using (auth.uid() = user_id);
+
+create or replace function public.enforce_queensu_email()
+returns trigger as $$
+begin
+  if new.email is not null and new.email !~* '@queensu\.ca$' then
+    raise exception 'Only @queensu.ca email addresses can register for QScout.';
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists enforce_queensu_email_before_insert on auth.users;
+create trigger enforce_queensu_email_before_insert
+  before insert on auth.users
+  for each row execute function public.enforce_queensu_email();

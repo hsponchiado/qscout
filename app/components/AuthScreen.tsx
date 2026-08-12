@@ -13,14 +13,19 @@ function readableError(error: unknown, fallback: string) {
   return typeof message === "string" && message.trim() && message.trim() !== "{}" ? message : fallback;
 }
 
+const QUEENSU_SUFFIX = "@queensu.ca";
+
 export function AuthScreen() {
   const [mode, setMode] = useState<"sign-up" | "sign-in">("sign-up");
   const [step, setStep] = useState<"credentials" | "sent">("credentials");
   const [email, setEmail] = useState("");
+  const [signUpLocalPart, setSignUpLocalPart] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const configured = Boolean(getSupabaseClient());
+  const signUpEmail = `${signUpLocalPart.trim().replace(/@.*$/, "")}${QUEENSU_SUFFIX}`;
+  const activeEmail = mode === "sign-up" ? signUpEmail : email;
 
   const submitCredentials = async (event: FormEvent) => {
     event.preventDefault();
@@ -33,7 +38,7 @@ export function AuthScreen() {
       setLoading(false);
       return;
     }
-    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+    const { data, error } = await supabase.auth.signUp({ email: signUpEmail, password, options: { emailRedirectTo: window.location.origin } });
     setLoading(false);
     if (error) setMessage(readableError(error, "Supabase could not create the account. Check your Supabase settings or use Sign in if this email already has an account."));
     else if (data.session) setMessage("Your account is ready.");
@@ -48,9 +53,11 @@ export function AuthScreen() {
     <section className={styles.card}>
       <div className={styles.brand}><img src="/qscout-logo.png" alt="QScout" /></div>
       <p className={styles.eyebrow}>BUILT FOR QUEEN’S STUDENTS</p>
-      {step === "credentials" ? <><h1>{mode === "sign-up" ? "Your opportunities, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your email and password. We’ll send a confirmation link to your inbox." : "Sign in with your email and password to see your personal opportunity feed."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Check your inbox.</h1><p className={styles.intro}>We sent a confirmation link to <b>{email}</b>. Click it to activate your account and return to QScout.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
+      {step === "credentials" ? <><h1>{mode === "sign-up" ? "Your opportunities, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a confirmation link to your inbox." : "Sign in with your email and password to see your personal opportunity feed."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Check your inbox.</h1><p className={styles.intro}>We sent a confirmation link to <b>{activeEmail}</b>. Click it to activate your account and return to QScout.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
       {!configured ? <div className={styles.setup}><b>Supabase needs to be connected first.</b><p>Add your project URL and publishable key to <code>.env.local</code>, then restart the app.</p></div> : step === "credentials" ? <form onSubmit={submitCredentials}>
-        <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>
+        {mode === "sign-up"
+          ? <label>Queen’s email address<div className={styles.input}><Mail size={17}/><input value={signUpLocalPart} onChange={(e) => setSignUpLocalPart(e.target.value)} type="text" autoComplete="email" required placeholder="Enter your email"/><span className={styles.suffix}>{QUEENSU_SUFFIX}</span></div></label>
+          : <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>}
         <label>Password<div className={styles.input}><LockKeyhole size={17}/><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} required minLength={6} placeholder="At least 6 characters"/></div></label>
         {message && <p className={styles.message}>{message}</p>}
         <button className={styles.submit} disabled={loading}>{loading ? "Please wait…" : mode === "sign-up" ? "Create account" : "Sign in"} <ArrowRight size={17}/></button>
