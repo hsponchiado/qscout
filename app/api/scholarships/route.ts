@@ -56,16 +56,24 @@ function clean(value: string) {
 }
 
 function parseAwards(html: string, flatSectionTitle?: string) {
-  const headingPattern = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
+  const headingPattern = /<h([23])\b([^>]*)>([\s\S]*?)<\/h\1>/gi;
   const headings = [...html.matchAll(headingPattern)];
   const awards: { id: string; section: string; title: string; details: string }[] = [];
   let section = "Open to all students";
 
   headings.forEach((heading, index) => {
     const level = heading[1];
-    const title = clean(heading[2]);
+    const attributes = heading[2];
+    const title = clean(heading[3]);
     if (!title) return;
-    const isSectionHeading = flatSectionTitle ? title === flatSectionTitle : level === "2";
+    // The live page wraps each real category (e.g. "Engineering and Applied Science
+    // Students") in an accordion card whose heading is an <h3 class="mb-0">, not an
+    // <h2> — individual award headings are plain <h3> with no class. Without this
+    // check, only <h2> counted as a section boundary, so every accordion category
+    // heading fell through as a regular (bogus) award and every real award inherited
+    // whatever <h2> happened to appear earliest on the page.
+    const isAccordionCategory = level === "3" && /\bclass="[^"]*\bmb-0\b[^"]*"/.test(attributes);
+    const isSectionHeading = flatSectionTitle ? title === flatSectionTitle : (level === "2" || isAccordionCategory);
     if (isSectionHeading) {
       section = title;
       return;
