@@ -105,6 +105,15 @@ const programSignals: Record<string, string[]> = {
   Engineering: ["engineering", "civil", "chemical", "mechanical", "materials", "mining", "geological", "design innovation"],
 };
 
+const eligibilityGroupSignals: Record<string, string[]> = {
+  "Indigenous student": ["indigenous", "first nations", "métis", "metis", "inuit"],
+  "Black or racialized student": ["black", "racialized", "african", "caribbean"],
+  "First-generation university student": ["first-generation", "first generation"],
+  "Student with a disability": ["disability", "disabilities"],
+  "Varsity athlete": ["varsity", "student-athlete", "student athlete", "inter-university sport", "athletic"],
+  "Student with dependants": ["dependant", "dependent child", "dependent children", "single parent"],
+};
+
 function catalogueText(award: CatalogueAward) {
   return `${award.section} ${award.title} ${award.details}`.toLowerCase();
 }
@@ -161,6 +170,7 @@ function catalogueRelevance(award: CatalogueAward, context: ScholarshipContext) 
   if (context.fundingAmount === "over-5000" && /\$?(?:[5-9],?\d{3}|\d{2,3},\d{3})|major award|full tuition/.test(text)) score += 2;
   if (/research|leadership|community|volunteer|exchange|travel|practicum|design|essay|poetry|music|drama/.test(text) && profileTokens(context.interests).some((token) => text.includes(token))) score += 2;
   if (context.exclusions.some((exclusion) => text.includes(exclusion.toLowerCase()))) score -= 6;
+  if (context.eligibilityGroups?.some((group) => eligibilityGroupSignals[group]?.some((signal) => text.includes(signal)))) score += 4;
   return score;
 }
 
