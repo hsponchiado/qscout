@@ -36,7 +36,7 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
   const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error || !data) return null;
   return {
-    name: data.display_name ?? "",
+    name: titleCase(data.display_name ?? ""),
     university: data.university,
     program: data.program ?? "",
     year: data.year_of_study?.toString() ?? "",
@@ -54,12 +54,17 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
   };
 }
 
+function titleCase(value: string) {
+  return value.trim().toLowerCase().replace(/\p{L}+/gu, (word) => word[0].toUpperCase() + word.slice(1));
+}
+
 export async function saveProfile(profile: StudentProfile, userId: string) {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error("Supabase is not configured.");
+  const name = titleCase(profile.name);
   const values = {
     id: userId,
-    display_name: profile.name,
+    display_name: name,
     university: profile.university,
     program: profile.program,
     year_of_study: Number(profile.year) || null,
@@ -80,7 +85,7 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
   // the core profile save working until the migration is run.
   const legacy = await supabase.from("profiles").upsert({
     id: userId,
-    display_name: profile.name,
+    display_name: name,
     university: profile.university,
     program: profile.program,
     year_of_study: Number(profile.year) || null,
