@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
-import SilkBackground from "../components/SilkBackground";
+import WebThreadsBackground from "../components/WebThreadsBackground";
 import Logo from "../components/Logo";
 import { getSupabaseClient, loadProfile } from "../lib/profile";
 import { scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
@@ -184,15 +184,15 @@ export default function ScholarshipCheckPage() {
   const loading = !urlParsed || (kind === "catalogue" && catalogueStatus === "loading");
   const notFound = urlParsed && !loading && !award;
 
-  if (loading) return <main className="scholarship-check-page"><SilkBackground speed={5} scale={1} color="#9D1939" noiseIntensity={1.5} rotation={0} /><div className="scholarship-check-loading">Loading eligibility check…</div></main>;
-  if (notFound) return <main className="scholarship-check-page"><SilkBackground speed={5} scale={1} color="#9D1939" noiseIntensity={1.5} rotation={0} /><div className="scholarship-check-empty"><h1>Eligibility check unavailable</h1><p>Open the check from a scholarship card to answer its questions.</p><Link href="/scholarships">Back to scholarships</Link></div></main>;
+  if (loading) return <main className="scholarship-check-page"><WebThreadsBackground color1="#EF4444" color2="#3B82F6" color3="#EAB308" /><div className="scholarship-check-loading">Loading eligibility check…</div></main>;
+  if (notFound) return <main className="scholarship-check-page"><WebThreadsBackground color1="#EF4444" color2="#3B82F6" color3="#EAB308" /><div className="scholarship-check-empty"><h1>Eligibility check unavailable</h1><p>Open the check from a scholarship card to answer its questions.</p><Link href="/scholarships">Back to scholarships</Link></div></main>;
   if (!award || !evaluation) return null;
 
   const statusClass = resultRevealed ? evaluation.status : checkAttempted && !complete ? "incomplete" : "";
   const statusMessage = resultRevealed ? statusCopy[evaluation.status].heading : checkAttempted && !complete ? "Please answer the highlighted questions before checking your eligibility." : "Answer each question, then check your eligibility.";
 
   return <main className="scholarship-check-page">
-    <SilkBackground speed={5} scale={1} color="#9D1939" noiseIntensity={1.5} rotation={0} />
+    <WebThreadsBackground color1="#EF4444" color2="#3B82F6" color3="#EAB308" />
     <div className="scholarship-check-top"><Link className="scholarship-check-back" href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link><Logo /></div>
     <section className="scholarship-check-hero"><p className="eyebrow">PERSONALIZED ELIGIBILITY CHECK</p><h1>Could this funding fit?</h1><p>Answer the questions for this scholarship. Your progress saves automatically as you go.</p></section>
     <section className="scholarship-check-card" aria-labelledby="check-title">
