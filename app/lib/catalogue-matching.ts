@@ -158,22 +158,65 @@ export function recommendedAward(award: CatalogueAward, context: ScholarshipCont
   return initiallyLooksEligible(award, context) && catalogueRelevance(award, context) >= 3;
 }
 
+type SignalRule = {
+  signal: string;
+  label: string;
+  keyword: RegExp;
+  exclude?: RegExp;
+};
+
+const signalRules: SignalRule[] = [
+  {
+    signal: "program",
+    label: "Does your program, department, or faculty match the field described?",
+    keyword: /\b(students?\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|open to students in|restricted to students in|available to students in|the faculty of|the school of|program(?:me)? of study in)\b/i,
+    exclude: /\b(submit(?:ted)?|send|sent|mail(?:ed)?|deliver(?:ed)?|address(?:ed)?|apply|application)\b[^.!?]{0,20}\bto\b/i,
+  },
+  {
+    signal: "year",
+    label: "Does your current year or study stage match the award description?",
+    keyword: /entering|year|upper year|final year|graduat|beyond the second|second, third|third or fourth/i,
+  },
+  {
+    signal: "academic",
+    label: "Do you meet the academic standing, GPA, or average described?",
+    keyword: /academic|gpa|average|standing|grades|merit|scholarship/i,
+  },
+  {
+    signal: "impact",
+    label: "Do you have the leadership, volunteer, community, or involvement experience described?",
+    keyword: /leadership|volunteer|community|extra-curricular|extracurricular|involvement|service|teamwork/i,
+  },
+  {
+    signal: "need",
+    label: "Can you demonstrate the financial need described?",
+    keyword: /financial need|bursary|financial statement/i,
+  },
+  {
+    signal: "residency",
+    label: "Do you meet the citizenship or residency condition described?",
+    keyword: /canadian citizen|citizen of canada|canadian national|permanent resident|resident of canada|international student|study permit|protected person|japanese national(?:ity)?|ukrainian citizen|citizens? of ukraine/i,
+  },
+  {
+    signal: "experience",
+    label: "Do you have the research, exchange, practicum, travel, submission, or portfolio item described?",
+    keyword: /research|exchange|practicum|travel|field course|conference|q u b s|qubs|internship|portfolio|essay|poem|composition/i,
+  },
+];
+
 export function catalogueQuestions(award: CatalogueAward): CatalogueQuestion[] {
-  const text = catalogueText(award);
-  const questions: CatalogueQuestion[] = [];
+  const sentences = catalogueRequirementSentences(award);
   const yesNo = [
     { value: "yes", label: "Yes" },
     { value: "no", label: "No" },
     { value: "unsure", label: "I’m not sure" },
   ];
-  const add = (signal: string, label: string, helper: string) => questions.push({ id: `${award.id}-${signal}`, signal, label, helper, options: yesNo });
-  if (/program|faculty|department|school of|engineering|nursing|commerce|biology|drama|history|physics|kinesiology/.test(text)) add("program", "Does your program, department, or faculty match the field described?", "This question is based on the field-specific wording in the award description.");
-  if (/entering|year|upper year|final year|graduat|beyond the second|second, third|third or fourth/.test(text)) add("year", "Does your current year or study stage match the award description?", "QScout detected a year or study-stage condition in the award details.");
-  if (/academic|gpa|average|standing|grades|merit|scholarship/.test(text)) add("academic", "Do you meet the academic standing, GPA, or average described?", "Use your current academic record; QScout will not make a final award decision.");
-  if (/leadership|volunteer|community|extra-curricular|extracurricular|involvement|service|teamwork/.test(text)) add("impact", "Do you have the leadership, volunteer, community, or involvement experience described?", "The award description mentions experience beyond coursework.");
-  if (/financial need|bursary|financial statement/.test(text)) add("need", "Can you demonstrate the financial need described?", "Some awards require a separate financial statement or need assessment.");
-  if (/canadian|permanent resident|citizen|residency|japanese nationality|ukrainian/.test(text)) add("residency", "Do you meet the citizenship or residency condition described?", "Only answer yes when the award’s wording clearly applies to you.");
-  if (/research|exchange|practicum|travel|field course|conference|q u b s|qubs|internship|portfolio|essay|poem|composition/.test(text)) add("experience", "Do you have the research, exchange, practicum, travel, submission, or portfolio item described?", "The complete requirement is shown above this question.");
+  const questions: CatalogueQuestion[] = [];
+  for (const rule of signalRules) {
+    const evidence = sentences.find((sentence) => rule.keyword.test(sentence) && !rule.exclude?.test(sentence));
+    if (!evidence) continue;
+    questions.push({ id: `${award.id}-${rule.signal}`, signal: rule.signal, label: rule.label, helper: `Published wording: "${evidence}"`, options: yesNo });
+  }
   return questions;
 }
 

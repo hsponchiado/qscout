@@ -1,0 +1,72 @@
+import { catalogueQuestions, type CatalogueAward } from "../app/lib/catalogue-matching.ts";
+
+function makeAward(details: string, overrides: Partial<CatalogueAward> = {}): CatalogueAward {
+  return {
+    id: "test-award",
+    section: "Arts and Science Students",
+    title: "Test Award",
+    details,
+    sourceUrl: "https://example.com",
+    sourceLabel: "Test source",
+    applicationRequired: true,
+    ...overrides,
+  };
+}
+
+let failures = 0;
+function check(name: string, condition: boolean) {
+  if (condition) {
+    console.log(`PASS: ${name}`);
+  } else {
+    failures++;
+    console.error(`FAIL: ${name}`);
+  }
+}
+
+// Regression case: the Gowan Foundation No. II Prize. "Canadian" describes the
+// plants, not the applicant's citizenship; "Department of Biology" is a mailing
+// address, not a program restriction. Neither should generate a question.
+const gowan = makeAward(
+  "Founded by the late Sir James R. Gowan, K.C.M.G. Awarded for the best collection of Canadian plants. The plants must be good specimens, well pressed, and mounted on regular herbarium sheets or placed in other herbarium containers. They may represent any group of higher or lower plants. The collection must be submitted to the Department of Biology before 15 December."
+);
+const gowanQuestions = catalogueQuestions(gowan);
+check("Gowan: no residency question", !gowanQuestions.some((q) => q.signal === "residency"));
+check("Gowan: no program question", !gowanQuestions.some((q) => q.signal === "program"));
+
+// A genuine citizenship/residency clause must still generate the residency
+// question, with the exact clause quoted as evidence.
+const residencyAward = makeAward(
+  "This scholarship recognizes academic achievement. Applicants must be a Canadian citizen or permanent resident of Canada. A minimum grade average of 80% is required."
+);
+const residencyQuestions = catalogueQuestions(residencyAward);
+const residencyQuestion = residencyQuestions.find((q) => q.signal === "residency");
+check("Residency award: residency question generated", Boolean(residencyQuestion));
+check(
+  "Residency award: evidence quotes the citizenship sentence",
+  Boolean(residencyQuestion?.helper?.includes("Canadian citizen or permanent resident"))
+);
+
+// A genuine program/faculty restriction must still generate the program
+// question, with the exact clause quoted as evidence.
+const programAward = makeAward(
+  "This award is open to students enrolled in the Faculty of Engineering and Applied Science. Applicants must maintain a first-class average."
+);
+const programQuestions = catalogueQuestions(programAward);
+const programQuestion = programQuestions.find((q) => q.signal === "program");
+check("Program award: program question generated", Boolean(programQuestion));
+check(
+  "Program award: evidence quotes the enrollment sentence",
+  Boolean(programQuestion?.helper?.includes("open to students enrolled in the Faculty of Engineering"))
+);
+
+// A department mentioned only as a mailing address must not trigger a program
+// question, even outside the Gowan-specific wording above.
+const mailingAward = makeAward("Applications must be submitted to the Department of Biology by December 15.");
+const mailingQuestions = catalogueQuestions(mailingAward);
+check("Mailing address: no program question", !mailingQuestions.some((q) => q.signal === "program"));
+
+if (failures > 0) {
+  console.error(`\n${failures} check(s) failed.`);
+  process.exit(1);
+}
+console.log("\nAll checks passed.");
