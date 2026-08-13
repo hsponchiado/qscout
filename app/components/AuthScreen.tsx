@@ -43,6 +43,11 @@ export function AuthScreen() {
     const { data, error } = await supabase.auth.signUp({ email: signUpEmail, password, options: { emailRedirectTo: window.location.origin } });
     setLoading(false);
     if (error) setMessage(readableError(error, "Supabase could not create the account. Check your Supabase settings or use Sign in if this email already has an account."));
+    // Supabase returns a fake user object with an empty identities array (not an error) when
+    // signUp() is called for an email that already has a confirmed account, to prevent email
+    // enumeration. Without this check, an existing user is shown the "check your inbox" screen
+    // even though no new confirmation email is sent.
+    else if (data.user?.identities?.length === 0) setMessage("An account with this email already exists. Try the Sign in option below.");
     else if (data.session) setMessage("Your account is ready.");
     else { setStep("sent"); setMessage(""); }
   };
