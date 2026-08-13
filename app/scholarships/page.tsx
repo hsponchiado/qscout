@@ -130,7 +130,7 @@ export default function ScholarshipMatchesPage() {
 
   useEffect(() => {
     const requestedView = new URLSearchParams(window.location.search).get("view");
-    if (requestedView === "all" || requestedView === "matches" || requestedView === "review" || requestedView === "recommended") setView(requestedView);
+    if (requestedView === "all" || requestedView === "matches" || requestedView === "review" || requestedView === "recommended" || requestedView === "saved") setView(requestedView);
   }, []);
 
   useEffect(() => {
