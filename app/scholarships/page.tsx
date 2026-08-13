@@ -213,6 +213,10 @@ export default function ScholarshipMatchesPage() {
     setPage(1);
   }, [view, search, catalogue.length]);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [view, page]);
+
   const answer = (scholarshipId: string, questionId: string, value: string) => setAnswers((current) => {
     const next = { ...current, [scholarshipId]: { ...current[scholarshipId], [questionId]: value } };
     try {
