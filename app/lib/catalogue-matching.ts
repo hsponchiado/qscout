@@ -215,7 +215,7 @@ export function catalogueQuestions(award: CatalogueAward): CatalogueQuestion[] {
   for (const rule of signalRules) {
     const evidence = sentences.find((sentence) => rule.keyword.test(sentence) && !rule.exclude?.test(sentence));
     if (!evidence) continue;
-    questions.push({ id: `${award.id}-${rule.signal}`, signal: rule.signal, label: rule.label, helper: `Published wording: "${evidence}"`, options: yesNo });
+    questions.push({ id: `${award.id}-${rule.signal}`, signal: rule.signal, label: rule.label, helper: `Published wording: “${evidence}”`, options: yesNo });
   }
   return questions;
 }
