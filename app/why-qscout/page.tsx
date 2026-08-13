@@ -7,15 +7,15 @@ export default function WhyQScoutPage() {
   return <main className="why-qscout-page">
     <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
     <div className="why-qscout-top"><Link className="why-qscout-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Logo /></div>
-    <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Why QScout<span>✦</span></h1><p>What this tool is, who it's for, and how it works.</p></section>
+    <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Why QScout<span>✦</span></h1><p>What this tool is, who it&apos;s for, and how it works.</p></section>
     <section className="why-qscout-card" aria-label="Why QScout">
       <div className="why-qscout-section">
         <h3>What QScout is</h3>
-        <p>QScout is a scholarship discovery and eligibility assistant built specifically for Queen's University students. It helps you discover scholarships, bursaries, awards, and other funding routes, narrow a large catalogue using information you've already supplied, understand published requirements without leaving QScout, and continue to the official Queen's page once a likely match has been identified.</p>
+        <p>QScout is a scholarship discovery and eligibility assistant built specifically for Queen&apos;s University students. It helps you discover scholarships, bursaries, awards, and other funding routes, narrow a large catalogue using information you&apos;ve already supplied, understand published requirements without leaving QScout, and continue to the official Queen&apos;s page once a likely match has been identified.</p>
       </div>
       <div className="why-qscout-section">
-        <h3>Not an official Queen's product</h3>
-        <p>QScout is not affiliated with, endorsed by, or operated by Queen's University. &quot;Built for Queen's students&quot; describes who QScout is for, not official university status.</p>
+        <h3>Not an official Queen&apos;s product</h3>
+        <p>QScout is not affiliated with, endorsed by, or operated by Queen&apos;s University. &quot;Built for Queen&apos;s students&quot; describes who QScout is for, not official university status.</p>
       </div>
       <div className="why-qscout-section">
         <h3>How matching works</h3>
