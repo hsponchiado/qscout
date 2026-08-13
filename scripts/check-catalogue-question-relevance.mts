@@ -78,6 +78,23 @@ check(
   deptStudentProgramQuestion?.helper === `Published wording: “Awarded to a graduating student in the Department of Civil Engineering who has contributed to the betterment of campus life.”`
 );
 
+// Regression case: the F. W. Minkler Award. "years" describes the founder's
+// career ("in his years in the field of education"), not the student's year
+// of study, and "scholarship" describes a personal quality ("integrity,
+// scholarship and contribution"), not a stated GPA/average. The real year
+// signal ("upper year student") is in a later sentence and must win instead.
+const minkler = makeAward(
+  "Established by Mrs. Rachel S. Minkler in memory of Dr. Frederick W. Minkler who, in his years in the field of education, introduced many innovative measures in the continually expanding system. Awarded annually to the upper year student whose integrity, scholarship and contribution to Queen's University is outstanding."
+);
+const minklerQuestions = catalogueQuestions(minkler);
+const minklerYearQuestion = minklerQuestions.find((q) => q.signal === "year");
+check("Minkler: no academic question (bare 'scholarship' isn't a GPA/standing)", !minklerQuestions.some((q) => q.signal === "academic"));
+check("Minkler: year question generated", Boolean(minklerYearQuestion));
+check(
+  "Minkler: year evidence quotes the 'upper year student' sentence, not the founder bio",
+  minklerYearQuestion?.helper === `Published wording: “Awarded annually to the upper year student whose integrity, scholarship and contribution to Queen's University is outstanding.”`
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
