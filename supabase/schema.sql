@@ -33,6 +33,12 @@ create table opportunities (
   created_at timestamptz default now()
 );
 
+-- Shared public catalogue with no per-user owner column: readable by anyone,
+-- writable only via the service-role key (which bypasses RLS), so no
+-- insert/update/delete policy is defined here.
+alter table opportunities enable row level security;
+create policy "anyone can read opportunities" on opportunities for select using (true);
+
 create table opportunity_feedback (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid not null references profiles(id) on delete cascade,

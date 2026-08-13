@@ -85,7 +85,10 @@ export function catalogueText(award: CatalogueAward) {
 }
 
 export function catalogueRequirementSentences(award: CatalogueAward) {
-  return award.details.split(/(?<=[.!?])\s+/).filter(Boolean);
+  // Don't split after a lone capital initial (e.g. "R." in "Sir James R.
+  // Gowan" or the trailing "G." in "K.C.M.G.") — those aren't sentence ends,
+  // they're names/honorifics, and splitting there chopped names in half.
+  return award.details.split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+/).filter(Boolean);
 }
 
 export function catalogueApplicationHint(award: CatalogueAward) {
