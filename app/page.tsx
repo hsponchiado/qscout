@@ -252,11 +252,6 @@ export default function HomePage() {
     setProfile(nextProfile);
   };
 
-  const signOut = async () => {
-    const supabase = getSupabaseClient();
-    if (supabase) await supabase.auth.signOut();
-  };
-
   if (user === undefined) return null;
   if (!user) return <AuthScreen />;
   if (profile === undefined) return null;
@@ -265,7 +260,7 @@ export default function HomePage() {
   return (
     <main className="shell">
       <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
-      <CardNav onSignOut={signOut} />
+      <CardNav />
 
       <section className="content" id="digest">
         <header>

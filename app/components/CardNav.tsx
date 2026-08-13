@@ -14,7 +14,7 @@ const items: NavigationItem[] = [
   { label: "Your profile", color: "#9D1939", links: [{ label: "Settings", href: "/settings" }, { label: "Saved", href: "/scholarships?view=saved" }] }
 ];
 
-export function CardNav({ onSignOut }: { onSignOut: () => Promise<void> }) {
+export function CardNav() {
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const cardsRef = useRef<HTMLDivElement[]>([]);
@@ -51,7 +51,7 @@ export function CardNav({ onSignOut }: { onSignOut: () => Promise<void> }) {
           {open ? <X size={27}/> : <Menu size={28}/>} 
         </button>
         <a className={styles.brand} href="#digest" aria-label="QScout home"><Logo /></a>
-        <button className={styles.cta} type="button" onClick={onSignOut}>Sign out</button>
+        <a className={styles.cta} href="/why-qscout">Why QScout</a>
       </div>
       <div className={styles.cards} aria-hidden={!open}>
         {items.map((item, index) => <div className={styles.card} key={item.label} ref={(node) => { if (node) cardsRef.current[index] = node; }} style={{ backgroundColor: item.color }}>
