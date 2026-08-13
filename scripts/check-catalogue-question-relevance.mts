@@ -95,6 +95,25 @@ check(
   minklerYearQuestion?.helper === `Published wording: “Awarded annually to the upper year student whose integrity, scholarship and contribution to Queen's University is outstanding.”`
 );
 
+// Regression case: bare "graduat" matched inside "Undergraduate" (a staff
+// title here, unrelated to the student's own year/stage), and bare "year"
+// matched a sentence that explicitly says there is NO year restriction.
+const noYearRestrictionAward = makeAward(
+  "Contact the Undergraduate Coordinator in your department for more information. This award may be held by a student in any year of any program."
+);
+const noYearRestrictionQuestions = catalogueQuestions(noYearRestrictionAward);
+check(
+  "No year restriction: no year question (bare 'graduat' inside 'Undergraduate', and explicit 'any year')",
+  !noYearRestrictionQuestions.some((q) => q.signal === "year")
+);
+
+// A genuine "graduating student" condition must still generate the year
+// question — the word-boundary fix must not suppress real conjugations of
+// "graduate".
+const graduatingAward = makeAward("This scholarship is awarded to a graduating student in the Faculty of Arts and Science.");
+const graduatingQuestions = catalogueQuestions(graduatingAward);
+check("Graduating student: year question generated", graduatingQuestions.some((q) => q.signal === "year"));
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
