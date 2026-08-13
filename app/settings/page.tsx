@@ -27,7 +27,6 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [digest, setDigest] = useState("weekly");
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -40,7 +39,6 @@ export default function SettingsPage() {
       try {
         const stored = window.sessionStorage.getItem("qscout-scholarship-profile");
         if (stored) setProfile((current) => current ? { ...current, ...JSON.parse(stored) } : current);
-        setDigest(window.localStorage.getItem("qscout-digest-frequency") ?? "weekly");
       } catch { /* use the account profile */ }
       setLoading(false);
     });
@@ -76,7 +74,6 @@ export default function SettingsPage() {
 
       <section className="settings-section"><div className="settings-section-heading"><div><p className="type">YOUR FUNDING SEARCH</p><h2>Scholarship routes</h2><p>Choose the kinds of funding and application effort you want QScout to compare.</p></div></div><div className="settings-chips">{scholarshipTypes.map((type) => <button type="button" className={profile.opportunityTypes.includes(type) ? "selected" : ""} onClick={() => update("opportunityTypes", toggle(profile.opportunityTypes, type))} key={type}>{profile.opportunityTypes.includes(type) && <Check size={14} />}{type}</button>)}</div><div className="settings-grid settings-grid-two settings-search-preferences"><label>Preferred award size<select value={profile.fundingAmount ?? ""} onChange={(event) => update("fundingAmount", event.target.value)}><option value="">Choose an answer</option>{fundingAmounts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label><label>Application effort<select value={profile.applicationEffort ?? ""} onChange={(event) => update("applicationEffort", event.target.value)}><option value="">Choose an answer</option>{applicationEfforts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label></div><label className="settings-exclusions">Anything you don&apos;t want to see?<input value={profile.exclusions.join(", ")} onChange={(event) => update("exclusions", event.target.value.split(",").map((value) => value.trim()).filter(Boolean))} placeholder="e.g. awards requiring a separate reference" /></label></section>
 
-      <section className="settings-section" id="notifications"><div className="settings-section-heading"><div><p className="type">STAY IN THE LOOP</p><h2>Alerts &amp; reminders</h2><p>Choose how often QScout should remind you about relevant deadlines.</p></div></div><label className="settings-notification">Digest frequency<select value={digest} onChange={(event) => { setDigest(event.target.value); window.localStorage.setItem("qscout-digest-frequency", event.target.value); }}><option value="weekly">Weekly digest</option><option value="deadlines">Deadline reminders only</option><option value="off">No reminders</option></select></label></section>
       <div className="settings-footer"><p className={message.includes("updated") ? "success" : ""}>{message}</p><button className="settings-save" type="submit" disabled={saving}><Save size={16} />{saving ? "Saving…" : "Save changes"}</button></div>
     </form>
   </main>;
