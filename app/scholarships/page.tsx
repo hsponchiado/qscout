@@ -49,9 +49,9 @@ function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, 
       </div>
     </div>
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
-    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn't save that right now — try again.</p>}
+    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now — try again.</p>}
     <div className="scholarship-match-meta"><span><b>Value:</b> {scholarship.value}</span><span><b>Application:</b> {scholarship.application}</span></div>
-    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award's description: {deadlineText}</p>}
+    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
     {evaluation.status === "match" && <a className="scholarship-official-link" href={officialScholarshipsUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
@@ -71,8 +71,8 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave,
   return <article className={`scholarship-match-card catalogue-award ${evaluation.status}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
-    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn't save that right now — try again.</p>}
-    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award's description: {deadlineText}</p>}
+    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now — try again.</p>}
+    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
     {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
@@ -283,7 +283,7 @@ export default function ScholarshipMatchesPage() {
         return catalogueStatus === "ready" && catalogue.length > 0 && !catalogue.some((award) => award.id === id);
       }).map((key) => {
         const [kind, id] = key.split(":") as ["static" | "catalogue", string];
-        return <div key={key} className="scholarship-save-unresolved"><p>QScout couldn't find this saved award ({id}) in today's catalogue. It may have been renamed or is temporarily unavailable.</p><button type="button" onClick={() => toggleSave(kind, id)}>Remove from saved</button></div>;
+        return <div key={key} className="scholarship-save-unresolved"><p>QScout couldn&apos;t find this saved award ({id}) in today&apos;s catalogue. It may have been renamed or is temporarily unavailable.</p><button type="button" onClick={() => toggleSave(kind, id)}>Remove from saved</button></div>;
       })}
       <Link className="scholarship-page-edit" href="/scholarship">Edit general answers</Link>
     </section>
