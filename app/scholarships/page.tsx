@@ -195,10 +195,13 @@ export default function ScholarshipMatchesPage() {
     ...visibleScholarships.map((scholarship) => ({ kind: "static" as const, scholarship })),
     ...visibleCatalogue.map((award) => ({ kind: "catalogue" as const, award })),
   ].sort((left, right) => {
-    if (view === "saved") return deadlineSortKey(itemDeadlineText(left)) - deadlineSortKey(itemDeadlineText(right));
     const leftStatus = left.kind === "static" ? evaluations[left.scholarship.id].status : catalogueEvaluation(left.award, context, catalogueAnswers[left.award.id] ?? {}).status;
     const rightStatus = right.kind === "static" ? evaluations[right.scholarship.id].status : catalogueEvaluation(right.award, context, catalogueAnswers[right.award.id] ?? {}).status;
     const priority = (status: EvaluationStatus) => status === "match" ? 0 : status === "review" ? 1 : 2;
+    if (view === "saved") {
+      const statusDiff = priority(leftStatus) - priority(rightStatus);
+      return statusDiff !== 0 ? statusDiff : deadlineSortKey(itemDeadlineText(left)) - deadlineSortKey(itemDeadlineText(right));
+    }
     return priority(leftStatus) - priority(rightStatus);
   });
   const pageSize = 8;
