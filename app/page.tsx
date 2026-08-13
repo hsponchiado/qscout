@@ -276,7 +276,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="feed-title"><div><h2>Your scholarship dashboard</h2><p>Compare awards, answer eligibility questions, and keep track of what to apply for.</p></div></div>
+        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div></div>
 
         {activeFilter === "Scholarships" && <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
           <div className="scholarship-matcher">
