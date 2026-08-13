@@ -86,9 +86,9 @@ export function catalogueText(award: CatalogueAward) {
 
 export function catalogueRequirementSentences(award: CatalogueAward) {
   // Don't split after a lone capital initial (e.g. "R." in "Sir James R.
-  // Gowan" or the trailing "G." in "K.C.M.G.") — those aren't sentence ends,
-  // they're names/honorifics, and splitting there chopped names in half.
-  return award.details.split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+/).filter(Boolean);
+  // Gowan" or the trailing "G." in "K.C.M.G.") or common honorific/degree
+  // abbreviations (Dr., Mr., Mrs., etc.) — those aren't sentence ends.
+  return award.details.split(/(?<!\b[A-Z]\.)(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St|Jr|Sr|Rev|Hon)\.)(?<=[.!?])\s+/).filter(Boolean);
 }
 
 export function catalogueApplicationHint(award: CatalogueAward) {
@@ -169,7 +169,7 @@ const signalRules: SignalRule[] = [
   {
     signal: "program",
     label: "Does your program, department, or faculty match the field described?",
-    keyword: /\b(students?\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|open to students in|restricted to students in|available to students in|the faculty of|the school of|program(?:me)? of study in)\b/i,
+    keyword: /\b((?:students?|undergraduates?|graduates?|candidates?)\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|(?:students?|undergraduates?|graduates?|candidates?)\s+in\s+(?:the\s+)?(?:department|faculty|school|program|programme)(?:\s+of)?|(?:students?|undergraduates?|graduates?|candidates?)\s+in\b.{0,50}(?:program|programme|department|faculty|school)\b|open to students in|restricted to students in|available to students in|the faculty of|the department of|the school of|program(?:me)? of study in)\b/i,
     exclude: /\b(submit(?:ted)?|send|sent|mail(?:ed)?|deliver(?:ed)?|address(?:ed)?|apply|application)\b[^.!?]{0,20}\bto\b/i,
   },
   {

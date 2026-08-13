@@ -43,7 +43,7 @@ const residencyQuestion = residencyQuestions.find((q) => q.signal === "residency
 check("Residency award: residency question generated", Boolean(residencyQuestion));
 check(
   "Residency award: evidence quotes the citizenship sentence",
-  Boolean(residencyQuestion?.helper?.includes("Canadian citizen or permanent resident"))
+  residencyQuestion?.helper === `Published wording: “Applicants must be a Canadian citizen or permanent resident of Canada.”`
 );
 
 // A genuine program/faculty restriction must still generate the program
@@ -56,7 +56,7 @@ const programQuestion = programQuestions.find((q) => q.signal === "program");
 check("Program award: program question generated", Boolean(programQuestion));
 check(
   "Program award: evidence quotes the enrollment sentence",
-  Boolean(programQuestion?.helper?.includes("open to students enrolled in the Faculty of Engineering"))
+  programQuestion?.helper === `Published wording: “This award is open to students enrolled in the Faculty of Engineering and Applied Science.”`
 );
 
 // A department mentioned only as a mailing address must not trigger a program
@@ -64,6 +64,19 @@ check(
 const mailingAward = makeAward("Applications must be submitted to the Department of Biology by December 15.");
 const mailingQuestions = catalogueQuestions(mailingAward);
 check("Mailing address: no program question", !mailingQuestions.some((q) => q.signal === "program"));
+
+// A genuine program restriction with bare "student in the Department" pattern
+// must generate the program question with the exact clause quoted.
+const deptStudentAward = makeAward(
+  "Awarded to a graduating student in the Department of Civil Engineering who has contributed to the betterment of campus life."
+);
+const deptStudentQuestions = catalogueQuestions(deptStudentAward);
+const deptStudentProgramQuestion = deptStudentQuestions.find((q) => q.signal === "program");
+check("Dept student award: program question generated", Boolean(deptStudentProgramQuestion));
+check(
+  "Dept student award: evidence quotes the department sentence",
+  deptStudentProgramQuestion?.helper === `Published wording: “Awarded to a graduating student in the Department of Civil Engineering who has contributed to the betterment of campus life.”`
+);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
