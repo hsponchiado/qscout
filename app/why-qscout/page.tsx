@@ -23,7 +23,7 @@ export default function WhyQScoutPage() {
       </div>
       <div className="why-qscout-section">
         <h3>Your answers, your control</h3>
-        <p>Identity, residency, financial-need, and similar sensitive answers stay optional wherever possible and are never exposed publicly.</p>
+        <p>Your answers are private to your account and are never exposed publicly. Eligibility-group questions are always optional.</p>
       </div>
     </section>
   </main>;
