@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check, Save, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, LogOut, Save, Sparkles } from "lucide-react";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "../lib/profile";
 import Logo from "../components/Logo";
 import {
@@ -59,6 +59,12 @@ export default function SettingsPage() {
     setSaving(false);
   };
 
+  const signOut = async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) await supabase.auth.signOut();
+    router.push("/");
+  };
+
   if (loading) return <main className="settings-page"><div className="settings-loading"><Sparkles size={24} /><p>Loading your settings…</p></div></main>;
   if (!profile) return <main className="settings-page"><div className="settings-loading"><h1>Profile settings</h1><p>{message}</p><Link className="settings-back" href="/">Back to QScout</Link></div></main>;
 
@@ -73,6 +79,8 @@ export default function SettingsPage() {
       <section className="settings-section"><div className="settings-section-heading"><div><p className="type">OPTIONAL FILTERS</p><h2>Eligibility groups</h2><p>Select only what you’re comfortable sharing.</p></div></div><div className="settings-chips">{eligibilityGroups.map((group) => <button type="button" className={profile.eligibilityGroups?.includes(group) ? "selected" : ""} onClick={() => update("eligibilityGroups", profile.eligibilityGroups?.includes(group) ? [] : [group])} key={group}>{profile.eligibilityGroups?.includes(group) && <Check size={14} />}{group}</button>)}</div></section>
 
       <section className="settings-section"><div className="settings-section-heading"><div><p className="type">YOUR FUNDING SEARCH</p><h2>Scholarship routes</h2><p>Choose the kinds of funding and application effort you want QScout to compare.</p></div></div><div className="settings-chips">{scholarshipTypes.map((type) => <button type="button" className={profile.opportunityTypes.includes(type) ? "selected" : ""} onClick={() => update("opportunityTypes", toggle(profile.opportunityTypes, type))} key={type}>{profile.opportunityTypes.includes(type) && <Check size={14} />}{type}</button>)}</div><div className="settings-grid settings-grid-two settings-search-preferences"><label>Preferred award size<select value={profile.fundingAmount ?? ""} onChange={(event) => update("fundingAmount", event.target.value)}><option value="">Choose an answer</option>{fundingAmounts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label><label>Application effort<select value={profile.applicationEffort ?? ""} onChange={(event) => update("applicationEffort", event.target.value)}><option value="">Choose an answer</option>{applicationEfforts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label></div><label className="settings-exclusions">Anything you don&apos;t want to see?<input value={profile.exclusions.join(", ")} onChange={(event) => update("exclusions", event.target.value.split(",").map((value) => value.trim()).filter(Boolean))} placeholder="e.g. awards requiring a separate reference" /></label></section>
+
+      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">ACCOUNT</p><h2>Session</h2></div></div><button className="settings-signout" type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button></section>
 
       <div className="settings-footer"><p className={message.includes("updated") ? "success" : ""}>{message}</p><button className="settings-save" type="submit" disabled={saving}><Save size={16} />{saving ? "Saving…" : "Save changes"}</button></div>
     </form>
