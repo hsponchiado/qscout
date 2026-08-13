@@ -1,40 +1,13 @@
 "use client";
 
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
-import {
-  Bookmark,
-  BriefcaseBusiness,
-  Clock3,
-  ExternalLink,
-  GraduationCap,
-  Heart,
-  MoreHorizontal,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { CardNav } from "./components/CardNav";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "./lib/profile";
-
-type Opportunity = {
-  id: string;
-  category: string;
-  title: string;
-  organization: string;
-  deadline: string | null;
-  estimatedTime: string;
-  description: string;
-  match: string;
-  tags: string[];
-  color: string;
-  sourceUrl: string;
-  isPosting: boolean;
-};
-
-type OpportunityFilter = "Best matches" | "Research" | "Scholarships" | "Internships";
 
 const scholarshipRequirements = [
   {
@@ -63,67 +36,6 @@ const scholarshipRequirements = [
   },
 ] as const;
 
-const apiUrl = process.env.NEXT_PUBLIC_QSCOUT_API_URL ?? "http://localhost:8000";
-
-function categoryColor(category: string) {
-  const value = category.toLowerCase();
-  if (value.includes("scholar") || value.includes("award") || value.includes("fund")) return "amber";
-  if (value.includes("intern") || value.includes("job")) return "blue";
-  if (value.includes("volunteer") || value.includes("club")) return "teal";
-  return "violet";
-}
-
-function matchesFilter(item: Opportunity, filter: OpportunityFilter) {
-  if (filter === "Best matches") return true;
-  const value = `${item.category} ${item.title} ${item.description} ${item.tags.join(" ")}`.toLowerCase();
-  if (filter === "Research") return value.includes("research") || value.includes("lab") || value.includes("usra") || value.includes("fellowship");
-  if (filter === "Scholarships") return value.includes("scholar") || value.includes("bursar") || value.includes("award") || value.includes("fund");
-  if (filter === "Internships") return value.includes("intern") || value.includes("co-op") || value.includes("coop") || value.includes("apprentice");
-  return false;
-}
-
-const programSignals: Record<string, string[]> = {
-  Computing: ["computing", "software", "developer", "programming", "data", "analytics", "artificial intelligence", "machine learning", "cybersecurity", "technology", "web", "cloud", "devops", "robotics"],
-  Commerce: ["commerce", "business", "finance", "accounting", "marketing", "consulting", "entrepreneur", "supply chain", "operations", "management", "economics", "sales", "strategy"],
-  "Health Sciences": ["health", "clinical", "medical", "medicine", "nursing", "biomedical", "life science", "public health", "patient", "epidemiology", "neuroscience", "pharmacy", "wellness"],
-  Engineering: ["engineering", "engineer", "mechanical", "civil", "electrical", "chemical", "mining", "materials", "aerospace", "energy", "robotics", "manufacturing", "infrastructure", "design"],
-};
-
-function relevanceScore(item: Opportunity, student: StudentProfile | null | undefined) {
-  if (!student) return 0;
-  const title = `${item.title} ${item.organization}`.toLowerCase();
-  const text = `${title} ${item.category} ${item.description} ${item.tags.join(" ")}`.toLowerCase();
-  const signals = programSignals[student.program] ?? [];
-  let score = 0;
-  for (const signal of signals) {
-    if (title.includes(signal)) score += 6;
-    else if (text.includes(signal)) score += 3;
-  }
-  for (const interest of student.interests) {
-    const phrase = interest.toLowerCase().replace(/\s*&\s*/g, " ");
-    if (text.includes(phrase)) score += 6;
-    const words = interest.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3 && !["and", "the", "for"].includes(word));
-    score += words.reduce((total, word) => total + (title.includes(word) ? 3 : text.includes(word) ? 1 : 0), 0);
-  }
-  if (student.opportunityTypes.some((type) => text.includes(type.toLowerCase().split(" ")[0]))) score += 2;
-  return score;
-}
-
-function personalizedMatch(item: Opportunity, student: StudentProfile | null | undefined) {
-  if (!student) return item.match;
-  const score = relevanceScore(item, student);
-  const interests = student.interests.slice(0, 2).join(" and ");
-  if (score >= 10 && interests) return `Strong match for ${student.program} and your interest in ${interests}.`;
-  if (score >= 5) return `Relevant to ${student.program} students exploring your selected interests.`;
-  return `Worth a quick look as a ${student.program} student; confirm the role’s requirements on the source page.`;
-}
-
-function formatDeadline(value: string | null) {
-  if (!value) return "See source";
-  const parsed = new Date(`${value}T00:00:00`);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
-}
-
 function getKingstonGreeting() {
   const hour = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hour: "numeric", hour12: false }).format(new Date()));
   if (hour < 12) return "Good morning";
@@ -131,92 +43,18 @@ function getKingstonGreeting() {
   return "Good evening";
 }
 
-function normalizeOpportunity(item: Record<string, unknown>): Opportunity {
-  const category = String(item.category ?? "Opportunity");
-  const sourceUrl = String(item.source_url ?? "#");
-  const organization = String(item.organization ?? "Queen's University");
-  return {
-    id: String(item.id ?? sourceUrl),
-    category,
-    title: String(item.title ?? "Queen's opportunity"),
-    organization,
-    deadline: item.deadline ? String(item.deadline) : null,
-    estimatedTime: String(item.estimated_time ?? "Varies"),
-    description: String(item.description ?? "Open the official source for details."),
-    match: item.is_posting === true ? `Individual posting collected from ${organization}.` : `From ${organization}'s public source.`,
-    tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
-    color: categoryColor(category),
-    sourceUrl,
-    isPosting: item.is_posting === true,
-  };
-}
-
 export default function HomePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [items, setItems] = useState<Opportunity[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [applied, setApplied] = useState<string[]>([]);
-  const [feedStatus, setFeedStatus] = useState<"fallback" | "loading" | "live">("fallback");
   const [message, setMessage] = useState("Personalized scholarships, bursaries, and awards for your path.");
   const [greeting, setGreeting] = useState("Good morning");
-  const [activeFilter, setActiveFilter] = useState<OpportunityFilter>("Scholarships");
-  const matchingItems = items.filter((item) => matchesFilter(item, activeFilter));
-  const personalizedItems = profile ? matchingItems.filter((item) => relevanceScore(item, profile) > 0) : matchingItems;
-  const filteredItems = (personalizedItems.length > 0 ? personalizedItems : matchingItems).sort((left, right) => relevanceScore(right, profile) - relevanceScore(left, profile));
-  const countFor = (filter: OpportunityFilter) => {
-    const candidates = items.filter((item) => matchesFilter(item, filter));
-    const personalized = profile ? candidates.filter((item) => relevanceScore(item, profile) > 0) : candidates;
-    return personalized.length > 0 ? personalized.length : candidates.length;
-  };
-  const moveSpecular = (event: PointerEvent<HTMLButtonElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
-    event.currentTarget.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
-  };
-
-  const remove = (id: string, text: string) => {
-    setItems((current) => current.filter((item) => item.id !== id));
-    setMessage(text);
-  };
-
-  const toggleSaved = (id: string) => {
-    setSaved((current) => {
-      const next = current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
-      window.localStorage.setItem("qscout-saved-opportunities", JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const markApplied = (id: string) => {
-    setApplied((current) => {
-      const next = current.includes(id) ? current : [...current, id];
-      window.localStorage.setItem("qscout-applied-opportunities", JSON.stringify(next));
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    try {
-      const storedSaved = JSON.parse(window.localStorage.getItem("qscout-saved-opportunities") ?? "[]");
-      const storedApplied = JSON.parse(window.localStorage.getItem("qscout-applied-opportunities") ?? "[]");
-      if (Array.isArray(storedSaved)) setSaved(storedSaved.map(String));
-      if (Array.isArray(storedApplied)) setApplied(storedApplied.map(String));
-    } catch {
-      // Ignore malformed local preferences and start with empty progress lists.
-    }
-  }, []);
 
   useEffect(() => {
     const updateGreeting = () => setGreeting(getKingstonGreeting());
     updateGreeting();
     const interval = window.setInterval(updateGreeting, 60_000);
     return () => window.clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("section") === "scholarships") setActiveFilter("Scholarships");
   }, []);
 
   useEffect(() => {
@@ -239,8 +77,6 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!profile) return;
-    setItems([]);
-    setFeedStatus("live");
     setMessage("Personalized scholarships, bursaries, and awards for your path.");
   }, [profile]);
 
@@ -273,7 +109,7 @@ export default function HomePage() {
 
         <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div></div>
 
-        {activeFilter === "Scholarships" && <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
+        <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
           <div className="scholarship-matcher">
             <div className="scholarship-guide-heading"><div><p className="type">PERSONALIZED SCHOLARSHIP MATCHER</p><h2>Your scholarship profile is ready</h2><p>QScout will use your program, year, and eligibility answers to narrow the catalogue. Each scholarship can still ask a specific follow-up when needed.</p></div><div className="scholarship-badge"><Sparkles size={18} />Tailored to you</div></div>
             <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "—"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><div className="scholarship-actions"><button className="scholarship-submit" type="button" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div></div>
@@ -282,27 +118,7 @@ export default function HomePage() {
           <div className="scholarship-grid">{scholarshipRequirements.map((requirement, index) => <div className="scholarship-requirement" key={requirement.label}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{requirement.label}</h3><p>{requirement.detail}</p></div></div>)}</div>
           <div className="scholarship-note"><Sparkles size={16} /><p><b>Important:</b> automatic awards do not need a separate application. Need-based bursaries and many named awards may require the SOLUS Financial Aid &amp; Awards Profile or another application.</p></div>
           <div className="scholarship-links"><span>All scholarship requirements and questions appear inside the QScout match workspace.</span></div>
-        </section>}
-
-        {false && <div className="opportunity-list">
-          {filteredItems.map((item) => (
-            <article className="opportunity" key={item.id}>
-              <div className={`opportunity-icon ${item.color}`}>{item.category.toLowerCase().includes("research") ? <GraduationCap size={24} /> : item.category.toLowerCase().includes("scholar") ? <Heart size={23} /> : <BriefcaseBusiness size={23} />}</div>
-              <div className="opportunity-main">
-                <div className="card-top"><span className="type">{item.category}</span><button className="dots" aria-label="More options"><MoreHorizontal size={20} /></button></div>
-                <h3>{item.title}</h3>
-                <p className="organization">{item.organization}</p>
-                <p className="description">{item.description}</p>
-                <div className="tag-row">{item.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
-                <div className="match"><Sparkles size={15} />{personalizedMatch(item, profile)}</div>
-                <div className="card-footer">
-                  <div className="details"><span className="deadline"><Clock3 size={15} />Deadline <b>{formatDeadline(item.deadline)}</b></span><span>·</span><span>Est. {item.estimatedTime}</span></div>
-                  <div className="feedback"><a className="source-link" href={item.sourceUrl} target="_blank" rel="noreferrer">View source <ExternalLink size={14} /></a><button onClick={() => remove(item.id, "Got it — we’ll tune your feed.")}><X size={16} />Not relevant</button><button onClick={() => toggleSaved(item.id)} className={saved.includes(item.id) ? "saved" : ""}><Bookmark size={16} />{saved.includes(item.id) ? "Saved" : "Save"}</button><button onClick={() => { markApplied(item.id); setMessage("Nice — we’ll remember that you applied and surface similar roles."); }} className="applied">{applied.includes(item.id) ? "Applied" : "Applied"}</button></div>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>}
+        </section>
       </section>
     </main>
   );
