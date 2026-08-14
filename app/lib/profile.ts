@@ -18,6 +18,7 @@ export type StudentProfile = {
   eligibilityGroups?: string[];
   fundingAmount?: string;
   applicationEffort?: string;
+  deadlineRemindersEnabled?: boolean;
 };
 
 let client: SupabaseClient | null | undefined;
@@ -51,6 +52,7 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
     eligibilityGroups: data.eligibility_groups ?? [],
     fundingAmount: data.funding_amount ?? undefined,
     applicationEffort: data.application_effort ?? undefined,
+    deadlineRemindersEnabled: data.deadline_reminders_enabled ?? true,
   };
 }
 
@@ -78,6 +80,7 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     eligibility_groups: profile.eligibilityGroups ?? [],
     funding_amount: profile.fundingAmount ?? null,
     application_effort: profile.applicationEffort ?? null,
+    deadline_reminders_enabled: profile.deadlineRemindersEnabled ?? true,
   };
   const { error } = await supabase.from("profiles").upsert(values);
   if (!error) return;
