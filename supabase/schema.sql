@@ -20,6 +20,7 @@ alter table profiles add column if not exists residency text;
 alter table profiles add column if not exists eligibility_groups text[] default '{}';
 alter table profiles add column if not exists funding_amount text;
 alter table profiles add column if not exists application_effort text;
+alter table profiles add column if not exists deadline_reminders_enabled boolean not null default true;
 
 create table opportunities (
   id uuid primary key default uuid_generate_v4(),
@@ -63,6 +64,7 @@ create table saved_scholarships (
 );
 alter table saved_scholarships enable row level security;
 create policy "users manage own saved scholarships" on saved_scholarships for all using (auth.uid() = user_id);
+alter table saved_scholarships add column if not exists reminder_sent_at timestamptz;
 
 create or replace function public.enforce_queensu_email()
 returns trigger as $$
