@@ -18,6 +18,7 @@ Separately, every award's published deadline text omits the year entirely — co
 **In scope:**
 - Widen `extractDeadline()` in `app/lib/deadline.ts` to also match day-before-month order and the `prior to` / `before` trigger phrases, in addition to the existing month-before-day and `deadline`/`due`/`no later than`/`by` coverage.
 - Add `resolveDeadlineDate(deadlineText, from?)`, a new pure function in the same file that parses an already-extracted deadline string (either date order) and returns the next real `Date` on or after `from` (defaults to `new Date()`), rolling into next year if that month/day has already passed. Returns `null` if the text can't be parsed.
+- Widen `deadlineSortKey()` in the same file to also parse day-before-month text. It has the identical month-before-day-only limitation as the old `extractDeadline()`, and it drives the Saved tab's deadline sort (`app/scholarships/page.tsx:203`) — without this fix, an award recovered by the wider `extractDeadline()` would show a correct deadline on its card but still sort to the back as if it had none, a visible inconsistency caused directly by this change.
 - A small assert-based self-check covering both date orders, the new trigger phrases, a non-match, and a year-rollover case.
 
 **Out of scope:**
@@ -78,7 +79,28 @@ Reuses the `monthOrder` array already in `deadline.ts`. Takes `deadlineText` —
 
 **Invalid day-of-month (e.g. leap years):** a "February 29" deadline in a non-leap year, or any other day number that doesn't exist in that month, rolls forward via native `Date` normalization (e.g. `new Date(2027, 1, 29)` becomes March 1, 2027). Not worth special-casing — no award in the current catalogue publishes an invalid day-of-month, and the failure mode if one ever did is a one-day drift, not a crash or silently wrong year.
 
+### Sort key parity
+
+`deadlineSortKey()` currently only matches `(month)\s+(day)`. Widen it to also try `(day)\s+(month)`, mirroring `extractDeadline`'s two-pattern approach, so it can score every deadline string `extractDeadline` is now capable of returning:
+
+```ts
+export function deadlineSortKey(deadlineText: string | null): number {
+  if (!deadlineText) return Infinity;
+  const lower = deadlineText.toLowerCase();
+  const monthDay = lower.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})/);
+  const dayMonth = lower.match(/(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)/);
+  const monthName = monthDay?.[1] ?? dayMonth?.[2];
+  const day = Number(monthDay?.[2] ?? dayMonth?.[1]);
+  if (!monthName || !day) return Infinity;
+  const monthIndex = monthOrder.indexOf(monthName);
+  return monthIndex * 31 + day;
+}
+```
+
+This keeps its existing return shape (a same-year `monthIndex * 31 + day` ranking, `Infinity` for unparseable/absent text) — it is a same-year approximate ordering already, not a real date, so no year-rollover logic belongs here; that concern is what `resolveDeadlineDate` is for.
+
 ## Testing / verification
 
-- Add a small assert-based self-check at `scripts/check-deadline-extraction.mts`, matching the existing convention set by `scripts/check-catalogue-question-relevance.mts` (run with `node scripts/check-deadline-extraction.mts`). Covers: `extractDeadline` on a month-day sentence, a day-month sentence, a `prior to` sentence, a `before` sentence, and a sentence with no deadline (returns `null`); `resolveDeadlineDate` on a date later this year (resolves this year), a date already passed this year (resolves next year), and an unparseable string (returns `null`).
+- Add a small assert-based self-check at `scripts/check-deadline-extraction.mts`, matching the existing convention set by `scripts/check-catalogue-question-relevance.mts` (run with `node scripts/check-deadline-extraction.mts`). Covers: `extractDeadline` on a month-day sentence, a day-month sentence, a `prior to` sentence, a `before` sentence, and a sentence with no deadline (returns `null`); `resolveDeadlineDate` on a date later this year (resolves this year), a date already passed this year (resolves next year), and an unparseable string (returns `null`); `deadlineSortKey` on a month-day string and a day-month string (both resolve to the same key for the same calendar date, e.g. `"march 31"` and `"31 march"` produce an equal sort key).
 - Manually verify against the live catalogue: fetch `/api/scholarships`, run the updated `extractDeadline` over every award's `details`, and confirm total coverage lands at 63/154 (or higher if catalogue content has changed since this spec was written) with no new false positives among awards whose only month mention is an establishment date (e.g. "Established in February 2015...").
+- Manually load `/scholarships?view=saved` with at least one saved award whose deadline is published in day-before-month order, and confirm it now sorts by that deadline instead of falling to the back of the list.
