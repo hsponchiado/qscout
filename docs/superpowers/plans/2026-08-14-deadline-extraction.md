@@ -33,7 +33,7 @@
   - `resolveDeadlineDate(deadlineText: string, from?: Date): Date | null` — new. `app/scholarships/page.tsx` (which already imports `deadlineSortKey, extractDeadline` from this module at line 10) is the only current consumer of this file and is unaffected — it doesn't call `resolveDeadlineDate` and doesn't need to for this task.
   - `parseMonthAndDay(deadlineText: string): { monthIndex: number; day: number } | null` — new, file-private (not exported). Shared by `deadlineSortKey` and `resolveDeadlineDate` so the month/day parsing logic isn't duplicated between them. No other file references it.
 
-- [ ] **Step 1: Write the self-check script against the current (unwidened) code**
+- [x] **Step 1: Write the self-check script against the current (unwidened) code**
 
 Create `scripts/check-deadline-extraction.mts`:
 
@@ -114,13 +114,13 @@ if (failures > 0) {
 console.log("\nAll checks passed.");
 ```
 
-- [ ] **Step 2: Run the self-check to confirm it fails against the current code**
+- [x] **Step 2: Run the self-check to confirm it fails against the current code**
 
 Run: `node scripts/check-deadline-extraction.mts`
 
 Expected: FAIL — either a module-load error (`resolveDeadlineDate` is not yet exported from `app/lib/deadline.ts`) or, if the import itself is adjusted to only pull existing exports temporarily, assertion failures on every case this task is meant to fix (day-before-month, `prior to`, `before`, the sort-key parity check, and every `resolveDeadlineDate` case). Either failure mode confirms the script is actually exercising unbuilt behavior.
 
-- [ ] **Step 3: Replace `app/lib/deadline.ts` with the widened implementation**
+- [x] **Step 3: Replace `app/lib/deadline.ts` with the widened implementation**
 
 Replace the entire file (currently):
 
@@ -186,18 +186,18 @@ export function resolveDeadlineDate(deadlineText: string, from: Date = new Date(
 
 `parseMonthAndDay` is an unexported, file-private helper shared by `deadlineSortKey` and `resolveDeadlineDate` so the month/day parsing logic exists exactly once — avoids the verbatim duplication the two functions would otherwise share.
 
-- [ ] **Step 4: Run the self-check to confirm it now passes**
+- [x] **Step 4: Run the self-check to confirm it now passes**
 
 Run: `node scripts/check-deadline-extraction.mts`
 
 Expected: every `PASS:` line printed, ending with `All checks passed.` and exit code 0.
 
-- [ ] **Step 5: Type-check**
+- [x] **Step 5: Type-check**
 
 Run: `npx tsc --noEmit -p .`
 Expected: `TypeScript: No errors found`. (`resolveDeadlineDate`'s optional `from` parameter and nullable return are plain, already-supported TypeScript syntax, so no type errors are expected — this step exists to catch a typo, not a type-design risk.)
 
-- [ ] **Step 6: Manually verify coverage against the live catalogue**
+- [x] **Step 6: Manually verify coverage against the live catalogue**
 
 With `npm run dev` running in another terminal, run:
 
@@ -215,13 +215,13 @@ import("./app/lib/deadline.ts").then(async ({ extractDeadline }) => {
 
 Expected: `coverage: 63/154` (or higher, if the live Queen's catalogue content has changed since this plan was written — should not be lower). If it prints a noticeably lower number, stop and investigate before proceeding — it means either a pattern regressed or the live page changed in a way that needs a fresh look, not a silent continue.
 
-- [ ] **Step 7: Manually verify the Saved-tab sort fix**
+- [x] **Step 7: Manually verify the Saved-tab sort fix**
 
 1. With `npm run dev` running, sign in and open `/scholarships`.
 2. Search for and save at least one award whose published deadline uses day-before-month order — e.g. search "Adam Wallgren" (published wording includes "no later than 15 February") or "Susan Nelles" ("Deadline for application for the award is 31 July").
 3. Open `/scholarships?view=saved` and confirm that saved award is sorted by its actual deadline (not pushed to the back of the list as if it had no deadline). Compare its position against another saved award with a month-before-day deadline to confirm both are interleaved correctly by date, not grouped by which regex matched them.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/lib/deadline.ts scripts/check-deadline-extraction.mts
