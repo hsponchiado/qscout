@@ -34,6 +34,12 @@ check(
   extractDeadline("Nomination letters should be sent before 15 April.") === "15 April"
 );
 
+// extractDeadline: day-before-month with ordinal suffix.
+check(
+  "extractDeadline: day-before-month with ordinal suffix",
+  extractDeadline("Applications should be submitted prior to 31st March.") === "31st March"
+);
+
 // extractDeadline: an establishment-date month mention must NOT match (no trigger word precedes it).
 check(
   "extractDeadline: establishment date is not a deadline",
@@ -44,6 +50,12 @@ check(
 check(
   "deadlineSortKey: month-day and day-month agree",
   deadlineSortKey("march 31") === deadlineSortKey("31 march")
+);
+
+// deadlineSortKey: day-before-month with ordinal suffix produces same key as without.
+check(
+  "deadlineSortKey: ordinal suffix doesn't affect sort key",
+  deadlineSortKey("31st march") === deadlineSortKey("31 march")
 );
 
 // deadlineSortKey: no date still sorts last.
@@ -62,6 +74,13 @@ const marDeadline = resolveDeadlineDate("31 March", fromAug1_2026);
 check(
   "resolveDeadlineDate: already-passed date rolls to next year",
   marDeadline !== null && marDeadline.getFullYear() === 2027 && marDeadline.getMonth() === 2 && marDeadline.getDate() === 31
+);
+
+// resolveDeadlineDate: day-before-month with ordinal suffix resolves correctly.
+const marDeadlineOrdinal = resolveDeadlineDate("31st March", fromAug1_2026);
+check(
+  "resolveDeadlineDate: ordinal suffix in day-before-month works",
+  marDeadlineOrdinal !== null && marDeadlineOrdinal.getFullYear() === 2027 && marDeadlineOrdinal.getMonth() === 2 && marDeadlineOrdinal.getDate() === 31
 );
 
 // resolveDeadlineDate: unparseable text returns null.

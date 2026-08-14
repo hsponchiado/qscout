@@ -12,7 +12,7 @@ export function extractDeadline(text: string): string | null {
 function parseMonthAndDay(deadlineText: string): { monthIndex: number; day: number } | null {
   const lower = deadlineText.toLowerCase();
   const monthDay = lower.match(new RegExp(`(${months})\\s+(\\d{1,2})`));
-  const dayMonth = lower.match(new RegExp(`(\\d{1,2})\\s+(${months})`));
+  const dayMonth = lower.match(new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+(${months})`))
   const monthName = monthDay?.[1] ?? dayMonth?.[2];
   const day = Number(monthDay?.[2] ?? dayMonth?.[1]);
   if (!monthName || !day) return null;
