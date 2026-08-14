@@ -40,6 +40,15 @@ check(
   extractDeadline("Applications should be submitted prior to 31st March.") === "31st March"
 );
 
+// extractDeadline: when both patterns match, the earlier-in-text date wins, not whichever
+// pattern happens to be tried first.
+check(
+  "extractDeadline: earlier-in-text date wins over later pattern-order match",
+  extractDeadline(
+    "Applications are due no later than 31 March. Renewable by September 1 of the following year."
+  ) === "31 March"
+);
+
 // extractDeadline: an establishment-date month mention must NOT match (no trigger word precedes it).
 check(
   "extractDeadline: establishment date is not a deadline",

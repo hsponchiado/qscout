@@ -1,18 +1,26 @@
 const monthOrder = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const months = monthOrder.join("|");
+// "before"/"by" are weaker signals than "deadline"/"due"/"no later than"/"prior to" and can
+// misfire on non-deadline "before X" phrasing (e.g. eligibility cutoffs). Accepted tradeoff.
 const triggers = "deadline|due|no later than|prior to|before|by";
 
-const monthDayPattern = new RegExp(`(?:${triggers})\\s*:?\\s*((?:${months})\\s+\\d{1,2}(?!\\d)(?:st|nd|rd|th)?)`, "i");
-const dayMonthPattern = new RegExp(`(?:${triggers})\\s*:?\\s*(\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${months}))`, "i");
+const monthDayPattern = new RegExp(`\\b(?:${triggers})\\b\\s*:?\\s*((?:${months})\\s+\\d{1,2}(?!\\d)(?:st|nd|rd|th)?)`, "i");
+const dayMonthPattern = new RegExp(`\\b(?:${triggers})\\b\\s*:?\\s*(\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${months}))`, "i");
+const parseMonthDayPattern = new RegExp(`(${months})\\s+(\\d{1,2})(?!\\d)`);
+const parseDayMonthPattern = new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+(${months})`);
 
 export function extractDeadline(text: string): string | null {
-  return text.match(monthDayPattern)?.[1] ?? text.match(dayMonthPattern)?.[1] ?? null;
+  const monthDayMatch = text.match(monthDayPattern);
+  const dayMonthMatch = text.match(dayMonthPattern);
+  if (!monthDayMatch) return dayMonthMatch?.[1] ?? null;
+  if (!dayMonthMatch) return monthDayMatch[1];
+  return (monthDayMatch.index! <= dayMonthMatch.index! ? monthDayMatch : dayMonthMatch)[1];
 }
 
 function parseMonthAndDay(deadlineText: string): { monthIndex: number; day: number } | null {
   const lower = deadlineText.toLowerCase();
-  const monthDay = lower.match(new RegExp(`(${months})\\s+(\\d{1,2})`));
-  const dayMonth = lower.match(new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+(${months})`))
+  const monthDay = lower.match(parseMonthDayPattern);
+  const dayMonth = lower.match(parseDayMonthPattern);
   const monthName = monthDay?.[1] ?? dayMonth?.[2];
   const day = Number(monthDay?.[2] ?? dayMonth?.[1]);
   if (!monthName || !day) return null;
@@ -27,6 +35,8 @@ export function deadlineSortKey(deadlineText: string | null): number {
   return parsed ? parsed.monthIndex * 31 + parsed.day : Infinity;
 }
 
+// Returns local midnight on the deadline day (not end-of-day) — matters for anything that
+// later schedules reminders off this value.
 export function resolveDeadlineDate(deadlineText: string, from: Date = new Date()): Date | null {
   const parsed = parseMonthAndDay(deadlineText);
   if (!parsed) return null;
