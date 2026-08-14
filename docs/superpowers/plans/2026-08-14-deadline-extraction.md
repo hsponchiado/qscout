@@ -31,6 +31,7 @@
   - `extractDeadline(text: string): string | null` — same signature as today, wider matching.
   - `deadlineSortKey(deadlineText: string | null): number` — same signature as today, wider matching.
   - `resolveDeadlineDate(deadlineText: string, from?: Date): Date | null` — new. `app/scholarships/page.tsx` (which already imports `deadlineSortKey, extractDeadline` from this module at line 10) is the only current consumer of this file and is unaffected — it doesn't call `resolveDeadlineDate` and doesn't need to for this task.
+  - `parseMonthAndDay(deadlineText: string): { monthIndex: number; day: number } | null` — new, file-private (not exported). Shared by `deadlineSortKey` and `resolveDeadlineDate` so the month/day parsing logic isn't duplicated between them. No other file references it.
 
 - [ ] **Step 1: Write the self-check script against the current (unwidened) code**
 
@@ -155,19 +156,7 @@ export function extractDeadline(text: string): string | null {
   return text.match(monthDayPattern)?.[1] ?? text.match(dayMonthPattern)?.[1] ?? null;
 }
 
-export function deadlineSortKey(deadlineText: string | null): number {
-  if (!deadlineText) return Infinity;
-  const lower = deadlineText.toLowerCase();
-  const monthDay = lower.match(new RegExp(`(${months})\\s+(\\d{1,2})`));
-  const dayMonth = lower.match(new RegExp(`(\\d{1,2})\\s+(${months})`));
-  const monthName = monthDay?.[1] ?? dayMonth?.[2];
-  const day = Number(monthDay?.[2] ?? dayMonth?.[1]);
-  if (!monthName || !day) return Infinity;
-  const monthIndex = monthOrder.indexOf(monthName);
-  return monthIndex * 31 + day;
-}
-
-export function resolveDeadlineDate(deadlineText: string, from: Date = new Date()): Date | null {
+function parseMonthAndDay(deadlineText: string): { monthIndex: number; day: number } | null {
   const lower = deadlineText.toLowerCase();
   const monthDay = lower.match(new RegExp(`(${months})\\s+(\\d{1,2})`));
   const dayMonth = lower.match(new RegExp(`(\\d{1,2})\\s+(${months})`));
@@ -176,13 +165,26 @@ export function resolveDeadlineDate(deadlineText: string, from: Date = new Date(
   if (!monthName || !day) return null;
   const monthIndex = monthOrder.indexOf(monthName);
   if (monthIndex === -1) return null;
+  return { monthIndex, day };
+}
 
+export function deadlineSortKey(deadlineText: string | null): number {
+  if (!deadlineText) return Infinity;
+  const parsed = parseMonthAndDay(deadlineText);
+  return parsed ? parsed.monthIndex * 31 + parsed.day : Infinity;
+}
+
+export function resolveDeadlineDate(deadlineText: string, from: Date = new Date()): Date | null {
+  const parsed = parseMonthAndDay(deadlineText);
+  if (!parsed) return null;
   const startOfToday = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  let candidate = new Date(from.getFullYear(), monthIndex, day);
-  if (candidate < startOfToday) candidate = new Date(from.getFullYear() + 1, monthIndex, day);
+  let candidate = new Date(from.getFullYear(), parsed.monthIndex, parsed.day);
+  if (candidate < startOfToday) candidate = new Date(from.getFullYear() + 1, parsed.monthIndex, parsed.day);
   return candidate;
 }
 ```
+
+`parseMonthAndDay` is an unexported, file-private helper shared by `deadlineSortKey` and `resolveDeadlineDate` so the month/day parsing logic exists exactly once — avoids the verbatim duplication the two functions would otherwise share.
 
 - [ ] **Step 4: Run the self-check to confirm it now passes**
 
