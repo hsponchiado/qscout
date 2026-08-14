@@ -95,7 +95,7 @@ export function catalogueApplicationHint(award: CatalogueAward) {
   const extractedApplicationHint = award.details.match(/(?:application|apply|applications|submit|nomination)[^.]{0,180}/i)?.[0];
   return extractedApplicationHint ?? (award.applicationRequired
     ? "Application instructions are included in the award details shown below."
-    : "This is an automatic award — Queen's considers you without a separate application.");
+    : "This is an automatic award. Queen's considers you without a separate application.");
 }
 
 function programLooksRelevant(text: string, program: string) {

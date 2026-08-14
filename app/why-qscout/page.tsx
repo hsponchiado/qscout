@@ -19,7 +19,7 @@ export default function WhyQScoutPage() {
       </div>
       <div className="why-qscout-section">
         <h3>How matching works</h3>
-        <p>Matching is deterministic and rules-based, not AI-generated. QScout uses information such as your program, year, academic standing, financial need, and residency to distinguish strong matches from awards that still need review. Eligibility results are guidance, not a final award decision — the official scholarship description and the awarding institution always remain authoritative.</p>
+        <p>Matching is deterministic and rules-based, not AI-generated. QScout uses information such as your program, year, academic standing, financial need, and residency to distinguish strong matches from awards that still need review. Eligibility results are guidance, not a final award decision. The official scholarship description and the awarding institution always remain authoritative.</p>
       </div>
       <div className="why-qscout-section">
         <h3>Your answers, your control</h3>

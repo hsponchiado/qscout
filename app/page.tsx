@@ -12,7 +12,7 @@ import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from
 const scholarshipRequirements = [
   {
     label: "Queen’s eligibility",
-    detail: "Confirm whether the award is for an applicant, a current undergraduate, a professional student, or a graduate student—and check the required year and program.",
+    detail: "Confirm whether the award is for an applicant, a current undergraduate, a professional student, or a graduate student, and check the required year and program.",
   },
   {
     label: "Academic record",
@@ -112,7 +112,7 @@ export default function HomePage() {
         <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
           <div className="scholarship-matcher">
             <div className="scholarship-guide-heading"><div><p className="type">PERSONALIZED SCHOLARSHIP MATCHER</p><h2>Your scholarship profile is ready</h2><p>QScout will use your program, year, and eligibility answers to narrow the catalogue. Each scholarship can still ask a specific follow-up when needed.</p></div><div className="scholarship-badge"><Sparkles size={18} />Tailored to you</div></div>
-            <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "—"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><div className="scholarship-actions"><button className="scholarship-submit" type="button" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div></div>
+            <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "-"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><div className="scholarship-actions"><button className="scholarship-submit" type="button" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div></div>
           </div>
           <div className="scholarship-guide-heading"><div><p className="type">QUEEN’S SCHOLARSHIPS &amp; AWARDS</p><h2 id="scholarship-guide-title">The requirements most awards have in common</h2><p>Use this as a preparation checklist. Every award has its own eligibility rules, and some Queen’s awards require no separate application.</p></div><div className="scholarship-badge"><Sparkles size={18} />Checklist</div></div>
           <div className="scholarship-grid">{scholarshipRequirements.map((requirement, index) => <div className="scholarship-requirement" key={requirement.label}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{requirement.label}</h3><p>{requirement.detail}</p></div></div>)}</div>
