@@ -54,7 +54,22 @@ New file `app/api/cron/deadline-reminders/route.ts`, a `GET` handler (Vercel Cro
 - `const deadlineDate = resolveDeadlineDate(deadlineText)`, `const daysUntil = Math.ceil((deadlineDate.getTime() - startOfToday.getTime()) / 86400000)`.
 - Qualifies for a reminder when `0 <= daysUntil <= 7`.
 
-This "which rows qualify" step — given a list of saved rows, a `Map<string, CatalogueAward>`, and today's date, which rows qualify and what's the computed `daysUntil` for each — is factored into one pure, exported function so it can be unit-tested without touching Supabase or Resend. Everything around it (the Supabase queries, the `/api/scholarships` fetch, the Resend call, the `reminder_sent_at` write) stays in the route handler as I/O.
+This "which rows qualify" step is factored into one pure, exported function so it can be unit-tested without touching Supabase or Resend:
+
+```ts
+type SavedReminderRow = { userId: string; awardId: string };
+type QualifyingReminder = { userId: string; award: CatalogueAward; deadlineText: string; daysUntil: number };
+
+function findQualifyingReminders(
+  rows: SavedReminderRow[],
+  catalogue: Map<string, CatalogueAward>,
+  today: Date = new Date()
+): QualifyingReminder[]
+```
+
+For each row: look up `catalogue.get(row.awardId)`; skip if not found; run `extractDeadline(award.details)`, skip if null; run `resolveDeadlineDate(deadlineText, today)` and compute `daysUntil`; include in the result only when `0 <= daysUntil <= 7`. `rows` is already pre-filtered by the caller's Supabase query to `award_kind='catalogue'`, `reminder_sent_at IS NULL`, and `deadline_reminders_enabled=true`, so this function only has to decide the date-window question, not re-check those conditions.
+
+Everything around this function (the Supabase queries, the `/api/scholarships` fetch that builds the `catalogue` map, the Resend call, the `reminder_sent_at` write) stays in the route handler as I/O.
 
 **Sending:** for each qualifying row, look up the student's email via `serviceClient.auth.admin.getUserById(row.user_id)` (every account is guaranteed an `@queensu.ca` address by the existing `enforce_queensu_email` trigger). POST directly to Resend's `https://api.resend.com/emails` endpoint with `Authorization: Bearer ${RESEND_API_KEY}` — a plain `fetch()` call, not the `resend` npm package, since a single JSON POST doesn't justify a new dependency. Only on a confirmed successful send, update that row's `reminder_sent_at = now()`.
 
