@@ -97,7 +97,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
         {step === 3 && <div className={styles.step}>
           <p className={styles.eyebrow}>OPTIONAL FILTERS</p>
           <h1>Anything else we should consider?</h1>
-          <p className={styles.intro}>Select only what you’re comfortable sharing. These answers are optional and help surface targeted awards.</p>
+          <p className={styles.intro}>Select only what you’re comfortable sharing. These answers are optional and help QScout find awards that fit you better.</p>
           <p className={styles.label}>Eligibility groups <em>optional</em></p>
           <div className={styles.choices}>{eligibilityGroups.map((group) => <button type="button" className={profile.eligibilityGroups?.includes(group) ? styles.selected : ""} onClick={() => set("eligibilityGroups", profile.eligibilityGroups?.includes(group) ? [] : [group])} key={group}>{profile.eligibilityGroups?.includes(group) && <Check size={15} />}{group}</button>)}</div>
           <p className={styles.helper}>Prefer not to say? Leave these unselected. QScout will still find broad scholarship matches.</p>

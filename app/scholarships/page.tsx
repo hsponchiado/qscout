@@ -49,7 +49,7 @@ function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, 
       </div>
     </div>
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
-    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now — try again.</p>}
+    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
     <div className="scholarship-match-meta"><span><b>Value:</b> {scholarship.value}</span><span><b>Application:</b> {scholarship.application}</span></div>
     {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
@@ -71,7 +71,7 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave,
   return <article className={`scholarship-match-card catalogue-award ${evaluation.status}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
-    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now — try again.</p>}
+    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
     {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
     {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
@@ -287,6 +287,6 @@ export default function ScholarshipMatchesPage() {
       })}
       <Link className="scholarship-page-edit" href="/scholarship">Edit general answers</Link>
     </section>
-    <p className="scholarship-page-disclaimer">QScout’s eligibility summaries are designed to help you decide where to spend your time. Requirements, deadlines, and award amounts can change, so QScout will label information that needs a final confirmation before submission.</p>
+    <p className="scholarship-page-disclaimer">QScout’s eligibility summaries help you decide where to spend your time. Requirements, deadlines, and award amounts can change, so QScout labels anything that needs a final confirmation before you submit.</p>
   </main>;
 }

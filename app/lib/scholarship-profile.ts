@@ -84,7 +84,7 @@ export const eligibilityGroups = [
 export const fundingAmounts = [
   { value: "any", label: "Any amount" },
   { value: "under-1000", label: "Under $1,000" },
-  { value: "1000-5000", label: "$1,000–$5,000" },
+  { value: "1000-5000", label: "$1,000 to $5,000" },
   { value: "over-5000", label: "More than $5,000" },
 ] as const;
 
