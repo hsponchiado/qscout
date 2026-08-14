@@ -38,8 +38,6 @@ QScout is not affiliated with, endorsed by, or operated by Queen's University. P
 - Three.js and React Three Fiber for animated Silk backgrounds
 - CSS in `app/globals.css` and component-level class names
 
-The old Python/FastAPI opportunity collector remains in the repository as legacy code. It is not part of the current scholarship-first experience and should not be expanded unless the product direction changes explicitly.
-
 ## Local setup
 
 Install and run the frontend:
@@ -60,21 +58,20 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-key
 
 Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or passwords. Only the browser-safe Supabase publishable/anon key belongs in a `NEXT_PUBLIC_` variable.
 
-`NEXT_PUBLIC_QSCOUT_API_URL` may still appear in older code or documentation. It belongs to the legacy opportunity collector and is not required for the main scholarship catalogue.
-
 ## Important routes
 
 | Route | Purpose |
 | --- | --- |
 | `/` | Authentication, onboarding, and the scholarship-focused home experience |
-| `/scholarships` | Searchable, ranked scholarship catalogue and match workspace |
+| `/scholarships` | Searchable, ranked scholarship catalogue and match workspace, including a Saved tab |
 | `/eligibility` | Scholarship-specific eligibility questions and results |
-| `/settings` | Update profile and scholarship matching answers |
+| `/settings` | Update profile and scholarship matching answers; sign out |
+| `/why-qscout` | Explains what QScout is, how matching works, and that it is not an official Queen's product |
 | `/api/scholarships` | Fetch and parse the public Queen's current-student scholarship catalogue |
 | `/scholarship` | Compatibility redirect to the scholarship section on the home page |
 | `/scholarship-check` | Older compatibility route for the eligibility experience |
 
-Legacy routes such as `/applications`, `/closing-soon`, `/new-this-week`, and `/saved-opportunities` may still exist. They are not part of the primary scholarship-only navigation. Do not build new features on top of them without an explicit request.
+The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-this-week`, `/saved-opportunities`) and the old Python/FastAPI opportunity collector (`backend/`) have been removed from the repository. Do not reintroduce them without an explicit request.
 
 ## Key files
 
@@ -83,15 +80,20 @@ Legacy routes such as `/applications`, `/closing-soon`, `/new-this-week`, and `/
 | `app/page.tsx` | Main authentication, onboarding, and scholarship dashboard flow |
 | `app/components/Onboarding.tsx` | Four-step scholarship-focused onboarding form |
 | `app/components/CardNav.tsx` | Animated QScout navigation |
-| `app/components/SilkBackground.tsx` | Reusable React Three Fiber Silk shader background |
-| `app/scholarships/page.tsx` | Catalogue loading, filtering, ranking, search, pagination, and scholarship cards |
+| `app/components/SilkBackground.tsx` | Reusable React Three Fiber Silk shader background (blue, used on `/scholarships`) |
+| `app/components/WebThreadsBackground.tsx` | Reusable React Three Fiber "Web Threads" shader background (used on `/eligibility`) |
+| `app/scholarships/page.tsx` | Catalogue loading, filtering, ranking, search, pagination, saved-tab deadline sorting, and scholarship cards |
 | `app/scholarship-check/page.tsx` | Eligibility questionnaire, validation, persistence, and match result |
 | `app/eligibility/page.tsx` | Public eligibility route entry point |
-| `app/settings/page.tsx` | Editable scholarship profile settings |
+| `app/settings/page.tsx` | Editable scholarship profile settings and account sign-out |
+| `app/why-qscout/page.tsx` | Static "what is QScout" explainer page |
 | `app/api/scholarships/route.ts` | Server-side Queen's catalogue fetcher and HTML parser |
+| `app/lib/catalogue-matching.ts` | Deterministic, sentence-scoped rule matching that generates and evaluates eligibility questions for live catalogue awards, each with a quoted published-wording evidence sentence |
+| `app/lib/saved-scholarships.ts` | Supabase-backed saved-scholarship persistence |
+| `app/lib/deadline.ts` | Best-effort deadline extraction and sort-key helpers |
 | `app/lib/profile.ts` | Supabase profile loading and saving, including legacy-schema fallback |
 | `app/lib/scholarship-profile.ts` | Shared scholarship profile options and types |
-| `supabase/schema.sql` | Database schema and Row Level Security configuration |
+| `supabase/schema.sql` | Database schema; Row Level Security is enabled on every table, scoped to `auth.uid()` where a table has an owner column |
 | `public/qscout-logo.png` | Current transparent QScout logo |
 
 ## Scholarship data flow
@@ -185,7 +187,8 @@ The catalogue currently provides:
 - live awards parsed from the published Queen's catalogue;
 - static featured funding routes where useful;
 - search across scholarship names and available descriptions;
-- Recommended, All routes, Strong matches, and Needs review filters;
+- Recommended, All routes, Strong matches, Needs review, and Saved filters;
+- a Saved tab sorted by match status then best-effort deadline;
 - six scholarships per page;
 - a three-column desktop grid with responsive smaller layouts;
 - strong matches sorted before review items;
@@ -274,16 +277,13 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 
 ## Known limitations and technical debt
 
-- `README.md` still describes the older general-opportunity product and needs a scholarship-focused rewrite.
-- Legacy opportunity pages and the FastAPI collector remain in the repository.
-- Some old opportunity UI is hidden rather than fully removed.
-- Scholarship matching is rules-based and depends on the completeness and wording of published descriptions.
+- Scholarship matching is rules-based and depends on the completeness and wording of published descriptions; incidental keyword matches (e.g. a word matching inside an unrelated larger word, or a sentence describing someone other than the applicant) are found and fixed as they surface rather than exhaustively solved up front.
 - The Queen's HTML parser may require maintenance when the source page changes.
 - Static featured routes and live parsed awards may need more consistent identifiers and deduplication.
 - Scholarship-specific answers are primarily device-local rather than synchronized across devices.
-- Email notifications and deadline reminders are not yet a complete production system.
+- Email notifications and deadline reminders are not yet a complete production system — the Saved tab tracks deadlines, but nothing currently sends a reminder.
 - The current source coverage is focused on the published Queen's current-student catalogue and is not guaranteed to include every faculty-, department-, external-, or privately administered award.
-- Accessibility, source freshness reporting, automated parser fixtures, and matching-rule tests should be expanded.
+- Accessibility and source freshness reporting should be expanded. `scripts/check-catalogue-question-relevance.mts` self-checks the catalogue question-matching rules (run with `node scripts/check-catalogue-question-relevance.mts`), but automated parser fixtures and broader matching-rule test coverage are still limited.
 
 Technical debt may be removed incrementally, but do not combine a focused feature request with a large cleanup unless the cleanup is necessary for correctness.
 
@@ -294,7 +294,7 @@ When choosing future work, prioritize:
 1. source accuracy, freshness, and change detection;
 2. better evidence-backed requirement extraction;
 3. synchronization of scholarship answers across devices;
-4. saved scholarships, application status, deadlines, and reminders;
+4. an application-status tracker and deadline reminders (saved scholarships with deadline sorting already exist — see `app/lib/saved-scholarships.ts` and the Saved tab on `/scholarships`);
 5. automated tests for matching and parser behavior;
 6. clearer explanations of why an award matched or needs review; and
 7. broader official scholarship coverage without sacrificing provenance.
