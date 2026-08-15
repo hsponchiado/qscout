@@ -1,0 +1,272 @@
+{
+  "app/api/scholarships/route.ts": {
+    "mtime": 1786569738.0682464,
+    "seen": 1786669791.820791,
+    "ast_hash": "cefd0c23aa7910c9e068b25e66be4a51",
+    "semantic_hash": "cefd0c23aa7910c9e068b25e66be4a51"
+  },
+  "app/components/AuthScreen.tsx": {
+    "mtime": 1786666219.5467415,
+    "seen": 1786669791.8207932,
+    "ast_hash": "09eeb4dc40c8909188c5364f1fb3ecb2",
+    "semantic_hash": "09eeb4dc40c8909188c5364f1fb3ecb2"
+  },
+  "app/components/CardNav.tsx": {
+    "mtime": 1786659798.5182264,
+    "seen": 1786669791.820794,
+    "ast_hash": "34826ab47b25a99175cc3c89461f4925",
+    "semantic_hash": "34826ab47b25a99175cc3c89461f4925"
+  },
+  "app/components/Logo.tsx": {
+    "mtime": 1786564691.3202999,
+    "seen": 1786669791.820794,
+    "ast_hash": "5b08e73c79011952129cd71efea7d9ea",
+    "semantic_hash": "5b08e73c79011952129cd71efea7d9ea"
+  },
+  "app/components/Onboarding.tsx": {
+    "mtime": 1786666219.547077,
+    "seen": 1786669791.8207948,
+    "ast_hash": "559639181388e5e1e095ab24be7a5507",
+    "semantic_hash": "559639181388e5e1e095ab24be7a5507"
+  },
+  "app/components/SilkBackground.tsx": {
+    "mtime": 1786664395.3649662,
+    "seen": 1786669791.820796,
+    "ast_hash": "770f06293bcc30a277b2705396b49f51",
+    "semantic_hash": "770f06293bcc30a277b2705396b49f51"
+  },
+  "app/components/ThemeToggle.tsx": {
+    "mtime": 1786414508.6227968,
+    "seen": 1786669791.820796,
+    "ast_hash": "0d5fa261cd885f9fae0b2ce0c7af98c4",
+    "semantic_hash": "0d5fa261cd885f9fae0b2ce0c7af98c4"
+  },
+  "app/components/WebThreadsBackground.tsx": {
+    "mtime": 1786664395.368472,
+    "seen": 1786669791.820797,
+    "ast_hash": "df1e50b480e74c2ec4c75be1d1da191e",
+    "semantic_hash": "df1e50b480e74c2ec4c75be1d1da191e"
+  },
+  "app/eligibility/page.tsx": {
+    "mtime": 1786309779.3092773,
+    "seen": 1786669791.820797,
+    "ast_hash": "2fac10413929f85996e004e01dd79eb5",
+    "semantic_hash": "2fac10413929f85996e004e01dd79eb5"
+  },
+  "app/layout.tsx": {
+    "mtime": 1786414514.6120174,
+    "seen": 1786669791.820798,
+    "ast_hash": "c38ea785b8a181c394d4df8160f17ef5",
+    "semantic_hash": "c38ea785b8a181c394d4df8160f17ef5"
+  },
+  "app/lib/catalogue-matching.ts": {
+    "mtime": 1786666219.548017,
+    "seen": 1786669791.820798,
+    "ast_hash": "60675c758b84d75544407de6b23d86ba",
+    "semantic_hash": "60675c758b84d75544407de6b23d86ba"
+  },
+  "app/lib/deadline.ts": {
+    "mtime": 1786510148.5034149,
+    "seen": 1786669791.8207989,
+    "ast_hash": "18b5c0da62ef10a2f61ecf067bb1ae3b",
+    "semantic_hash": "18b5c0da62ef10a2f61ecf067bb1ae3b"
+  },
+  "app/lib/profile.ts": {
+    "mtime": 1786547845.006926,
+    "seen": 1786669791.8208,
+    "ast_hash": "234dbe0544dfb88eb8db5cecae7ffdbf",
+    "semantic_hash": "234dbe0544dfb88eb8db5cecae7ffdbf"
+  },
+  "app/lib/saved-scholarships.ts": {
+    "mtime": 1786510148.5036848,
+    "seen": 1786669791.820801,
+    "ast_hash": "5397ddfa9e93eff757ccc504e987f83b",
+    "semantic_hash": "5397ddfa9e93eff757ccc504e987f83b"
+  },
+  "app/lib/scholarship-profile.ts": {
+    "mtime": 1786666219.5483177,
+    "seen": 1786669791.820801,
+    "ast_hash": "33ebde394a125380c45dc08815b94e21",
+    "semantic_hash": "33ebde394a125380c45dc08815b94e21"
+  },
+  "app/lib/scholarships-data.ts": {
+    "mtime": 1786568573.2848363,
+    "seen": 1786669791.820802,
+    "ast_hash": "fa0d7f83126da2fd10e5e3d6c3e0847e",
+    "semantic_hash": "fa0d7f83126da2fd10e5e3d6c3e0847e"
+  },
+  "app/page.tsx": {
+    "mtime": 1786666219.5487452,
+    "seen": 1786669791.8208032,
+    "ast_hash": "80de5d349f739341e2a06fa577e54465",
+    "semantic_hash": "80de5d349f739341e2a06fa577e54465"
+  },
+  "app/scholarship-check/page.tsx": {
+    "mtime": 1786639192.9117644,
+    "seen": 1786669791.8208032,
+    "ast_hash": "fbe744ff9746a39e86e32d2075234f7d",
+    "semantic_hash": "fbe744ff9746a39e86e32d2075234f7d"
+  },
+  "app/scholarship/page.tsx": {
+    "mtime": 1786309779.3115027,
+    "seen": 1786669791.820804,
+    "ast_hash": "46a9a73c7deb8f37b98e3559b5138c08",
+    "semantic_hash": "46a9a73c7deb8f37b98e3559b5138c08"
+  },
+  "app/scholarships/page.tsx": {
+    "mtime": 1786666219.549338,
+    "seen": 1786669791.820805,
+    "ast_hash": "680989e5e77b6f2226526fd3c1e348f6",
+    "semantic_hash": "680989e5e77b6f2226526fd3c1e348f6"
+  },
+  "app/settings/page.tsx": {
+    "mtime": 1786659798.5200605,
+    "seen": 1786669791.820805,
+    "ast_hash": "155fc34b28123ae6f99843c80e2181db",
+    "semantic_hash": "155fc34b28123ae6f99843c80e2181db"
+  },
+  "app/why-qscout/page.tsx": {
+    "mtime": 1786666219.5496557,
+    "seen": 1786669791.8208058,
+    "ast_hash": "da22153081f29ca5464d1d56aa893486",
+    "semantic_hash": "da22153081f29ca5464d1d56aa893486"
+  },
+  "eslint.config.mjs": {
+    "mtime": 1786664502.4781122,
+    "seen": 1786669791.8208058,
+    "ast_hash": "3ff0340d3bf3f1d6374f32697dbd36c6",
+    "semantic_hash": "3ff0340d3bf3f1d6374f32697dbd36c6"
+  },
+  "next-env.d.ts": {
+    "mtime": 1786309779.3124883,
+    "seen": 1786669791.820807,
+    "ast_hash": "ba64ff7d54714a8f64db89b1003207d8",
+    "semantic_hash": "ba64ff7d54714a8f64db89b1003207d8"
+  },
+  "next.config.ts": {
+    "mtime": 1786309779.312601,
+    "seen": 1786669791.820808,
+    "ast_hash": "cbc33d9231e89f47814b7819bec5e968",
+    "semantic_hash": "cbc33d9231e89f47814b7819bec5e968"
+  },
+  "package.json": {
+    "mtime": 1786309779.3134043,
+    "seen": 1786669791.820808,
+    "ast_hash": "7f9041838a6cd4d542627b5abc60dad0",
+    "semantic_hash": "7f9041838a6cd4d542627b5abc60dad0"
+  },
+  "scripts/check-catalogue-question-relevance.mts": {
+    "mtime": 1786663727.717778,
+    "seen": 1786669791.820809,
+    "ast_hash": "51322c5666cca85fc7e59c9286275dad",
+    "semantic_hash": "51322c5666cca85fc7e59c9286275dad"
+  },
+  "tsconfig.json": {
+    "mtime": 1786309779.320645,
+    "seen": 1786669791.82081,
+    "ast_hash": "84a77862839eb7db8d985b9923a07685",
+    "semantic_hash": "84a77862839eb7db8d985b9923a07685"
+  },
+  ".claude/settings.local.json": {
+    "mtime": 1786593695.0677,
+    "seen": 1786669791.820789,
+    "ast_hash": "9012ca1d50e422af3f3c4163ae2b4605",
+    "semantic_hash": "9012ca1d50e422af3f3c4163ae2b4605"
+  },
+  "supabase/schema.sql": {
+    "mtime": 1786589105.8400548,
+    "seen": 1786669791.820809,
+    "ast_hash": "76b269d78406d5464c472f5899caa9df",
+    "semantic_hash": "76b269d78406d5464c472f5899caa9df"
+  },
+  "CLAUDE.md": {
+    "mtime": 1786665595.9185157,
+    "seen": 1786669791.820811,
+    "ast_hash": "8b3592e12cb83e96c399263479a7c460",
+    "semantic_hash": "8b3592e12cb83e96c399263479a7c460"
+  },
+  "README.md": {
+    "mtime": 1786663995.527463,
+    "seen": 1786669791.820811,
+    "ast_hash": "863b6e1e702920c95925d8d008804546",
+    "semantic_hash": "863b6e1e702920c95925d8d008804546"
+  },
+  "docs/superpowers/plans/2026-08-11-saved-scholarships.md": {
+    "mtime": 1786499762.3542569,
+    "seen": 1786669791.820812,
+    "ast_hash": "3cf04646075f3b60d9a38f25668cacfd",
+    "semantic_hash": "3cf04646075f3b60d9a38f25668cacfd"
+  },
+  "docs/superpowers/plans/2026-08-11-scholarship-source-coverage.md": {
+    "mtime": 1786487256.9852543,
+    "seen": 1786669791.820813,
+    "ast_hash": "1f571140270b61bd62ab8aa71b481042",
+    "semantic_hash": "1f571140270b61bd62ab8aa71b481042"
+  },
+  "docs/superpowers/plans/2026-08-13-catalogue-question-relevance.md": {
+    "mtime": 1786597512.3947732,
+    "seen": 1786669791.820813,
+    "ast_hash": "f8d35db678647a7b784b7e5a534af538",
+    "semantic_hash": "f8d35db678647a7b784b7e5a534af538"
+  },
+  "docs/superpowers/plans/2026-08-13-saved-nav-link.md": {
+    "mtime": 1786635629.349074,
+    "seen": 1786669791.8208141,
+    "ast_hash": "fdf060d5d02532c3d1b8e7f4ee767181",
+    "semantic_hash": "fdf060d5d02532c3d1b8e7f4ee767181"
+  },
+  "docs/superpowers/plans/2026-08-13-why-qscout-page.md": {
+    "mtime": 1786647864.6699338,
+    "seen": 1786669791.820815,
+    "ast_hash": "1fdbd39d5406a6d69dc7cda34bc65e18",
+    "semantic_hash": "1fdbd39d5406a6d69dc7cda34bc65e18"
+  },
+  "docs/superpowers/specs/2026-08-11-saved-scholarships-design.md": {
+    "mtime": 1786499220.3006463,
+    "seen": 1786669791.820815,
+    "ast_hash": "f392ee191417bae6591f871df68206bd",
+    "semantic_hash": "f392ee191417bae6591f871df68206bd"
+  },
+  "docs/superpowers/specs/2026-08-11-scholarship-source-coverage-design.md": {
+    "mtime": 1786487256.9858184,
+    "seen": 1786669791.8208158,
+    "ast_hash": "bd56895bad2fd7700cb318e966cc5ed5",
+    "semantic_hash": "bd56895bad2fd7700cb318e966cc5ed5"
+  },
+  "docs/superpowers/specs/2026-08-13-catalogue-question-relevance-design.md": {
+    "mtime": 1786594461.0744162,
+    "seen": 1786669791.8208158,
+    "ast_hash": "62354497ce8552bd580d55305336d9fa",
+    "semantic_hash": "62354497ce8552bd580d55305336d9fa"
+  },
+  "docs/superpowers/specs/2026-08-13-saved-nav-link-design.md": {
+    "mtime": 1786633792.2668943,
+    "seen": 1786669791.820817,
+    "ast_hash": "9782e53c2c77761b0dd6bec2af8857be",
+    "semantic_hash": "9782e53c2c77761b0dd6bec2af8857be"
+  },
+  "docs/superpowers/specs/2026-08-13-why-qscout-page-design.md": {
+    "mtime": 1786647239.6422257,
+    "seen": 1786669791.820817,
+    "ast_hash": "27ac1a49b372b4e53b25518ce3b7507f",
+    "semantic_hash": "27ac1a49b372b4e53b25518ce3b7507f"
+  },
+  "public/campusjot-logo.png": {
+    "mtime": 1786309779.3165772,
+    "seen": 1786669791.820818,
+    "ast_hash": "429eda90e6633c0c3171c0f3d5c8b081",
+    "semantic_hash": "429eda90e6633c0c3171c0f3d5c8b081"
+  },
+  "public/qscout-logo-dark.png": {
+    "mtime": 1786564682.5954952,
+    "seen": 1786669791.820819,
+    "ast_hash": "ba1a2429ac8a0c26c5fb62f9d4fb334c",
+    "semantic_hash": "ba1a2429ac8a0c26c5fb62f9d4fb334c"
+  },
+  "public/qscout-logo.png": {
+    "mtime": 1786309779.3200185,
+    "seen": 1786669791.8208199,
+    "ast_hash": "85e47823cb2740ff359b904b6ec2a05f",
+    "semantic_hash": "85e47823cb2740ff359b904b6ec2a05f"
+  }
+}
