@@ -5,8 +5,9 @@ import { sendReminderEmail } from "../../../lib/reminder-email";
 import type { CatalogueAward } from "../../../lib/catalogue-matching";
 
 export async function GET(request: Request) {
+  const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -57,7 +58,10 @@ export async function GET(request: Request) {
 
     const matchingRow = savedRows.find((row) => row.user_id === reminder.userId && row.award_id === reminder.award.id);
     if (matchingRow) {
-      await supabase.from("saved_scholarships").update({ reminder_sent_at: new Date().toISOString() }).eq("id", matchingRow.id as string);
+      const { error: updateError } = await supabase.from("saved_scholarships").update({ reminder_sent_at: new Date().toISOString() }).eq("id", matchingRow.id as string);
+      if (updateError) {
+        console.error(`[deadline-reminders] Failed to mark reminder_sent_at for award ${reminder.award.id}, user ${reminder.userId}:`, updateError);
+      }
     }
     sent++;
   }
