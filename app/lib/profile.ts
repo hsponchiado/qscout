@@ -84,6 +84,7 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
   };
   const { error } = await supabase.from("profiles").upsert(values);
   if (!error) return;
+  if (error.code !== "42703") throw error;
   // Older projects may not have the optional scholarship columns yet. Keep
   // the core profile save working until the migration is run.
   const legacy = await supabase.from("profiles").upsert({

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "../../../lib/supabase-admin";
 import { findQualifyingReminders, type SavedReminderRow } from "../../../lib/deadline-reminders";
 import { sendReminderEmail } from "../../../lib/reminder-email";
+import { getSiteUrl } from "../../../lib/site-url";
 import type { CatalogueAward } from "../../../lib/catalogue-matching";
 
 export async function GET(request: Request) {
@@ -29,13 +30,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ checked: 0, sent: 0 });
   }
 
-  const siteUrl = process.env.SITE_URL ?? `https://${process.env.VERCEL_URL ?? "localhost:3000"}`;
-  const catalogueResponse = await fetch(`${siteUrl}/api/scholarships`);
-  if (!catalogueResponse.ok) {
-    console.error(`[deadline-reminders] Failed to fetch /api/scholarships: ${catalogueResponse.status}`);
+  const siteUrl = getSiteUrl();
+  let catalogueData: { scholarships: CatalogueAward[] };
+  try {
+    const catalogueResponse = await fetch(`${siteUrl}/api/scholarships`);
+    if (!catalogueResponse.ok) {
+      console.error(`[deadline-reminders] Failed to fetch /api/scholarships: ${catalogueResponse.status}`);
+      return NextResponse.json({ checked: 0, sent: 0 });
+    }
+    catalogueData = await catalogueResponse.json();
+  } catch (fetchError) {
+    console.error("[deadline-reminders] Failed to fetch/parse /api/scholarships:", fetchError);
     return NextResponse.json({ checked: 0, sent: 0 });
   }
-  const catalogueData: { scholarships: CatalogueAward[] } = await catalogueResponse.json();
   const catalogue = new Map(catalogueData.scholarships.map((award) => [award.id, award]));
 
   const rows: SavedReminderRow[] = savedRows.map((row) => ({ userId: row.user_id as string, awardId: row.award_id as string }));

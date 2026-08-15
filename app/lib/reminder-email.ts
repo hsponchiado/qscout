@@ -1,15 +1,17 @@
 import type { CatalogueAward } from "./catalogue-matching";
+import { getSiteUrl } from "./site-url";
 
 export type ReminderEmailInput = { award: CatalogueAward; deadlineText: string; daysUntil: number };
 
 export function buildReminderEmail(input: ReminderEmailInput): { subject: string; html: string } {
   const { award, deadlineText, daysUntil } = input;
-  const dayWord = daysUntil === 1 ? "day" : "days";
-  const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
-  const subject = `Reminder: ${award.title} closes in ${daysUntil} ${dayWord}`;
+  const siteUrl = getSiteUrl();
+  const closesPhrase = daysUntil === 0 ? "closes today" : `closes in ${daysUntil} ${daysUntil === 1 ? "day" : "days"}`;
+  const fromNowPhrase = daysUntil === 0 ? "today" : `${daysUntil} ${daysUntil === 1 ? "day" : "days"} from now`;
+  const subject = `Reminder: ${award.title} ${closesPhrase}`;
   const html = `
     <p>Hi,</p>
-    <p><strong>${award.title}</strong> has a published deadline of <strong>${deadlineText}</strong> — that's ${daysUntil} ${dayWord} from now.</p>
+    <p><strong>${award.title}</strong> has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>
     <p><a href="${award.sourceUrl}">View official page</a></p>
     <p><a href="${siteUrl}/scholarships?view=saved">Open your saved scholarships in QScout</a></p>
     <p>QScout is not affiliated with, endorsed by, or operated by Queen's University. This is guidance, not a final decision — always confirm details on the official page before applying.</p>
@@ -23,10 +25,14 @@ export async function sendReminderEmail(to: string, input: ReminderEmailInput): 
   const fromAddress = process.env.REMINDER_EMAIL_FROM;
   if (!apiKey || !fromAddress) return false;
   const { subject, html } = buildReminderEmail(input);
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: fromAddress, to, subject, html }),
-  });
-  return response.ok;
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: fromAddress, to, subject, html }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }

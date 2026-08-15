@@ -1,3 +1,4 @@
+// Run with: npx tsx scripts/check-reminder-email.mts (plain "node" can't resolve reminder-email.ts's extensionless import of ./site-url)
 import { buildReminderEmail, type ReminderEmailInput } from "../app/lib/reminder-email.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 
@@ -34,6 +35,11 @@ check("body links to the award's official source URL", sevenDaysResult.html.incl
 const oneDayInput: ReminderEmailInput = { award: makeAward(), deadlineText: "31st March", daysUntil: 1 };
 const oneDayResult = buildReminderEmail(oneDayInput);
 check("subject uses singular 'day' for daysUntil=1", oneDayResult.subject.includes("1 day") && !oneDayResult.subject.includes("1 days"));
+
+const todayInput: ReminderEmailInput = { award: makeAward(), deadlineText: "31st March", daysUntil: 0 };
+const todayResult = buildReminderEmail(todayInput);
+check("subject says 'closes today' for daysUntil=0", todayResult.subject.includes("closes today"));
+check("body says 'today' not '0 days' for daysUntil=0", todayResult.html.includes("that's today") && !todayResult.html.includes("0 days"));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
