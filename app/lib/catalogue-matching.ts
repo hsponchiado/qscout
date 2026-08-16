@@ -132,6 +132,18 @@ function profileTokens(values: string[]) {
   return values.flatMap((value) => value.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 3));
 }
 
+function extractAwardAmount(text: string): number | null {
+  const match = text.match(/\$\s?([\d,]+)/);
+  if (!match) return null;
+  return Number(match[1].replace(/,/g, ""));
+}
+
+function amountBucket(amount: number): "under-1000" | "1000-5000" | "over-5000" {
+  if (amount < 1000) return "under-1000";
+  if (amount <= 5000) return "1000-5000";
+  return "over-5000";
+}
+
 export function catalogueRelevance(award: CatalogueAward, context: ScholarshipContext) {
   const text = catalogueText(award);
   let score = 0;
@@ -147,7 +159,10 @@ export function catalogueRelevance(award: CatalogueAward, context: ScholarshipCo
   if (context.academicStanding === "strong" && /merit|academic|gpa|average|standing/.test(text)) score += 2;
   if (context.applicationEffort === "automatic" && /automatic|no separate application/.test(text)) score += 3;
   if (context.applicationEffort === "essay" && /essay|reference|statement|proposal/.test(text)) score += 2;
-  if (context.fundingAmount === "over-5000" && /\$?(?:[5-9],?\d{3}|\d{2,3},\d{3})|major award|full tuition/.test(text)) score += 2;
+  if (context.fundingAmount && context.fundingAmount !== "any") {
+    const amount = extractAwardAmount(text);
+    if (amount !== null && amountBucket(amount) === context.fundingAmount) score += 2;
+  }
   if (/research|leadership|community|volunteer|exchange|travel|practicum|design|essay|poetry|music|drama/.test(text) && profileTokens(context.interests).some((token) => text.includes(token))) score += 2;
   if (context.exclusions.some((exclusion) => text.includes(exclusion.toLowerCase()))) score -= 6;
   if (context.eligibilityGroups?.some((group) => eligibilityGroupSignals[group]?.some((signal) => text.includes(signal)))) score += 4;
