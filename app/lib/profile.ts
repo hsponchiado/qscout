@@ -84,7 +84,10 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
   };
   const { error } = await supabase.from("profiles").upsert(values);
   if (!error) return;
-  if (error.code !== "42703") throw error;
+  // 42703 is Postgres's native "undefined column" error; PGRST204 is
+  // PostgREST's equivalent when a column is missing from its schema cache
+  // (the actual code Supabase's REST API returns for this case).
+  if (error.code !== "42703" && error.code !== "PGRST204") throw error;
   // Older projects may not have the optional scholarship columns yet. Keep
   // the core profile save working until the migration is run.
   const legacy = await supabase.from("profiles").upsert({

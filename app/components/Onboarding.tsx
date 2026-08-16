@@ -41,6 +41,7 @@ const emptyProfile: StudentProfile = {
 export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfile) => Promise<void> }) {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState<StudentProfile>(emptyProfile);
   const set = <K extends keyof StudentProfile>(field: K, value: StudentProfile[K]) =>
     setProfile((current) => ({ ...current, [field]: value }));
@@ -55,8 +56,15 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    setError(null);
     setSaving(true);
-    await onComplete(profile);
+    try {
+      await onComplete(profile);
+    } catch (submitError) {
+      console.error(submitError);
+      setSaving(false);
+      setError("We could not save your answers. Please try again in a moment.");
+    }
   };
 
   return <main className={styles.page}>
@@ -118,6 +126,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <label className={styles.exclude}>Anything you don’t want to see? <em>optional</em><input value={profile.exclusions.join(", ")} onChange={(event) => set("exclusions", event.target.value.split(",").map((value) => value.trim()).filter(Boolean))} placeholder="e.g. awards requiring a separate reference" /></label>
         </div>}
 
+        {error && <p className={styles.message}>{error}</p>}
         <div className={styles.actions}>
           {step > 1 ? <button className={styles.back} type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={17} /> Back</button> : <span />}
           {step < 4 ? <button className={styles.next} type="button" disabled={!valid} onClick={() => setStep(step + 1)}>Continue <ArrowRight size={17} /></button> : <button className={styles.next} disabled={!valid || saving} type="submit">{saving ? "Building your matches…" : "Find my scholarships"} <Sparkles size={16} /></button>}
