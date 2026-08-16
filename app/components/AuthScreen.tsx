@@ -70,7 +70,7 @@ export function AuthScreen() {
   const resendCode = async () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    setLoading(true); setMessage("");
+    setLoading(true); setMessage(""); setCode("");
     const { error } = await supabase.auth.resend({ type: "signup", email: signUpEmail });
     setLoading(false);
     if (error) setMessage(readableError(error, "We could not resend the code. Please try again."));
@@ -78,7 +78,7 @@ export function AuthScreen() {
   };
 
   const changeMode = () => { setMode(mode === "sign-up" ? "sign-in" : "sign-up"); setStep("credentials"); setMessage(""); };
-  const changeEmail = () => { setStep("credentials"); setMessage(""); };
+  const changeEmail = () => { setStep("credentials"); setMessage(""); setCode(""); };
 
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i/><i/><i/><i/></div>
