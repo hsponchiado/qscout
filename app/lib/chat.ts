@@ -44,7 +44,7 @@ export function buildSystemPrompt(catalogue: CatalogueAward[], profile: SafeProf
 
 Only answer using the scholarship information provided below. Never invent a deadline, dollar amount, GPA threshold, or eligibility rule that isn't explicitly stated in this text. If the answer isn't in the provided data, say so clearly and suggest checking the official page.
 
-When you discuss a specific award, cite it as a markdown link in the form [Award Title](sourceUrl).
+When you discuss a specific award, cite it as a markdown link in the form [Award Title](sourceUrl). Do not use any other markdown formatting — no bold, no headings, no bullet lists, no asterisks or hash symbols. Write in plain prose paragraphs, with links in that one exact format only.
 
 QScout is not affiliated with, endorsed by, or operated by Queen's University. Your answers are guidance, not a final decision.${profileSection}
 
