@@ -49,7 +49,7 @@ export function ChatAssistant() {
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [messages]);
+  }, [messages, sending]);
 
   if (!userId) return null;
 
@@ -105,6 +105,11 @@ export function ChatAssistant() {
             {renderMessageText(message.text)}
           </p>
         ))}
+        {sending && <p className={styles.assistantMessage} aria-label="Assistant is typing">
+          <span className={styles.typingDot} />
+          <span className={styles.typingDot} />
+          <span className={styles.typingDot} />
+        </p>}
       </div>
       {error && <p className={styles.error}>{error}</p>}
       <form onSubmit={send} className={styles.inputRow}>
