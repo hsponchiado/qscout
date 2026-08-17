@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./navigation-layout.css";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { ChatAssistant } from "./components/ChatAssistant";
 
 export const metadata: Metadata = {
   title: "QScout | Scholarships that fit",
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <body>
       {children}
       <ThemeToggle />
+      <ChatAssistant />
     </body>
   </html>;
 }
