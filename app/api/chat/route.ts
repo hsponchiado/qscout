@@ -3,6 +3,19 @@ import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 import { getSiteUrl } from "../../lib/site-url";
 import { buildSystemPrompt, type SafeProfile } from "../../lib/chat";
 import type { CatalogueAward } from "../../lib/catalogue-matching";
+import { scholarships as staticScholarships } from "../../lib/scholarships-data";
+
+const STATIC_AWARDS_URL = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
+
+const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholarship) => ({
+  id: scholarship.id,
+  section: scholarship.label,
+  title: scholarship.title,
+  details: `${scholarship.summary} ${scholarship.application} ${scholarship.requirements.join(" ")}`,
+  sourceUrl: STATIC_AWARDS_URL,
+  sourceLabel: "Queen's financial aid — featured funding routes",
+  applicationRequired: true,
+}));
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 
@@ -48,7 +61,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
     }
     const catalogueData = await catalogueResponse.json();
-    catalogue = catalogueData.scholarships;
+    catalogue = [...catalogueData.scholarships, ...staticCatalogueAwards];
   } catch (fetchError) {
     console.error("[chat] Failed to fetch/parse /api/scholarships:", fetchError);
     return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
