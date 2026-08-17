@@ -1,0 +1,88 @@
+import { NextResponse } from "next/server";
+import { getSupabaseAdminClient } from "../../lib/supabase-admin";
+import { getSiteUrl } from "../../lib/site-url";
+import { buildSystemPrompt, type SafeProfile } from "../../lib/chat";
+import type { CatalogueAward } from "../../lib/catalogue-matching";
+
+export type ChatMessage = { role: "user" | "assistant"; text: string };
+
+export async function POST(request: Request) {
+  const authHeader = request.headers.get("authorization");
+  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) {
+    console.error("[chat] Supabase admin client is not configured (missing env vars)");
+    return NextResponse.json({ error: "Chat is not configured." }, { status: 500 });
+  }
+
+  const { data: userData, error: userError } = await supabase.auth.getUser(token);
+  if (userError || !userData?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (!geminiApiKey) {
+    console.error("[chat] GEMINI_API_KEY is not set");
+    return NextResponse.json({ error: "Chat is not configured." }, { status: 500 });
+  }
+
+  let body: { messages?: ChatMessage[]; profile?: SafeProfile };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const profile = body.profile ?? {};
+  const latestMessage = messages[messages.length - 1];
+  if (!latestMessage || latestMessage.role !== "user") {
+    return NextResponse.json({ error: "No message to answer." }, { status: 400 });
+  }
+
+  const siteUrl = getSiteUrl();
+  let catalogue: CatalogueAward[];
+  try {
+    const catalogueResponse = await fetch(`${siteUrl}/api/scholarships`);
+    if (!catalogueResponse.ok) {
+      console.error(`[chat] Failed to fetch /api/scholarships: ${catalogueResponse.status}`);
+      return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
+    }
+    const catalogueData = await catalogueResponse.json();
+    catalogue = catalogueData.scholarships;
+  } catch (fetchError) {
+    console.error("[chat] Failed to fetch/parse /api/scholarships:", fetchError);
+    return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
+  }
+
+  const systemPrompt = buildSystemPrompt(catalogue, profile);
+  const model = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
+  const contents = messages.map((message) => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.text }],
+  }));
+
+  try {
+    const geminiResponse = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents }),
+      }
+    );
+    if (!geminiResponse.ok) {
+      console.error(`[chat] Gemini API error: ${geminiResponse.status} ${await geminiResponse.text()}`);
+      return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
+    }
+    const geminiData = await geminiResponse.json();
+    const reply = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!reply) {
+      console.error("[chat] Gemini response had no text:", JSON.stringify(geminiData));
+      return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
+    }
+    return NextResponse.json({ reply });
+  } catch (geminiError) {
+    console.error("[chat] Failed to call Gemini API:", geminiError);
+    return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
+  }
+}
