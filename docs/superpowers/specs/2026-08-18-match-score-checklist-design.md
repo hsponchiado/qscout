@@ -65,7 +65,7 @@ export function catalogueChecklist(
 | `program` | `context.program` | program's known keyword signals appear in the award text | — | `context.program` is empty |
 | `year` | `context.year` | year-specific wording matches (reuses `yearLooksRelevant`'s matching) | — | `context.year` is empty |
 | `residency` | `context.residency` | residency wording matches (`"canadian"`/`"permanent-resident"` ↔ "Canadian citizen or permanent resident" wording; `"international"` ↔ "international student"/"study permit" wording) | `context.residency === "unsure"`, or the reported value doesn't clearly match the detected wording | never — residency is a required onboarding field |
-| `academic` | `context.academicStanding` | `"strong"` | `"unsure"` or `"developing"` (self-report is coarse; never treated as a hard fail) | never |
+| `academic` | `context.academicStanding` | `"strong"` or `"good"` | `"other"` (Onboarding's "Satisfactory or not sure" bucket; self-report is coarse, never treated as a hard fail) | never |
 | `need` | `context.financialNeed` | `"yes"` | `"unsure"` or `"no"` (informational only; a "no" here never excludes the award) | never |
 | `impact` | *(no profile field)* | — | — | always |
 | `experience` | *(no profile field)* | — | — | always |
