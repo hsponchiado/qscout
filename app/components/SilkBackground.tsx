@@ -5,6 +5,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Color } from "three";
+import { useCanvasFrameloop } from "../lib/use-canvas-frameloop";
 
 const hexToNormalizedRGB = (hex) => {
   hex = hex.replace("#", "");
@@ -94,8 +95,9 @@ const SilkPlane = forwardRef(function SilkPlane({ uniforms }, ref) {
 });
 SilkPlane.displayName = "SilkPlane";
 
-const SilkBackground = ({ speed = 5, scale = 1, color = "#7B7481", noiseIntensity = 1.5, rotation = 0 }) => {
+const SilkBackground = ({ speed = 5, scale = 1, color = "#11335D", noiseIntensity = 1.5, rotation = 0 }) => {
   const meshRef = useRef();
+  const frameloop = useCanvasFrameloop();
 
   const uniforms = useMemo(
     () => ({
@@ -118,7 +120,7 @@ const SilkBackground = ({ speed = 5, scale = 1, color = "#7B7481", noiseIntensit
   }, [speed, scale, noiseIntensity, color, rotation, uniforms]);
 
   return (
-    <Canvas className="silk-background" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} dpr={[1, 2]} frameloop="always">
+    <Canvas className="silk-background" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} dpr={[1, 2]} frameloop={frameloop}>
       <SilkPlane ref={meshRef} uniforms={uniforms} />
     </Canvas>
   );

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles } from "lucide-react";
-import SilkBackground from "../components/SilkBackground";
 import Logo from "../components/Logo";
 import { getSupabaseClient, loadProfile } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
@@ -19,6 +19,8 @@ import {
   type CatalogueAward,
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
+
+const SilkBackground = dynamic(() => import("../components/SilkBackground"), { ssr: false });
 
 type ScholarshipListItem =
   | { kind: "static"; scholarship: ScholarshipDefinition }

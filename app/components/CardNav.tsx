@@ -25,12 +25,13 @@ export function CardNav() {
     if (!nav) return;
     const media = window.matchMedia("(max-width: 760px)");
     const expandedHeight = () => media.matches ? 410 : 290;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     gsap.set(nav, { height: 64, overflow: "hidden" });
     gsap.set(cardsRef.current, { y: 34, opacity: 0 });
     const timeline = gsap.timeline({ paused: true })
-      .to(nav, { height: expandedHeight, duration: 0.45, ease: "power3.out" })
-      .to(cardsRef.current, { y: 0, opacity: 1, duration: 0.35, stagger: 0.07, ease: "power3.out" }, "-=0.18");
+      .to(nav, { height: expandedHeight, duration: reduceMotion ? 0 : 0.45, ease: "power3.out" })
+      .to(cardsRef.current, { y: 0, opacity: 1, duration: reduceMotion ? 0 : 0.35, stagger: reduceMotion ? 0 : 0.07, ease: "power3.out" }, "-=0.18");
     timelineRef.current = timeline;
 
     const onResize = () => { if (nav.classList.contains(styles.open)) gsap.set(nav, { height: expandedHeight() }); };

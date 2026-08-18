@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-18T03:39:36.000Z",
+  "title": "Design System: QScout",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Ledger Violet", "canonical": "#7c6cff", "tonalRamp": ["#08004d", "#0f008a", "#1600c7", "#2005ff", "#5742ff", "#8d80ff", "#bbb3ff", "#e8e5ff"] },
+      "primary-deep": { "role": "primary", "displayName": "Ledger Violet (Deep)", "canonical": "#6f5ff2", "tonalRamp": ["#0d0647", "#170a7f", "#210fb8", "#2f18ec", "#6250f1", "#9589f5", "#bfb8f9", "#eae7fd"] },
+      "queens-blue": { "role": "tertiary", "displayName": "Queen's Blue (Gradient)", "canonical": "#2f6fd6", "tonalRamp": ["#0d2040", "#173a73", "#2154a6", "#2e6ed6", "#6192e0", "#94b5ea", "#bfd3f2", "#eaf0fb"] },
+      "queens-blue-deep": { "role": "tertiary", "displayName": "Queen's Blue (Brand Block)", "canonical": "#11335d", "tonalRamp": ["#0c2341", "#154074", "#1f5ca8", "#2c79d8", "#5f9ae2", "#93bbeb", "#bed6f3", "#e9f1fb"] },
+      "queens-gold": { "role": "secondary", "displayName": "Queen's Gold", "canonical": "#eebd31", "tonalRamp": ["#473606", "#7f610a", "#b88c0f", "#ecb518", "#f1c751", "#f5d989", "#f9e8b8", "#fdf7e7"] },
+      "queens-crimson": { "role": "tertiary", "displayName": "Queen's Crimson (Gradient)", "canonical": "#ea5169", "tonalRamp": ["#440812", "#7b0f20", "#b1152e", "#e4203f", "#eb576e", "#f18d9d", "#f7bbc4", "#fce8eb"] },
+      "queens-crimson-deep": { "role": "tertiary", "displayName": "Queen's Crimson (Brand Block)", "canonical": "#9d1939", "tonalRamp": ["#420b18", "#77132b", "#ac1b3e", "#dd2753", "#e55c7d", "#ed91a7", "#f4bdca", "#fbe9ed"] },
+      "success": { "role": "neutral", "displayName": "Strong Match Green", "canonical": "#3ecf7e", "tonalRamp": ["#0f3d24", "#1b6e40", "#289f5c", "#37cd79", "#68d99a", "#99e6bb", "#c2f0d6", "#ebfaf1"] },
+      "danger": { "role": "neutral", "displayName": "Not-Eligible Rose", "canonical": "#ff6b6b", "tonalRamp": ["#4d0000", "#8a0000", "#c70000", "#ff0505", "#ff4242", "#ff8080", "#ffb3b3", "#ffe5e5"] },
+      "ink": { "role": "neutral", "displayName": "Ink (dark canvas)", "canonical": "#0b0c10" },
+      "paper": { "role": "neutral", "displayName": "Paper (light canvas)", "canonical": "#f8f8f6" },
+      "text": { "role": "neutral", "displayName": "Text (dark mode)", "canonical": "#eeece5" },
+      "text-inverse": { "role": "neutral", "displayName": "Text (light mode)", "canonical": "#252525" },
+      "text-muted": { "role": "neutral", "displayName": "Muted Warm Grey", "canonical": "#a7a29a", "lightCanonical": "#706d67" },
+      "surface-glass": { "role": "neutral", "displayName": "Glass Surface", "canonical": "rgba(255,255,255,0.035)" },
+      "border-hairline": { "role": "neutral", "displayName": "Hairline Border", "canonical": "rgba(255,255,255,0.09)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display (Newsreader)", "purpose": "Headlines, wordmark, and stat numbers only." },
+      "body": { "displayName": "Body (DM Sans)", "purpose": "All functional copy: descriptions, labels, buttons, inputs." },
+      "label": { "displayName": "Label / Mono", "purpose": "Evidence codes and requirement numbers." }
+    },
+    "shadows": [
+      { "name": "ambient-card", "value": "0 8px 26px rgba(0,0,0,0.35)", "purpose": "Resting shadow under opportunity/scholarship cards (dark mode)." },
+      { "name": "hover-lift", "value": "0 12px 30px rgba(0,0,0,0.45)", "purpose": "Card and popover hover, paired with a 1-2px translateY." },
+      { "name": "panel", "value": "0 20px 48px rgba(0,0,0,0.55)", "purpose": "The single dominant hero card on standalone pages." }
+    ],
+    "motion": [
+      { "name": "cardnav-expand", "value": "power3.out, 0.45s height + staggered 0.35s card reveal (GSAP)", "purpose": "CardNav opening into its three brand blocks." },
+      { "name": "hover-transition", "value": "0.2s ease", "purpose": "Default hover transition for cards, chips, and buttons." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "760px" },
+      { "name": "wide", "value": "1400px" },
+      { "name": "ultrawide", "value": "1800px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The only solid-fill action button in the system; Ledger Violet, used for save/submit actions.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { background: #7c6cff; color: #fff; padding: 11px 15px; border: none; border-radius: 9px; font: 700 12px 'DM Sans', sans-serif; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background 0.2s ease, box-shadow 0.2s ease; } .ds-btn-primary:hover { background: #6f5ff2; box-shadow: 0 8px 18px rgba(124,108,255,0.3); } .ds-btn-primary:focus-visible { outline: 3px solid rgba(124,108,255,0.35); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Pill-shaped filter control; fills solid violet when selected.",
+      "html": "<button class=\"ds-chip\">Engineering</button><button class=\"ds-chip ds-chip-selected\">Undergraduate</button>",
+      "css": ".ds-chip { border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; background: rgba(255,255,255,0.06); backdrop-filter: blur(8px); padding: 8px 13px; color: #a7a29a; font: 500 12px 'DM Sans', sans-serif; cursor: pointer; margin-right: 8px; } .ds-chip:hover { box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 7px 18px rgba(0,0,0,0.45); } .ds-chip-selected { background: #7c6cff; border-color: #7c6cff; color: #fff; }"
+    },
+    {
+      "name": "Glass Card",
+      "kind": "card",
+      "refersTo": "card-glass",
+      "description": "The base surface for every list item and panel: translucent fill, blur, hairline border, ambient shadow.",
+      "html": "<div class=\"ds-card\"><span class=\"ds-card-eyebrow\">SCHOLARSHIP</span><h3 class=\"ds-card-title\">Chancellor's Scholarship</h3><p class=\"ds-card-body\">Awarded to incoming students with outstanding academic achievement.</p></div>",
+      "css": ".ds-card { background: rgba(255,255,255,0.035); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.1); border-radius: 13px; padding: 21px; box-shadow: 0 8px 26px rgba(0,0,0,0.35); transition: 0.2s; } .ds-card:hover { border-color: rgba(14,16,21,0.92); transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,0.45); } .ds-card-eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; color: #8d887e; font-weight: 700; } .ds-card-title { font-size: 16px; letter-spacing: -0.3px; margin: 5px 0 3px; color: #f2f0ea; font-family: 'DM Sans', sans-serif; } .ds-card-body { font-size: 13px; color: #a7a29a; line-height: 1.45; margin: 0; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Translucent field used across onboarding, settings, and eligibility forms.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Program of study\" />",
+      "css": ".ds-input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #f2f0ea; font: 500 13px 'DM Sans', sans-serif; height: 42px; padding: 0 11px; width: 100%; } .ds-input:focus { border-color: #9c8fff; outline: 2px solid rgba(124,108,255,0.22); }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "sidebar-nav-item",
+      "description": "Dashboard sidebar link; active item gets a violet-tinted pill and violet text.",
+      "html": "<a class=\"ds-nav-item\"><span>Scholarships</span></a><a class=\"ds-nav-item ds-nav-item-active\"><span>My progress</span></a>",
+      "css": ".ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; text-decoration: none; border-radius: 9px; color: #a7a29a; font-size: 14px; font-weight: 500; cursor: pointer; } .ds-nav-item-active { background: rgba(139,123,255,0.16); color: #7c6cff; font-weight: 600; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "Three-state semantic badge (match/review/not-eligible) always paired with an evidence line quoting the published requirement.",
+      "html": "<span class=\"ds-status ds-status-match\">Strong match</span><span class=\"ds-status ds-status-review\">Needs review</span><span class=\"ds-status ds-status-not-eligible\">Not eligible</span>",
+      "css": ".ds-status { align-items: center; border-radius: 20px; display: inline-flex; font-size: 10px; font-weight: 700; gap: 5px; padding: 7px 9px; margin-right: 6px; } .ds-status-match { background: rgba(62,207,126,0.14); color: #3ecf7e; } .ds-status-review { background: rgba(238,189,49,0.16); color: #eebd31; } .ds-status-not-eligible { background: rgba(255,107,107,0.14); color: #ff8291; }"
+    },
+    {
+      "name": "CardNav Brand Block",
+      "kind": "custom",
+      "refersTo": "cardnav-brand-block",
+      "description": "Signature component: the floating nav's three expanding panels, each colored a literal, theme-independent Queen's Tricolor value — the one place the Tricolor is interactive surface, by deliberate exception to the Two-Palette Rule.",
+      "html": "<div class=\"ds-brand-block\" style=\"background:#11335D\"><span class=\"ds-brand-block-label\">Scholarships</span></div><div class=\"ds-brand-block\" style=\"background:#EEBD31;color:#0b0c10\"><span class=\"ds-brand-block-label\">My progress</span></div><div class=\"ds-brand-block\" style=\"background:#9D1939\"><span class=\"ds-brand-block-label\">Your profile</span></div>",
+      "css": ".ds-brand-block { border-radius: 10px; color: #fff; display: flex; flex-direction: column; padding: 17px 19px; min-height: 102px; } .ds-brand-block-label { font-family: Newsreader, serif; font-size: 25px; letter-spacing: -0.5px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Registrar's Glass Ledger",
+    "overview": "QScout is a modern records desk rendered in glass: a violet-lit interface for the daily work of finding and tracking scholarships, with the Queen's tricolor held in reserve for the moments that carry institutional weight. The everyday surface — sidebar, cards, buttons, focus states — runs on Ledger Violet, a calm, confident indigo that reads as software, not spirit-wear. Blue, gold, and crimson step forward only where QScout is asserting identity: the animated CardNav's three brand blocks, the full-bleed Silk and WebThreads shader backgrounds on /scholarships, /scholarship-check, and /why-qscout, and the hero gradients on standalone pages. The voice throughout is composed and trustworthy, quietly confident, academic-but-warm: this is a tool students hand real financial-aid decisions to, and it never oversells a match. Every surface is frosted glass: backdrop-blur over a near-black (dark) or near-white (light) canvas, with a drifting grain-and-blob \"grainient\" wash underneath the dashboard and animated GLSL Silk/WebThreads fields under the standalone pages. Depth comes from blur and translucency, not heavy shadow. Display type is a serif (Newsreader) reserved for headlines, stat numbers, and the wordmark; everything functional runs in DM Sans.",
+    "keyCharacteristics": [
+      "Ledger Violet is the only color allowed to mean \"act here\" (buttons, active nav, focus rings, save toggles).",
+      "The Queen's tricolor (blue/gold/crimson) is identity, not UI chrome — it never colors a functional control.",
+      "Frosted-glass cards and panels over a dark near-black or light near-white canvas; blur is the primary depth cue.",
+      "Serif display type (Newsreader) for headlines and numbers; DM Sans for everything else.",
+      "Ambient motion (drifting blob gradient, GLSL silk/thread shaders) instead of static hero imagery."
+    ],
+    "rules": [
+      { "name": "The Two-Palette Rule", "body": "Ledger Violet answers \"what can I click\"; the Queen's Tricolor answers \"whose product is this.\" A functional control never borrows a Tricolor hue, and a brand moment never borrows violet.", "section": "colors" },
+      { "name": "The Serif-for-Weight Rule", "body": "Newsreader appears only where a number or headline needs to feel considered — never in body copy, buttons, or form controls.", "section": "typography" },
+      { "name": "The Blur-First Rule", "body": "If a surface needs to look \"above\" the canvas, reach for backdrop-blur before reaching for shadow. Shadow only adds the final 10%.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep Ledger Violet as the sole \"you can act here\" signal — buttons, active states, focus rings, save toggles.",
+      "Do reserve the Queen's Tricolor for identity moments: the CardNav blocks, hero gradients, and shader backgrounds.",
+      "Do build every new panel on blur-plus-translucency before reaching for a solid fill or a heavy shadow.",
+      "Do set headline and stat numbers in Newsreader; keep every functional string in DM Sans.",
+      "Do pair every status badge (match/review/not-eligible) with the quoted published-requirement reason line — the visual system exists to make that evidence legible, not to hide it behind a color."
+    ],
+    "donts": [
+      "Don't apply a Queen's Tricolor hue to a button, input, or any control that performs an action.",
+      "Don't introduce a hard drop shadow or opaque card fill; glass is the system, not an accent.",
+      "Don't set body copy, form labels, or buttons in Newsreader — it is a display-only face.",
+      "Don't invent a fourth core accent color; violet, gold, blue, and crimson already cover interaction plus identity, and teal/sky exist only as category tints, not brand colors."
+    ]
+  }
+}

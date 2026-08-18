@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Sparkles } from "lucide-react";
-import { CardNav } from "./components/CardNav";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "./lib/profile";
+
+const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
 
 const scholarshipRequirements = [
   {

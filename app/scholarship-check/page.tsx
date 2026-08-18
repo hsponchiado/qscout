@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
-import WebThreadsBackground from "../components/WebThreadsBackground";
 import Logo from "../components/Logo";
 import { getSupabaseClient, loadProfile } from "../lib/profile";
 import { scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
@@ -17,6 +17,8 @@ import {
   type CatalogueAward,
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
+
+const WebThreadsBackground = dynamic(() => import("../components/WebThreadsBackground"), { ssr: false });
 
 type ResolvedAward = {
   kind: "static" | "catalogue";

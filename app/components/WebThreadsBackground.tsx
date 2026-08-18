@@ -5,6 +5,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 import { Color, Vector2 } from "three";
+import { useCanvasFrameloop } from "../lib/use-canvas-frameloop";
 
 const hexToNormalizedRGB = (hex) => {
   hex = hex.replace("#", "");
@@ -149,6 +150,7 @@ const WebThreadsBackground = ({
   grainIntensity = 0.05
 }) => {
   const meshRef = useRef();
+  const frameloop = useCanvasFrameloop();
 
   useEffect(() => {
     // react-three-fiber sometimes measures the container as 0x0 on the very
@@ -213,7 +215,7 @@ const WebThreadsBackground = ({
       className="web-threads-background"
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
       dpr={[1, 2]}
-      frameloop="always"
+      frameloop={frameloop}
       gl={{ alpha: true }}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
     >

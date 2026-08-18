@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowLeft } from "lucide-react";
-import SilkBackground from "../components/SilkBackground";
 import Logo from "../components/Logo";
+
+const SilkBackground = dynamic(() => import("../components/SilkBackground"), { ssr: false });
 
 export default function WhyQScoutPage() {
   return <main className="why-qscout-page">

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "typing-bounce",
+        "createdAt": "2026-08-18T03:40:44.762Z",
+        "reason": "false positive: conventional three-dot chat 'typing...' indicator (ease-in-out keyframe, not an elastic/bounce UI transition on an interactive element) — audited and confirmed in this session"
+      }
+    ]
+  }
+}

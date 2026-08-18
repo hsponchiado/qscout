@@ -18,3 +18,4 @@
 .inputRow button:disabled{background:var(--qc-205);cursor:not-allowed}
 .disclaimer{font-size:10px;color:var(--qc-190);line-height:1.4;margin:0}
 @media(max-width:500px){.panel{right:12px;left:12px;width:auto;bottom:74px}.launcher{right:68px}}
+@media(prefers-reduced-motion:reduce){.typingDot{animation:none;opacity:.7}}
