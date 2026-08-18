@@ -83,10 +83,18 @@ export async function POST(request: Request) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
-          // Hard cap on reply length. Keeps answers concise and bounds
-          // free-tier token usage regardless of whether the model follows
-          // the "be concise" instruction in the system prompt.
-          generationConfig: { maxOutputTokens: 400 },
+          generationConfig: {
+            // Hard cap on reply length. Keeps answers concise and bounds
+            // free-tier token usage regardless of whether the model follows
+            // the "be concise" instruction in the system prompt.
+            maxOutputTokens: 800,
+            // gemini-3-flash-preview is a "thinking" model: without this,
+            // it spends part of maxOutputTokens on invisible internal
+            // reasoning before writing the actual reply, which can cut the
+            // visible answer off mid-sentence. Disable that so the full
+            // token budget goes to the answer itself.
+            thinkingConfig: { thinkingBudget: 0 },
+          },
         }),
       }
     );
@@ -95,10 +103,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
     }
     const geminiData = await geminiResponse.json();
-    const reply = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parts = geminiData.candidates?.[0]?.content?.parts;
+    const reply = Array.isArray(parts) ? parts.map((part: { text?: string }) => part.text ?? "").join("") : undefined;
     if (!reply) {
       console.error("[chat] Gemini response had no text:", JSON.stringify(geminiData));
       return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
+    }
+    const finishReason = geminiData.candidates?.[0]?.finishReason;
+    if (finishReason === "MAX_TOKENS") {
+      console.error("[chat] Gemini reply was truncated by maxOutputTokens");
     }
     return NextResponse.json({ reply });
   } catch (geminiError) {
