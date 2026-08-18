@@ -109,7 +109,10 @@ export type TaggedAward = ReturnType<typeof parseAwards>[number] & {
 };
 
 async function fetchSource(source: Source): Promise<TaggedAward[]> {
-  const response = await fetch(source.url, { next: { revalidate: SOURCE_CACHE_SECONDS } });
+  const response = await fetch(source.url, {
+    signal: AbortSignal.timeout(15000),
+    next: { revalidate: SOURCE_CACHE_SECONDS },
+  });
   if (!response.ok) throw new Error(`Source returned ${response.status}: ${source.url}`);
   const html = await response.text();
   const awards = parseAwards(html, source.flatSectionTitle);

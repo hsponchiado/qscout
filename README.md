@@ -26,6 +26,12 @@ Only the browser-safe Supabase publishable/anon key belongs in a `NEXT_PUBLIC_` 
 
 To connect a Supabase project: create it, add the values above, then run `supabase/schema.sql` in the SQL editor. That file also enables Row Level Security so each user can only read and write their own data.
 
+After applying the schema, the `scholarships` table is empty until the scrape cron runs once — trigger it by hand so the app has data to show before the daily Vercel Cron entry in `vercel.json` takes over:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<your-deployment>/api/cron/scrape-scholarships
+```
+
 ## Routes
 
 | Route | Purpose |
@@ -35,7 +41,8 @@ To connect a Supabase project: create it, add the values above, then run `supaba
 | `/eligibility` | Scholarship-specific eligibility questions and results |
 | `/settings` | Update your profile and scholarship-matching answers |
 | `/why-qscout` | What QScout is, and how it works |
-| `/api/scholarships` | Server-side fetch/parse of the public Queen's scholarship catalogue |
+| `/api/scholarships` | Reads the persisted scholarship catalogue from the `scholarships` table |
+| `/api/cron/scrape-scholarships` | Daily cron: scrapes the Queen's source pages and upserts the results into the `scholarships` table |
 
 ## Tech stack
 
