@@ -32,7 +32,7 @@ const fullProfile: StudentProfile = {
 
 const safe = buildSafeProfileSubset(fullProfile);
 
-check("buildSafeProfileSubset excludes name", !("name" in safe));
+check("buildSafeProfileSubset keeps name", safe.name === "Test Student");
 check("buildSafeProfileSubset excludes financialNeed", !("financialNeed" in safe));
 check("buildSafeProfileSubset excludes residency", !("residency" in safe));
 check("buildSafeProfileSubset excludes eligibilityGroups", !("eligibilityGroups" in safe));
@@ -61,15 +61,18 @@ check("buildSystemPrompt includes the accuracy instruction", prompt.includes("Ne
 check("buildSystemPrompt includes the citation instruction", prompt.includes("markdown link"));
 check("buildSystemPrompt includes the non-affiliation line", prompt.toLowerCase().includes("not affiliated"));
 check("buildSystemPrompt includes the safe profile's program", prompt.includes("Computing"));
+check("buildSystemPrompt includes the safe profile's name", prompt.includes("Test Student"));
+check("buildSystemPrompt includes the greeting instruction", prompt.toLowerCase().includes("greeting"));
+check("buildSystemPrompt includes the topic-restriction instruction", prompt.includes("You only help with scholarships"));
 
 // Defense-in-depth: even if a caller mistakenly passes sensitive fields through
 // (bypassing buildSafeProfileSubset), buildSystemPrompt itself must never surface them.
-const leakedProfile = { ...safe, financialNeed: "yes", residency: "canadian", eligibilityGroups: ["Indigenous student"], name: "Test Student" } as SafeProfile;
+// `name` is intentionally NOT in this list — it's a deliberately included field now.
+const leakedProfile = { ...safe, financialNeed: "yes", residency: "canadian", eligibilityGroups: ["Indigenous student"] } as SafeProfile;
 const leakedPrompt = buildSystemPrompt([award], leakedProfile);
 check("buildSystemPrompt never surfaces financialNeed even if passed", !leakedPrompt.toLowerCase().includes("financial need"));
 check("buildSystemPrompt never surfaces residency even if passed", !leakedPrompt.toLowerCase().includes("canadian"));
 check("buildSystemPrompt never surfaces eligibilityGroups even if passed", !leakedPrompt.toLowerCase().includes("indigenous"));
-check("buildSystemPrompt never surfaces name even if passed", !leakedPrompt.includes("Test Student"));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

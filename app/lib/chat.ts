@@ -2,14 +2,14 @@ import type { StudentProfile } from "./profile";
 import type { CatalogueAward } from "./catalogue-matching";
 
 export type SafeProfile = Partial<Pick<StudentProfile,
-  "program" | "year" | "studyStage" | "academicStanding" |
+  "name" | "program" | "year" | "studyStage" | "academicStanding" |
   "fundingAmount" | "applicationEffort" | "opportunityTypes" |
   "exclusions" | "interests" | "skills"
 >>;
 
 export function buildSafeProfileSubset(profile: StudentProfile): SafeProfile {
-  const { program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills } = profile;
-  return { program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills };
+  const { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills } = profile;
+  return { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills };
 }
 
 function formatProfileLine(label: string, value: string | string[] | undefined): string | null {
@@ -25,7 +25,10 @@ export function buildSystemPrompt(catalogue: CatalogueAward[], profile: SafeProf
   // Explicit whitelist, not Object.entries(profile) — this is the second line of
   // defense against sensitive fields leaking, in case a caller ever passes a
   // full StudentProfile here instead of calling buildSafeProfileSubset first.
+  // `name` is included deliberately (student-requested personalized greetings);
+  // financialNeed/residency/eligibilityGroups remain excluded.
   const profileLines = [
+    formatProfileLine("Name", profile.name),
     formatProfileLine("Program", profile.program),
     formatProfileLine("Year", profile.year),
     formatProfileLine("Study stage", profile.studyStage),
@@ -41,6 +44,10 @@ export function buildSystemPrompt(catalogue: CatalogueAward[], profile: SafeProf
   const profileSection = profileLines.length > 0 ? `\n\nThe student's profile:\n${profileLines.join("\n")}` : "";
 
   return `You are QScout's scholarship assistant, helping a Queen's University student find scholarships and bursaries.
+
+If the student's message is only a greeting (e.g. "hi", "hey", "hello", "good morning", "good evening", "good night") with no actual question, do not launch into scholarship recommendations. Instead, reply with a short, time-of-day-appropriate greeting — using the student's name if it's known below — and invite them to ask a scholarship question. For example: "Hey, good evening [name]! Send me your questions about scholarships and awards." Keep it to one short sentence.
+
+You only help with scholarships, bursaries, awards, and related eligibility or application questions. If the student asks about anything else, politely decline in one short sentence and say you can only help with scholarship-related questions — do not attempt to answer the unrelated question.
 
 Only answer using the scholarship information provided below. Never invent a deadline, dollar amount, GPA threshold, or eligibility rule that isn't explicitly stated in this text. If the answer isn't in the provided data, say so clearly and suggest checking the official page.
 
