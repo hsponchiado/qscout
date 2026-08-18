@@ -36,3 +36,15 @@
 body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(238,189,49,.16) 100%);content:'';inset:0;pointer-events:none;position:fixed;z-index:999}
 .qscout-logo-light{display:none!important}.qscout-logo-dark{display:inline-block!important;transform:scale(1.28)}:root[data-theme="light"] .qscout-logo-light{display:inline-block!important}:root[data-theme="light"] .qscout-logo-dark{display:none!important}
 @media(max-width:760px){.why-qscout-page{padding:20px 16px 42px}.why-qscout-hero{padding:58px 0 26px}.why-qscout-hero h1{font-size:37px}.why-qscout-card{padding:19px}.why-qscout-top img{height:35px;width:120px}}
+.scholarship-match-breakdown{border-top:1px solid var(--qc-57);margin-top:12px;padding-top:10px}
+.scholarship-match-breakdown summary{align-items:center;color:var(--qc-98);cursor:pointer;display:flex;font-size:11px;font-weight:700;gap:5px;list-style:none}
+.scholarship-match-breakdown summary::-webkit-details-marker{display:none}
+.scholarship-match-breakdown summary svg{transition:transform .2s ease}
+.scholarship-match-breakdown[open] summary svg{transform:rotate(180deg)}
+.scholarship-match-breakdown-eligibility{color:var(--qc-89);font-size:11px;margin:8px 0 0}
+.scholarship-checklist{display:grid;gap:6px;list-style:none;margin:8px 0 0;padding:0}
+.scholarship-checklist-item{align-items:flex-start;display:flex;font-size:11px;gap:6px;line-height:1.4}
+.scholarship-checklist-item.met{color:var(--qc-131)}
+.scholarship-checklist-item.flagged{color:var(--qc-85)}
+.scholarship-checklist-item.unknown{color:var(--qc-58)}
+.scholarship-checklist-item svg{flex:0 0 auto;margin-top:2px}

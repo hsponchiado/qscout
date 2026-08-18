@@ -3,20 +3,24 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles, TriangleAlert } from "lucide-react";
 import Logo from "../components/Logo";
 import { getSupabaseClient, loadProfile } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { scholarships, statusText, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
+  catalogueChecklist,
+  catalogueConfidence,
   catalogueEvaluation,
+  catalogueMatchScore,
   catalogueQuestions,
   catalogueRequirementSentences,
   emptyContext,
   initiallyLooksEligible,
   recommendedAward,
   type CatalogueAward,
+  type ChecklistItem,
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
 
@@ -64,11 +68,24 @@ function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, 
   </article>;
 }
 
+function confidenceLabel(confidence: "high" | "medium" | "low" | null) {
+  if (confidence === "high") return "High";
+  if (confidence === "medium") return "Medium";
+  return "Low";
+}
+
+function eligibilityPhrase(status: EvaluationStatus) {
+  return status === "match" ? "You appear eligible" : "Possibly eligible — needs more information";
+}
+
 function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave, deadlineText, actionHint }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; actionHint?: "signin" | "error" }) {
   const likelyEligible = initiallyLooksEligible(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
   const requirementSentences = catalogueRequirementSentences(award);
+  const checklist: ChecklistItem[] = likelyEligible ? catalogueChecklist(award, context, answers) : [];
+  const matchScore = catalogueMatchScore(checklist);
+  const confidence = catalogueConfidence(checklist);
 
   return <article className={`scholarship-match-card catalogue-award ${evaluation.status}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
@@ -76,6 +93,22 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave,
     {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
     {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
+    {matchScore !== null && (
+      <details className="scholarship-match-breakdown">
+        <summary>{matchScore}% Match · {confidenceLabel(confidence)} confidence <ChevronDown size={15} /></summary>
+        <p className="scholarship-match-breakdown-eligibility">Eligibility: {eligibilityPhrase(evaluation.status)}</p>
+        <ul className="scholarship-checklist">
+          {checklist.map((item) => (
+            <li key={item.signal} className={`scholarship-checklist-item ${item.status}`}>
+              {item.status === "met" && <Check size={14} />}
+              {item.status === "flagged" && <TriangleAlert size={14} />}
+              {item.status === "unknown" && <CircleHelp size={14} />}
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
     {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
     <details className="scholarship-details"><summary>Show all requirements in QScout <ChevronDown size={15} /></summary><p className="catalogue-full-details">{award.details}</p></details>
