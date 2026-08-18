@@ -319,6 +319,7 @@ For UI or matching changes, also manually verify the relevant flows:
 11. Check desktop and mobile layouts.
 12. For auth changes: sign up with a fresh account, confirm the 8-digit code screen appears (not a "check your inbox, click the link" message), and confirm both a wrong code and a resend actually work.
 13. For chat assistant changes: confirm the launcher is invisible when signed out, ask something with a real catalogue answer and confirm it cites a working link, and check the browser's network tab to confirm the request body never contains `financialNeed`, `residency`, `eligibilityGroups`, or any field not explicitly on the safe-profile whitelist.
+14. For scholarship-catalogue-scraping changes: trigger `GET /api/cron/scrape-scholarships` manually with the correct `CRON_SECRET` header and confirm the `scholarships` table updates; confirm `/scholarships` still renders correctly; force one source to fail (see Task 4's verification steps in `docs/superpowers/plans/2026-08-18-scholarship-catalogue-persistence.md`) and confirm that source's existing rows stay active while the others update normally.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 
