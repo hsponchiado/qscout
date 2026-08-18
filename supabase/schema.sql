@@ -80,3 +80,23 @@ drop trigger if exists enforce_queensu_email_before_insert on auth.users;
 create trigger enforce_queensu_email_before_insert
   before insert on auth.users
   for each row execute function public.enforce_queensu_email();
+
+create table scholarships (
+  id text primary key,                  -- same deterministic slug already used as CatalogueAward.id
+  section text not null,
+  title text not null,
+  details text not null,
+  source_url text not null,
+  source_label text not null,
+  application_required boolean not null,
+  audience text,
+  is_active boolean not null default true,
+  first_seen_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Shared public catalogue with no per-user owner column: readable by anyone,
+-- writable only via the service-role key (the scrape cron), so no
+-- insert/update/delete policy is defined here — matches the `opportunities` pattern.
+alter table scholarships enable row level security;
+create policy "scholarships are publicly readable" on scholarships for select using (true);
