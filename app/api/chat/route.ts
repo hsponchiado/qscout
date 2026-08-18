@@ -80,7 +80,14 @@ export async function POST(request: Request) {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents }),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          // Hard cap on reply length. Keeps answers concise and bounds
+          // free-tier token usage regardless of whether the model follows
+          // the "be concise" instruction in the system prompt.
+          generationConfig: { maxOutputTokens: 400 },
+        }),
       }
     );
     if (!geminiResponse.ok) {
