@@ -1,5 +1,6 @@
 {
   "crons": [
-    { "path": "/api/cron/deadline-reminders", "schedule": "0 13 * * *" }
+    { "path": "/api/cron/deadline-reminders", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/scrape-scholarships", "schedule": "0 7 * * *" }
   ]
 }
