@@ -1,6 +1,7 @@
 // Run with: npx tsx scripts/check-catalogue-checklist.mts
 import {
   catalogueChecklist,
+  catalogueEvaluation,
   catalogueMatchScore,
   catalogueConfidence,
   emptyContext,
@@ -93,6 +94,16 @@ const allResolvedChecklist: ChecklistItem[] = [
   { signal: "b", label: "b", status: "flagged", evidence: "" },
 ];
 check("an all-resolved checklist has high confidence", catalogueConfidence(allResolvedChecklist) === "high");
+
+// The checklist's core safety invariant depends on catalogueEvaluation flipping
+// an award to not-eligible on any "no" answer, so the checklist function itself
+// never has to represent a hard "doesn't meet" state. Pin that contract here.
+const noAnswerAward = makeAward("no-answer-award", "Applicants must be Canadian citizens or permanent residents currently completing an undergraduate degree.");
+const noAnswers = { "no-answer-award-residency": "no" };
+check(
+  "a \"no\" answer flips catalogueEvaluation to not-eligible (the invariant catalogueChecklist's design depends on)",
+  catalogueEvaluation(noAnswerAward, baseContext, noAnswers).status === "not-eligible"
+);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

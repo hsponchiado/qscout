@@ -83,7 +83,7 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave,
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
   const requirementSentences = catalogueRequirementSentences(award);
-  const checklist: ChecklistItem[] = likelyEligible ? catalogueChecklist(award, context, answers) : [];
+  const checklist: ChecklistItem[] = evaluation.status === "not-eligible" ? [] : catalogueChecklist(award, context, answers);
   const matchScore = catalogueMatchScore(checklist);
   const confidence = catalogueConfidence(checklist);
 
@@ -99,7 +99,7 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave,
         <p className="scholarship-match-breakdown-eligibility">Eligibility: {eligibilityPhrase(evaluation.status)}</p>
         <ul className="scholarship-checklist">
           {checklist.map((item) => (
-            <li key={item.signal} className={`scholarship-checklist-item ${item.status}`}>
+            <li key={item.signal} className={`scholarship-checklist-item ${item.status}`} aria-label={`${item.status === "met" ? "Met" : item.status === "flagged" ? "Needs review" : "Unknown"}: ${item.label}`}>
               {item.status === "met" && <Check size={14} />}
               {item.status === "flagged" && <TriangleAlert size={14} />}
               {item.status === "unknown" && <CircleHelp size={14} />}
