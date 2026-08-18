@@ -33,6 +33,8 @@ QScout is not affiliated with, endorsed by, or operated by Queen's University. P
 - React 19
 - TypeScript
 - Supabase PostgreSQL and Supabase Auth
+- Resend for transactional email (deadline reminders, sign-up confirmation codes), called via plain `fetch` rather than the `resend` SDK
+- Google Gemini API for the grounded chat assistant, called via plain `fetch` rather than an SDK
 - GSAP for navigation animation
 - Lucide React for icons
 - Three.js and React Three Fiber for animated Silk backgrounds
@@ -56,6 +58,12 @@ NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-key
 ```
 
+The base app runs with just those two. Additional features need their own variables, all server-only (see `.env.example` for the full list):
+
+- `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase client (`app/lib/supabase-admin.ts`), used by the reminder cron and the chat route's session verification. Bypasses Row Level Security; never expose it as `NEXT_PUBLIC_`.
+- `RESEND_API_KEY`, `REMINDER_EMAIL_FROM`, `CRON_SECRET`, `SITE_URL` — deadline reminder emails (`app/api/cron/deadline-reminders/route.ts`).
+- `GEMINI_API_KEY`, `GEMINI_MODEL` — the chat assistant (`app/api/chat/route.ts`); `GEMINI_MODEL` defaults to `gemini-3-flash-preview` if unset.
+
 Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or passwords. Only the browser-safe Supabase publishable/anon key belongs in a `NEXT_PUBLIC_` variable.
 
 ## Important routes
@@ -68,6 +76,8 @@ Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or 
 | `/settings` | Update profile and scholarship matching answers; sign out |
 | `/why-qscout` | Explains what QScout is, how matching works, and that it is not an official Queen's product |
 | `/api/scholarships` | Fetch and parse the public Queen's current-student scholarship catalogue |
+| `/api/chat` | Signed-in-only chat assistant endpoint, grounded in the live catalogue via Gemini |
+| `/api/cron/deadline-reminders` | Vercel Cron target that emails a one-time reminder ~7 days before a saved scholarship's deadline |
 | `/scholarship` | Compatibility redirect to the scholarship section on the home page |
 | `/scholarship-check` | Older compatibility route for the eligibility experience |
 
@@ -78,8 +88,10 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | File | Responsibility |
 | --- | --- |
 | `app/page.tsx` | Main authentication, onboarding, and scholarship dashboard flow |
+| `app/components/AuthScreen.tsx` | Sign-up and sign-in; sign-up confirmation is an 8-digit code (Supabase OTP, not a magic link — see Authentication below) |
 | `app/components/Onboarding.tsx` | Four-step scholarship-focused onboarding form |
 | `app/components/CardNav.tsx` | Animated QScout navigation |
+| `app/components/ChatAssistant.tsx` | Floating, signed-in-only chat assistant launcher and panel (see Chat assistant below) |
 | `app/components/SilkBackground.tsx` | Reusable React Three Fiber Silk shader background (blue, used on `/scholarships`) |
 | `app/components/WebThreadsBackground.tsx` | Reusable React Three Fiber "Web Threads" shader background (used on `/eligibility`) |
 | `app/scholarships/page.tsx` | Catalogue loading, filtering, ranking, search, pagination, saved-tab deadline sorting, and scholarship cards |
@@ -88,11 +100,18 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/settings/page.tsx` | Editable scholarship profile settings and account sign-out |
 | `app/why-qscout/page.tsx` | Static "what is QScout" explainer page |
 | `app/api/scholarships/route.ts` | Server-side Queen's catalogue fetcher and HTML parser |
+| `app/api/chat/route.ts` | Chat assistant API route: verifies the caller's Supabase session, fetches the live catalogue, calls Gemini |
+| `app/api/cron/deadline-reminders/route.ts` | Daily cron job: finds saved awards due within 7 days and emails a one-time reminder via Resend |
 | `app/lib/catalogue-matching.ts` | Deterministic, sentence-scoped rule matching that generates and evaluates eligibility questions for live catalogue awards, each with a quoted published-wording evidence sentence |
+| `app/lib/chat.ts` | Pure chat prompt-building helpers: the privacy-safe profile subset sent to Gemini, and the grounding/anti-hallucination system prompt |
+| `app/lib/deadline-reminders.ts` | Pure decision function for which saved awards currently qualify for a reminder |
+| `app/lib/reminder-email.ts` | Reminder email content and Resend send call |
 | `app/lib/saved-scholarships.ts` | Supabase-backed saved-scholarship persistence |
-| `app/lib/deadline.ts` | Best-effort deadline extraction and sort-key helpers |
+| `app/lib/deadline.ts` | Best-effort deadline extraction, sort-key, and date-resolution helpers |
 | `app/lib/profile.ts` | Supabase profile loading and saving, including legacy-schema fallback |
 | `app/lib/scholarship-profile.ts` | Shared scholarship profile options and types |
+| `app/lib/supabase-admin.ts` | Server-only Supabase client using the service-role key; never import from client code |
+| `app/lib/site-url.ts` | Resolves the app's own base URL for server-to-server requests (cron, chat) |
 | `supabase/schema.sql` | Database schema; Row Level Security is enabled on every table, scoped to `auth.uid()` where a table has an owner column |
 | `public/qscout-logo.png` | Current transparent QScout logo |
 
@@ -156,10 +175,13 @@ Authentication and durable user profiles use Supabase. The profile currently sup
 - `eligibility_groups`
 - `funding_amount`
 - `application_effort`
+- `deadline_reminders_enabled` (defaults to `true`; the one Settings toggle for deadline reminder emails)
 
-Run the relevant statements in `supabase/schema.sql` when connecting an older Supabase project that does not yet have these columns.
+Run the relevant statements in `supabase/schema.sql` when connecting an older Supabase project that does not yet have these columns. `app/lib/profile.ts`'s upsert falls back to a legacy-column-only save when Supabase reports a missing column — check for both Postgres's native `42703` and PostgREST's `PGRST204` (the actual code Supabase's REST API returns for this case; a fallback that only checks `42703` will miss it in production).
 
 `app/lib/profile.ts` performs a full upsert and includes a fallback for older database schemas. Keep that compatibility path until all active environments have migrated.
+
+The chat assistant (`app/lib/chat.ts`) only ever sends a deliberately narrow subset of this profile to Gemini — `name`, `program`, `year`, `studyStage`, `academicStanding`, `fundingAmount`, `applicationEffort`, `opportunityTypes`, `exclusions`, `interests`, `skills`. `financialNeed`, `residency`, and `eligibilityGroups` are never sent, enforced by an explicit field whitelist (not `Object.entries`) so a caller can't accidentally leak them by passing the full profile object. `scripts/check-chat-prompt.mts` asserts this holds even when a caller tries to smuggle the excluded fields in directly. If a future change needs to send more profile data to Gemini, update that whitelist and its self-check together — don't add a field to `StudentProfile` and assume it's automatically excluded.
 
 Individual scholarship answers are currently saved on the user's device. When changing their storage format:
 
@@ -168,6 +190,14 @@ Individual scholarship answers are currently saved on the user's device. When ch
 - preserve backward compatibility or migrate existing values;
 - avoid storing more sensitive information than the matcher needs; and
 - clearly distinguish an unanswered value from “I'm not sure.”
+
+## Authentication
+
+Sign-up confirmation is an 8-digit code, not Supabase's default magic-link email. After `supabase.auth.signUp()`, `AuthScreen.tsx` shows a code-entry screen and calls `supabase.auth.verifyOtp({ email, token, type: "signup" })`; `supabase.auth.resend({ type: "signup", email })` issues a new code. This is Supabase's own built-in OTP support (no custom code storage, expiry, or rate-limiting logic in this app) — the length is set by the Supabase project's own OTP-length configuration, not by app code, and was 8 digits (not the commonly-assumed 6) for this project; if `verifyOtp` calls start failing after a Supabase project change, check that setting before assuming a code bug. Once verified, `verifyOtp` establishes a session and the existing `onAuthStateChange` listener in `app/page.tsx` picks it up the same way `signInWithPassword` already does — no manual navigation needed.
+
+The confirmation email itself is sent through Supabase's Custom SMTP setting (Resend, `qscout@sponch.dev`), with the "Confirm signup" template in the Supabase dashboard rewritten to show `{{ .Token }}` instead of the default link. That template lives in Supabase's dashboard, not in this repo.
+
+Sign-in (`signInWithPassword`) and the existing-account/enumeration-prevention handling are unchanged from a standard Supabase password flow.
 
 ## Onboarding
 
@@ -211,6 +241,21 @@ The eligibility screen must:
 - remind the user that the official scholarship rules govern the final decision.
 
 Never treat a preselected visual option as a user answer. Placeholder and default values must use an empty sentinel value.
+
+## Chat assistant
+
+A floating, signed-in-only chat assistant (`app/components/ChatAssistant.tsx`, mounted globally in `app/layout.tsx` alongside `ThemeToggle`) answers free-text scholarship questions grounded in the full live catalogue plus the static featured awards, using Google Gemini's free tier. It renders nothing when signed out — that's the entire access-control mechanism.
+
+Grounding design, all enforced in the system prompt built by `app/lib/chat.ts`'s `buildSystemPrompt`:
+
+- The entire catalogue (~22,000 tokens as of this writing) is included directly in every request's context — no vector search or retrieval pipeline. Confirm this still fits comfortably in the target model's context window before adding more sources to the catalogue.
+- Explicit instruction to only answer from the provided text and never invent a deadline, dollar amount, GPA threshold, or eligibility rule — the same accuracy principle the rest of the app already follows, extended to this surface.
+- Award citations are markdown links in the exact form `[Award Title](sourceUrl)`; the assistant is told not to use any other markdown formatting (bold, headings, bullets), since the UI's `renderMessageText` only parses that one link pattern and left other markdown as literal `**`/`#`/`*` characters when tried.
+- Replies are capped with Gemini's `generationConfig.maxOutputTokens` and told to be concise — both matter for a free-tier quota, not just UX. If the target Gemini model is a "thinking" model, also set `thinkingConfig: { thinkingBudget: 0 }`, or internal reasoning can consume most of the token budget and truncate the visible reply mid-sentence well under the cap.
+- Greeting-only messages get a short greeting back (using the student's name if known) instead of an immediate scholarship dump; off-topic questions get a short decline instead of an attempted answer.
+- Static "featured" awards (`app/lib/scholarships-data.ts`) have no individual official URL — they're mapped into the grounding data reusing the same shared Queen's financial-aid overview URL `/scholarships` already links them to, not an invented per-award URL.
+
+No streaming, no persisted chat history (conversation lives in React state only, lost on refresh), and no app-level rate limiting beyond Gemini's own free-tier error responses — all explicit scope decisions for this feature, not gaps to silently "complete" later without discussing the tradeoff first.
 
 ## Visual design
 
@@ -272,6 +317,8 @@ For UI or matching changes, also manually verify the relevant flows:
 9. Answer all questions and verify the resulting eligibility state.
 10. Confirm official links open the intended Queen's source.
 11. Check desktop and mobile layouts.
+12. For auth changes: sign up with a fresh account, confirm the 8-digit code screen appears (not a "check your inbox, click the link" message), and confirm both a wrong code and a resend actually work.
+13. For chat assistant changes: confirm the launcher is invisible when signed out, ask something with a real catalogue answer and confirm it cites a working link, and check the browser's network tab to confirm the request body never contains `financialNeed`, `residency`, `eligibilityGroups`, or any field not explicitly on the safe-profile whitelist.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 
@@ -281,9 +328,11 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 - The Queen's HTML parser may require maintenance when the source page changes.
 - Static featured routes and live parsed awards may need more consistent identifiers and deduplication.
 - Scholarship-specific answers are primarily device-local rather than synchronized across devices.
-- Email notifications and deadline reminders are not yet a complete production system — the Saved tab tracks deadlines, but nothing currently sends a reminder.
+- **Known bug, not yet fixed:** `yearLooksRelevant` in `app/lib/catalogue-matching.ts` mis-handles "entering [ordinal] year" phrasing for continuing students. "Entering third year" describes a student currently in year 2 (about to start year 3), but the current code matches it against a student's *current* year label directly — so it hard-filters out the actual eligible applicant (current year 2, deadline still ahead) and shows it to the wrong one (current year 3, who already missed the deadline back in year 2). Confirmed live against the catalogue: about 15 awards use "entering second/third/fourth year" phrasing for continuing-student transitions (distinct from the ~46 "entering first year" admission/entrance awards for brand-new students, which are a different case already handled via `studyStage === "entering-undergrad"` and are not affected). A fix needs to distinguish "entering" (implies about-to-start, current year = N−1) from "in"/"beyond"/"after" (implies currently at that year, no shift) — don't apply one blanket rule to all four trigger words.
+- Deadline reminder emails (`app/api/cron/deadline-reminders/route.ts`) and the chat assistant (`app/api/chat/route.ts`) are both live in production, but only cover the fraction of the catalogue where the underlying data supports them — reminders need an extractable deadline (`app/lib/deadline.ts`), and the chat assistant can only cite what's actually in the catalogue's published text.
+- The chat assistant's free-tier Gemini usage means Google's free-tier terms (not a paid/enterprise tier) apply to what's sent — student names and non-sensitive profile fields, not financial/residency/identity fields, which are never sent. Worth disclosing in-app if this project's scale or audience changes.
 - The current source coverage is focused on the published Queen's current-student catalogue and is not guaranteed to include every faculty-, department-, external-, or privately administered award.
-- Accessibility and source freshness reporting should be expanded. `scripts/check-catalogue-question-relevance.mts` self-checks the catalogue question-matching rules (run with `node scripts/check-catalogue-question-relevance.mts`), but automated parser fixtures and broader matching-rule test coverage are still limited.
+- Accessibility and source freshness reporting should be expanded. `scripts/check-catalogue-question-relevance.mts` self-checks the catalogue question-matching rules (run with `node scripts/check-catalogue-question-relevance.mts`), but automated parser fixtures and broader matching-rule test coverage are still limited. The chat assistant's panel also has known accessibility gaps (no `role="dialog"`/focus trap/Escape-to-close) not yet addressed.
 
 Technical debt may be removed incrementally, but do not combine a focused feature request with a large cleanup unless the cleanup is necessary for correctness.
 
@@ -291,12 +340,13 @@ Technical debt may be removed incrementally, but do not combine a focused featur
 
 When choosing future work, prioritize:
 
-1. source accuracy, freshness, and change detection;
-2. better evidence-backed requirement extraction;
-3. synchronization of scholarship answers across devices;
-4. an application-status tracker and deadline reminders (saved scholarships with deadline sorting already exist — see `app/lib/saved-scholarships.ts` and the Saved tab on `/scholarships`);
-5. automated tests for matching and parser behavior;
-6. clearer explanations of why an award matched or needs review; and
-7. broader official scholarship coverage without sacrificing provenance.
+1. fixing the "entering [ordinal] year" matching bug described above — it currently hides genuinely eligible awards from students and shows ineligible ones, which cuts against the core value proposition;
+2. source accuracy, freshness, and change detection;
+3. better evidence-backed requirement extraction;
+4. synchronization of scholarship answers across devices;
+5. an application-status tracker (deadline reminder emails and saved-scholarship deadline sorting already exist — see `app/api/cron/deadline-reminders/route.ts`, `app/lib/saved-scholarships.ts`, and the Saved tab on `/scholarships`);
+6. automated tests for matching and parser behavior;
+7. clearer explanations of why an award matched or needs review; and
+8. broader official scholarship coverage without sacrificing provenance.
 
 The core measure of quality is not how many awards QScout displays. It is whether a Queen's student can quickly understand which funding routes are worth investigating, why they may qualify, what remains uncertain, and what to do next.
