@@ -236,6 +236,120 @@ export function catalogueQuestions(award: CatalogueAward): CatalogueQuestion[] {
   return questions;
 }
 
+export type ChecklistItemStatus = "met" | "flagged" | "unknown";
+
+export type ChecklistItem = {
+  signal: string;
+  label: string;
+  status: ChecklistItemStatus;
+  evidence: string;
+};
+
+function residencyMatches(evidence: string, residency: ScholarshipContext["residency"]): boolean {
+  if (residency === "canadian" || residency === "permanent-resident") {
+    return /canadian citizen|citizen of canada|canadian national|permanent resident|resident of canada/i.test(evidence);
+  }
+  if (residency === "international") {
+    return /international student|study permit/i.test(evidence);
+  }
+  if (residency === "protected") {
+    return /protected person/i.test(evidence);
+  }
+  return false;
+}
+
+function resolveResidency(context: ScholarshipContext, evidence: string): ChecklistItemStatus {
+  if (!context.residency || context.residency === "unsure") return "flagged";
+  return residencyMatches(evidence, context.residency) ? "met" : "flagged";
+}
+
+function resolveProgram(context: ScholarshipContext, text: string): ChecklistItemStatus {
+  if (!context.program) return "unknown";
+  // initiallyLooksEligible already required this to be true for the award to reach the
+  // checklist at all, so this branch is defensive, not expected to ever return "flagged".
+  return programLooksRelevant(text, context.program) ? "met" : "flagged";
+}
+
+function resolveYear(context: ScholarshipContext, text: string): ChecklistItemStatus {
+  if (!context.year) return "unknown";
+  // Same defensive note as resolveProgram: initiallyLooksEligible already checked this.
+  return yearLooksRelevant(text, context.year) ? "met" : "flagged";
+}
+
+function resolveAcademic(context: ScholarshipContext): ChecklistItemStatus {
+  if (context.academicStanding === "strong" || context.academicStanding === "good") return "met";
+  return "flagged"; // "other" (Onboarding's "Satisfactory or not sure") or unset
+}
+
+function resolveNeed(context: ScholarshipContext): ChecklistItemStatus {
+  if (context.financialNeed === "yes") return "met";
+  return "flagged"; // "no" or "unsure" — informational only, never excludes the award
+}
+
+function resolveSignal(
+  signal: string,
+  context: ScholarshipContext,
+  answer: AnswerValue | undefined,
+  evidence: string,
+  text: string
+): ChecklistItemStatus {
+  if (answer === "yes") return "met";
+  if (answer === "unsure") return "flagged";
+  // answer === "no" never reaches here: catalogueEvaluation already flips the whole award
+  // to "not-eligible" on any "no" answer, and the checklist is never computed for those awards.
+  switch (signal) {
+    case "program":
+      return resolveProgram(context, text);
+    case "year":
+      return resolveYear(context, text);
+    case "residency":
+      return resolveResidency(context, evidence);
+    case "academic":
+      return resolveAcademic(context);
+    case "need":
+      return resolveNeed(context);
+    default:
+      return "unknown"; // "impact", "experience": no profile field covers these
+  }
+}
+
+function checklistLabel(signal: string): string {
+  return signalRules.find((rule) => rule.signal === signal)?.label ?? signal;
+}
+
+export function catalogueChecklist(
+  award: CatalogueAward,
+  context: ScholarshipContext,
+  answers: Record<string, AnswerValue> = {}
+): ChecklistItem[] {
+  const text = catalogueText(award);
+  const sentences = catalogueRequirementSentences(award);
+  const items: ChecklistItem[] = [];
+  for (const rule of signalRules) {
+    const evidence = sentences.find((sentence) => rule.keyword.test(sentence) && !rule.exclude?.test(sentence));
+    if (!evidence) continue;
+    const answer = answers[`${award.id}-${rule.signal}`];
+    const status = resolveSignal(rule.signal, context, answer, evidence, text);
+    items.push({ signal: rule.signal, label: checklistLabel(rule.signal), status, evidence });
+  }
+  return items;
+}
+
+export function catalogueMatchScore(checklist: ChecklistItem[]): number | null {
+  const known = checklist.filter((item) => item.status !== "unknown");
+  if (known.length === 0) return null;
+  const met = known.filter((item) => item.status === "met").length;
+  return Math.round((met / known.length) * 100);
+}
+
+export function catalogueConfidence(checklist: ChecklistItem[]): "high" | "medium" | "low" | null {
+  if (checklist.length === 0) return null;
+  const resolvedShare = checklist.filter((item) => item.status !== "unknown").length / checklist.length;
+  if (resolvedShare >= 0.75) return "high";
+  if (resolvedShare >= 0.4) return "medium";
+  return "low";
+}
+
 export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipContext, answers: Record<string, AnswerValue>): Evaluation {
   if (!initiallyLooksEligible(award, context)) return { status: "not-eligible", reason: "Based on your program, year, study stage, or residency, this award does not look like a likely fit, so QScout is not asking the extra questions." };
   const questions = catalogueQuestions(award);
