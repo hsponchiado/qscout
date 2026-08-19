@@ -10,9 +10,9 @@ export function buildReminderEmail(input: ReminderEmailInput): { subject: string
   const closesPhrase = daysUntil === 0 ? "closes today" : `closes in ${daysUntil} ${daysUntil === 1 ? "day" : "days"}`;
   const fromNowPhrase = daysUntil === 0 ? "today" : `${daysUntil} ${daysUntil === 1 ? "day" : "days"} from now`;
   const notStarted = applicationStatus === "not-started";
-  const subject = notStarted ? `Not started yet: ${award.title} ${closesPhrase}` : `Reminder: ${award.title} ${closesPhrase}`;
+  const subject = notStarted ? `Still marked not started: ${award.title} ${closesPhrase}` : `Reminder: ${award.title} ${closesPhrase}`;
   const openingLine = notStarted
-    ? `<p>You haven't started your application for <strong>${award.title}</strong> yet. It has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>`
+    ? `<p>Your application for <strong>${award.title}</strong> is still marked <strong>Not started</strong> in QScout. It has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>`
     : `<p><strong>${award.title}</strong> has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>`;
   const html = `
     <p>Hi,</p>

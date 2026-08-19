@@ -255,7 +255,9 @@ export default function ScholarshipMatchesPage() {
       const leftAppStatus = applicationStatuses.get(itemKey(left)) ?? "not-started";
       const rightAppStatus = applicationStatuses.get(itemKey(right)) ?? "not-started";
       const statusDiff = applicationStatusPriority(leftAppStatus) - applicationStatusPriority(rightAppStatus);
-      return statusDiff !== 0 ? statusDiff : deadlineSortKey(itemDeadlineText(left)) - deadlineSortKey(itemDeadlineText(right));
+      if (statusDiff !== 0) return statusDiff;
+      const deadlineDiff = deadlineSortKey(itemDeadlineText(left)) - deadlineSortKey(itemDeadlineText(right));
+      return deadlineDiff !== 0 ? deadlineDiff : priority(leftStatus) - priority(rightStatus);
     }
     return priority(leftStatus) - priority(rightStatus);
   });
@@ -356,6 +358,7 @@ export default function ScholarshipMatchesPage() {
 
   const changeApplicationStatus = (kind: "static" | "catalogue", id: string, status: ApplicationStatus) => {
     if (!userId) return;
+    setActionHint(null);
     const key = savedKey(kind, id);
     const previousStatus = applicationStatuses.get(key);
     setApplicationStatuses((current) => new Map(current).set(key, status));
@@ -363,6 +366,7 @@ export default function ScholarshipMatchesPage() {
       setApplicationStatuses((current) => {
         const next = new Map(current);
         if (previousStatus) next.set(key, previousStatus);
+        else next.delete(key);
         return next;
       });
       setActionHint({ key, type: "error" });

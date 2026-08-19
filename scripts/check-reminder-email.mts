@@ -44,14 +44,14 @@ check("body says 'today' not '0 days' for daysUntil=0", todayResult.html.include
 
 const notStartedInput: ReminderEmailInput = { award: makeAward(), deadlineText: "31st March", daysUntil: 7, applicationStatus: "not-started" };
 const notStartedResult = buildReminderEmail(notStartedInput);
-check("not-started subject is escalated", notStartedResult.subject.startsWith("Not started yet:"));
-check("not-started body says the student hasn't started", notStartedResult.html.includes("haven't started your application"));
+check("not-started subject is escalated", notStartedResult.subject.startsWith("Still marked not started:"));
+check("not-started body says the status is still marked not started", notStartedResult.html.includes("is still marked <strong>Not started</strong>"));
 check("not-started body still quotes the exact published deadline text", notStartedResult.html.includes("31st March"));
 
 const inProgressInput: ReminderEmailInput = { award: makeAward(), deadlineText: "31st March", daysUntil: 7, applicationStatus: "in-progress" };
 const inProgressResult = buildReminderEmail(inProgressInput);
 check("in-progress subject is NOT escalated", inProgressResult.subject.startsWith("Reminder:"));
-check("in-progress body does NOT say the student hasn't started", !inProgressResult.html.includes("haven't started your application"));
+check("in-progress body does NOT say the status is still marked not started", !inProgressResult.html.includes("is still marked <strong>Not started</strong>"));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
