@@ -282,7 +282,7 @@ export default function ScholarshipMatchesPage() {
     setHighlightTarget(null);
     const timeout = setTimeout(() => setGlowingId(null), 4000);
     return () => clearTimeout(timeout);
-  }, [highlightTarget, activePage, paginatedCards]);
+  }, [highlightTarget, activePage, paginatedCards.length]);
 
   const answer = (scholarshipId: string, questionId: string, value: string) => setAnswers((current) => {
     const next = { ...current, [scholarshipId]: { ...current[scholarshipId], [questionId]: value } };
