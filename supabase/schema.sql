@@ -65,6 +65,9 @@ create table saved_scholarships (
 alter table saved_scholarships enable row level security;
 create policy "users manage own saved scholarships" on saved_scholarships for all using (auth.uid() = user_id);
 alter table saved_scholarships add column if not exists reminder_sent_at timestamptz;
+alter table saved_scholarships add column if not exists application_status text not null default 'not-started'
+  check (application_status in ('not-started','in-progress','submitted','awarded','not-awarded'));
+alter table saved_scholarships add column if not exists application_status_updated_at timestamptz;
 
 create or replace function public.enforce_queensu_email()
 returns trigger as $$
