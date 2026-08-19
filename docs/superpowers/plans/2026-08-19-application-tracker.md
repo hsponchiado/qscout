@@ -19,7 +19,7 @@
 
 Spec: `docs/superpowers/specs/2026-08-19-application-tracker-design.md`
 
-**Note for whoever finishes this branch:** after merging, the SQL in Task 1 Step 1 needs to be run against the production Supabase project's SQL editor before this feature works there (same manual step required for every previous schema change in this project — not part of any task below, since it needs production database access this plan's implementer won't have).
+**Note for whoever finishes this branch:** after merging, the SQL in Task 1 Step 1 needs to be run against the production Supabase project's SQL editor **before** this code is deployed — not just "at some point before this feature works." `app/lib/saved-scholarships.ts`'s `loadSavedAwards` now selects `application_status`; if that column doesn't exist yet, Supabase returns an error (`42703`/`PGRST204`) that the existing `if (error || !data) return []` swallows silently, which would make every student's Saved tab render as empty until the migration runs. Apply the migration first, deploy second. (Same manual step required for every previous schema change in this project — not part of any task in this plan, since it needs production database access this plan's implementer won't have.)
 
 ---
 
