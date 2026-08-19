@@ -48,3 +48,5 @@ body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(23
 .scholarship-checklist-item.flagged{color:var(--qc-85)}
 .scholarship-checklist-item.unknown{color:var(--qc-58)}
 .scholarship-checklist-item svg{flex:0 0 auto;margin-top:2px}
+@keyframes qscout-highlight-glow{0%{outline-color:rgba(255,255,255,.95)}100%{outline-color:rgba(255,255,255,0)}}
+.scholarship-match-card.highlight-glow{outline:3px solid rgba(255,255,255,.95);outline-offset:3px;animation:qscout-highlight-glow 4s ease-out forwards}
