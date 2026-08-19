@@ -10,7 +10,7 @@ const SilkBackground = dynamic(() => import("../components/SilkBackground"), { s
 export default function WhyQScoutPage() {
   return <main className="why-qscout-page">
     <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
-    <div className="why-qscout-top"><Link className="why-qscout-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Logo /></div>
+    <div className="why-qscout-top"><Link className="why-qscout-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Why QScout<span>✦</span></h1><p>What this tool is, who it&apos;s for, and how it works.</p></section>
     <section className="why-qscout-card" aria-label="Why QScout">
       <div className="why-qscout-section">

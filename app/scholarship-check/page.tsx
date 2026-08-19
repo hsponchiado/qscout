@@ -195,7 +195,7 @@ export default function ScholarshipCheckPage() {
 
   return <main className="scholarship-check-page">
     <WebThreadsBackground color1="#EF4444" color2="#3B82F6" color3="#EAB308" />
-    <div className="scholarship-check-top"><Link className="scholarship-check-back" href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link><Logo /></div>
+    <div className="scholarship-check-top"><Link className="scholarship-check-back" href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="scholarship-check-hero"><p className="eyebrow">PERSONALIZED ELIGIBILITY CHECK</p><h1>Could this funding fit?</h1><p>Answer the questions for this scholarship. Your progress saves automatically as you go.</p></section>
     <section className="scholarship-check-card" aria-labelledby="check-title">
       <div className="scholarship-check-heading"><div><span className="scholarship-page-label">{award.label}</span><h2 id="check-title">{award.title}</h2><p>{award.summary}</p></div><span className="scholarship-check-count">{answeredCount}/{award.questions.length} answered</span></div>
