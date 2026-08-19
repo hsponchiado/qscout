@@ -46,7 +46,7 @@ function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, 
   const evaluation = scholarship.evaluate(answers);
   const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
 
-  return <article id={`card-static-${scholarship.id}`} className={`scholarship-match-card ${evaluation.status}${isGlowing ? " highlight-glow" : ""}`}>
+  return <article id={`card-static-${scholarship.id}`} tabIndex={-1} className={`scholarship-match-card ${evaluation.status}${isGlowing ? " highlight-glow" : ""}`}>
     <div className="scholarship-match-card-top">
       <div><span className="scholarship-page-label">{scholarship.label}</span><h3>{scholarship.title}</h3><p>{scholarship.summary}</p></div>
       <div className="scholarship-match-card-actions">
@@ -87,7 +87,7 @@ function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave,
   const matchScore = catalogueMatchScore(checklist);
   const confidence = catalogueConfidence(checklist);
 
-  return <article id={`card-catalogue-${award.id}`} className={`scholarship-match-card catalogue-award ${evaluation.status}${isGlowing ? " highlight-glow" : ""}`}>
+  return <article id={`card-catalogue-${award.id}`} tabIndex={-1} className={`scholarship-match-card catalogue-award ${evaluation.status}${isGlowing ? " highlight-glow" : ""}`}>
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
     {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
@@ -278,9 +278,10 @@ export default function ScholarshipMatchesPage() {
     const node = document.getElementById(cardId);
     if (!node) return;
     node.scrollIntoView({ behavior: "smooth", block: "center" });
+    node.focus({ preventScroll: true });
     setGlowingId(cardId);
     setHighlightTarget(null);
-  }, [highlightTarget, activePage, paginatedCards.length]);
+  }, [highlightTarget, activePage, paginatedCards]);
 
   useEffect(() => {
     if (!glowingId) return;
