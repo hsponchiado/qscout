@@ -280,9 +280,13 @@ export default function ScholarshipMatchesPage() {
     node.scrollIntoView({ behavior: "smooth", block: "center" });
     setGlowingId(cardId);
     setHighlightTarget(null);
+  }, [highlightTarget, activePage, paginatedCards.length]);
+
+  useEffect(() => {
+    if (!glowingId) return;
     const timeout = setTimeout(() => setGlowingId(null), 4000);
     return () => clearTimeout(timeout);
-  }, [highlightTarget, activePage, paginatedCards.length]);
+  }, [glowingId]);
 
   const answer = (scholarshipId: string, questionId: string, value: string) => setAnswers((current) => {
     const next = { ...current, [scholarshipId]: { ...current[scholarshipId], [questionId]: value } };
