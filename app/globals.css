@@ -50,3 +50,8 @@ body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(23
 .scholarship-checklist-item svg{flex:0 0 auto;margin-top:2px}
 @keyframes qscout-highlight-glow{0%{outline-color:rgba(255,255,255,.95)}100%{outline-color:rgba(255,255,255,0)}}
 .scholarship-match-card.highlight-glow{outline:3px solid rgba(255,255,255,.95);outline-offset:3px;animation:qscout-highlight-glow 4s ease-out forwards}
+.scholarship-application-status{color:var(--qc-89);display:grid;font-size:10px;font-weight:700;gap:5px;margin-top:10px;text-transform:uppercase;letter-spacing:.05em}
+.scholarship-application-status select{background:var(--qc-110);border:1px solid transparent;border-radius:8px;color:var(--qc-98);font:600 12px 'DM Sans';height:36px;padding:0 9px;text-transform:none;letter-spacing:normal}
+.scholarship-application-status.awarded select{background:var(--qc-130);color:var(--qc-131)}
+.scholarship-application-status.not-awarded select{background:var(--qc-53);color:var(--qc-90)}
+.scholarship-application-status select:focus{outline:2px solid var(--qc-116)}
