@@ -20,7 +20,7 @@ function renderMessageText(text: string) {
   }
   if (lastIndex < text.length) parts.push(text.slice(lastIndex));
   return parts.map((part, index) =>
-    typeof part === "string" ? <span key={index}>{part}</span> : <a key={index} href={part.href} target="_blank" rel="noreferrer">{part.label}</a>
+    typeof part === "string" ? <span key={index}>{part}</span> : <a key={index} href={part.href}>{part.label}</a>
   );
 }
 

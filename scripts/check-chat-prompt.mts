@@ -1,6 +1,5 @@
-import { buildSafeProfileSubset, buildSystemPrompt, type SafeProfile } from "../app/lib/chat.ts";
+import { buildSafeProfileSubset, buildSystemPrompt, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../app/lib/chat.ts";
 import type { StudentProfile } from "../app/lib/profile.ts";
-import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -43,7 +42,7 @@ check("buildSafeProfileSubset keeps academicStanding", safe.academicStanding ===
 check("buildSafeProfileSubset keeps fundingAmount", safe.fundingAmount === "over-5000");
 check("buildSafeProfileSubset keeps applicationEffort", safe.applicationEffort === "automatic");
 
-const award: CatalogueAward = {
+const award: CatalogueAwardWithQScoutUrl = {
   id: "test-award",
   section: "Open to All Students",
   title: "Test Scholarship",
@@ -51,12 +50,16 @@ const award: CatalogueAward = {
   sourceUrl: "https://example.com/test-scholarship",
   sourceLabel: "Test source",
   applicationRequired: true,
+  qscoutUrl: "https://qscout.example.com/scholarships?highlight=test-award&highlightKind=catalogue",
 };
 
 const prompt = buildSystemPrompt([award], safe);
 
 check("buildSystemPrompt includes the award title", prompt.includes("Test Scholarship"));
 check("buildSystemPrompt includes the award source URL", prompt.includes("https://example.com/test-scholarship"));
+check("buildSystemPrompt includes the award's QScout page URL", prompt.includes("https://qscout.example.com/scholarships?highlight=test-award&highlightKind=catalogue"));
+check("buildSystemPrompt still includes the official source URL for grounding", prompt.includes("https://example.com/test-scholarship"));
+check("buildSystemPrompt's citation instruction references the QScout page, not the official source", prompt.includes("QScout page URL") && prompt.includes("never the Official source URL"));
 check("buildSystemPrompt includes the accuracy instruction", prompt.includes("Never invent a deadline, dollar amount, GPA threshold, or eligibility rule"));
 check("buildSystemPrompt includes the citation instruction", prompt.includes("markdown link"));
 check("buildSystemPrompt includes the non-affiliation line", prompt.toLowerCase().includes("not affiliated"));

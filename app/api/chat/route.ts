@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 import { getSiteUrl } from "../../lib/site-url";
-import { buildSystemPrompt, type SafeProfile } from "../../lib/chat";
+import { buildSystemPrompt, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../../lib/chat";
 import type { CatalogueAward } from "../../lib/catalogue-matching";
 import { scholarships as staticScholarships } from "../../lib/scholarships-data";
 
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   const siteUrl = getSiteUrl();
-  let catalogue: CatalogueAward[];
+  let catalogue: CatalogueAwardWithQScoutUrl[];
   try {
     const catalogueResponse = await fetch(`${siteUrl}/api/scholarships`);
     if (!catalogueResponse.ok) {
@@ -61,7 +61,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
     }
     const catalogueData = await catalogueResponse.json();
-    catalogue = [...catalogueData.scholarships, ...staticCatalogueAwards];
+    const catalogueWithUrls: CatalogueAwardWithQScoutUrl[] = catalogueData.scholarships.map((award: CatalogueAward) => ({
+      ...award,
+      qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=catalogue`,
+    }));
+    const staticWithUrls: CatalogueAwardWithQScoutUrl[] = staticCatalogueAwards.map((award) => ({
+      ...award,
+      qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=static`,
+    }));
+    catalogue = [...catalogueWithUrls, ...staticWithUrls];
   } catch (fetchError) {
     console.error("[chat] Failed to fetch/parse /api/scholarships:", fetchError);
     return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });

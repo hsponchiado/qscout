@@ -7,6 +7,8 @@ export type SafeProfile = Partial<Pick<StudentProfile,
   "exclusions" | "interests" | "skills"
 >>;
 
+export type CatalogueAwardWithQScoutUrl = CatalogueAward & { qscoutUrl: string };
+
 export function buildSafeProfileSubset(profile: StudentProfile): SafeProfile {
   const { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills } = profile;
   return { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills };
@@ -17,9 +19,9 @@ function formatProfileLine(label: string, value: string | string[] | undefined):
   return `${label}: ${Array.isArray(value) ? value.join(", ") : value}`;
 }
 
-export function buildSystemPrompt(catalogue: CatalogueAward[], profile: SafeProfile): string {
+export function buildSystemPrompt(catalogue: CatalogueAwardWithQScoutUrl[], profile: SafeProfile): string {
   const catalogueBlock = catalogue
-    .map((award) => `- ${award.title} (${award.section})\n  Source: ${award.sourceUrl}\n  Details: ${award.details}`)
+    .map((award) => `- ${award.title} (${award.section})\n  QScout page: ${award.qscoutUrl}\n  Official source: ${award.sourceUrl}\n  Details: ${award.details}`)
     .join("\n\n");
 
   // Explicit whitelist, not Object.entries(profile) — this is the second line of
@@ -53,7 +55,7 @@ Only answer using the scholarship information provided below. Never invent a dea
 
 Be concise. Answer in a short paragraph or two, not an exhaustive essay. When asked for a recommendation, name at most 1-2 awards unless the student explicitly asks for more options.
 
-When you discuss a specific award, cite it as a markdown link in the form [Award Title](sourceUrl). Do not use any other markdown formatting — no bold, no headings, no bullet lists, no asterisks or hash symbols. Write in plain prose paragraphs, with links in that one exact format only.
+When you discuss a specific award, cite it as a markdown link in the form [Award Title](QScout page URL) — always use that award's QScout page URL for the link, never the Official source URL. Do not use any other markdown formatting — no bold, no headings, no bullet lists, no asterisks or hash symbols. Write in plain prose paragraphs, with links in that one exact format only.
 
 QScout is not affiliated with, endorsed by, or operated by Queen's University, and your answers are guidance, not a final decision — this is shown to the student separately in the app already, so do not repeat it in your replies.${profileSection}
 
