@@ -1,17 +1,22 @@
 import type { CatalogueAward } from "./catalogue-matching";
+import type { ApplicationStatus } from "./saved-scholarships";
 import { getSiteUrl } from "./site-url";
 
-export type ReminderEmailInput = { award: CatalogueAward; deadlineText: string; daysUntil: number };
+export type ReminderEmailInput = { award: CatalogueAward; deadlineText: string; daysUntil: number; applicationStatus?: ApplicationStatus };
 
 export function buildReminderEmail(input: ReminderEmailInput): { subject: string; html: string } {
-  const { award, deadlineText, daysUntil } = input;
+  const { award, deadlineText, daysUntil, applicationStatus } = input;
   const siteUrl = getSiteUrl();
   const closesPhrase = daysUntil === 0 ? "closes today" : `closes in ${daysUntil} ${daysUntil === 1 ? "day" : "days"}`;
   const fromNowPhrase = daysUntil === 0 ? "today" : `${daysUntil} ${daysUntil === 1 ? "day" : "days"} from now`;
-  const subject = `Reminder: ${award.title} ${closesPhrase}`;
+  const notStarted = applicationStatus === "not-started";
+  const subject = notStarted ? `Not started yet: ${award.title} ${closesPhrase}` : `Reminder: ${award.title} ${closesPhrase}`;
+  const openingLine = notStarted
+    ? `<p>You haven't started your application for <strong>${award.title}</strong> yet. It has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>`
+    : `<p><strong>${award.title}</strong> has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>`;
   const html = `
     <p>Hi,</p>
-    <p><strong>${award.title}</strong> has a published deadline of <strong>${deadlineText}</strong> — that's ${fromNowPhrase}.</p>
+    ${openingLine}
     <p><a href="${award.sourceUrl}">View official page</a></p>
     <p><a href="${siteUrl}/scholarships?view=saved">Open your saved scholarships in QScout</a></p>
     <p>QScout is not affiliated with, endorsed by, or operated by Queen's University. This is guidance, not a final decision — always confirm details on the official page before applying.</p>

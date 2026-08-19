@@ -4,6 +4,7 @@ import { findQualifyingReminders, type SavedReminderRow } from "../../../lib/dea
 import { sendReminderEmail } from "../../../lib/reminder-email";
 import { getSiteUrl } from "../../../lib/site-url";
 import type { CatalogueAward } from "../../../lib/catalogue-matching";
+import type { ApplicationStatus } from "../../../lib/saved-scholarships";
 
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
 
   const { data: savedRows, error: queryError } = await supabase
     .from("saved_scholarships")
-    .select("id, user_id, award_id, profiles!inner(deadline_reminders_enabled)")
+    .select("id, user_id, award_id, application_status, profiles!inner(deadline_reminders_enabled)")
     .eq("award_kind", "catalogue")
     .is("reminder_sent_at", null)
     .eq("profiles.deadline_reminders_enabled", true);
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
   }
   const catalogue = new Map(catalogueData.scholarships.map((award) => [award.id, award]));
 
-  const rows: SavedReminderRow[] = savedRows.map((row) => ({ userId: row.user_id as string, awardId: row.award_id as string }));
+  const rows: SavedReminderRow[] = savedRows.map((row) => ({ userId: row.user_id as string, awardId: row.award_id as string, applicationStatus: (row.application_status ?? "not-started") as ApplicationStatus }));
   const qualifying = findQualifyingReminders(rows, catalogue);
 
   let sent = 0;
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
       continue;
     }
 
-    const delivered = await sendReminderEmail(email, { award: reminder.award, deadlineText: reminder.deadlineText, daysUntil: reminder.daysUntil });
+    const delivered = await sendReminderEmail(email, { award: reminder.award, deadlineText: reminder.deadlineText, daysUntil: reminder.daysUntil, applicationStatus: reminder.applicationStatus });
     if (!delivered) {
       console.error(`[deadline-reminders] Resend send failed for award ${reminder.award.id}, user ${reminder.userId}`);
       continue;
