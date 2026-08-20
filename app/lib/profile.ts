@@ -19,6 +19,7 @@ export type StudentProfile = {
   fundingAmount?: string;
   applicationEffort?: string;
   deadlineRemindersEnabled?: boolean;
+  profileNudgeEmailsEnabled?: boolean;
 };
 
 let client: SupabaseClient | null | undefined;
@@ -53,6 +54,7 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
     fundingAmount: data.funding_amount ?? undefined,
     applicationEffort: data.application_effort ?? undefined,
     deadlineRemindersEnabled: data.deadline_reminders_enabled ?? true,
+    profileNudgeEmailsEnabled: data.profile_nudge_emails_enabled ?? true,
   };
 }
 
@@ -81,6 +83,7 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     funding_amount: profile.fundingAmount ?? null,
     application_effort: profile.applicationEffort ?? null,
     deadline_reminders_enabled: profile.deadlineRemindersEnabled ?? true,
+    profile_nudge_emails_enabled: profile.profileNudgeEmailsEnabled ?? true,
   };
   const { error } = await supabase.from("profiles").upsert(values);
   if (!error) return;
