@@ -359,11 +359,14 @@ export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipC
   return { status: "review", reason: questions.length > 0 ? "This award looks possible. Answer the questions to narrow the result." : "This award looks possible, but its published description needs a manual review of the full details." };
 }
 
-export function findQuickWins(catalogue: CatalogueAward[], context: ScholarshipContext): CatalogueAward[] {
+export function findQuickWins(catalogue: CatalogueAward[], context: ScholarshipContext, answersByAward: Record<string, Record<string, AnswerValue>> = {}): CatalogueAward[] {
   return catalogue.filter((award) => {
-    const evaluation = catalogueEvaluation(award, context, {});
+    const answers = answersByAward[award.id] ?? {};
+    const evaluation = catalogueEvaluation(award, context, answers);
     if (evaluation.status !== "review") return false;
-    const checklist = catalogueChecklist(award, context, {});
-    return checklist.filter((item) => item.status === "unknown").length <= 2;
+    if (catalogueQuestions(award).length === 0) return false;
+    const checklist = catalogueChecklist(award, context, answers);
+    const unresolved = checklist.filter((item) => item.status !== "met").length;
+    return unresolved >= 1 && unresolved <= 2;
   });
 }

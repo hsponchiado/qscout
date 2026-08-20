@@ -4,6 +4,8 @@ import { emptyContext, findQuickWins, type CatalogueAward, type ScholarshipConte
 import { sendProfileNudgeEmail } from "../../../lib/profile-nudge-email";
 import { getSiteUrl } from "../../../lib/site-url";
 
+export const maxDuration = 60;
+
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");

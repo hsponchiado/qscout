@@ -175,7 +175,8 @@ Authentication and durable user profiles use Supabase. The profile currently sup
 - `eligibility_groups`
 - `funding_amount`
 - `application_effort`
-- `deadline_reminders_enabled` (defaults to `true`; the one Settings toggle for deadline reminder emails)
+- `deadline_reminders_enabled` (defaults to `true`; a Settings toggle for deadline reminder emails)
+- `profile_nudge_emails_enabled` (defaults to `true`; a Settings toggle for the weekly quick-wins nudge email)
 
 Run the relevant statements in `supabase/schema.sql` when connecting an older Supabase project that does not yet have these columns. `app/lib/profile.ts`'s upsert falls back to a legacy-column-only save when Supabase reports a missing column — check for both Postgres's native `42703` and PostgREST's `PGRST204` (the actual code Supabase's REST API returns for this case; a fallback that only checks `42703` will miss it in production).
 

@@ -107,13 +107,14 @@ check(
 );
 
 // findQuickWins: an award with a generic description (no detected signals) has
-// an empty checklist (0 unknown items, well within the "at most 2" bar) and
-// evaluates to "review" (no signals detected means no questions were generated,
-// so catalogueEvaluation falls through to its "review" default) — a quick win.
+// an empty checklist and evaluates to "review" (no signals detected means no
+// questions were generated, so catalogueEvaluation falls through to its "review"
+// default) — but with zero catalogueQuestions there's nothing for a student to
+// actually answer at /eligibility, so it's excluded rather than a quick win.
 const quickWinAward = makeAward("quick-win-award", "Please visit the official website for more information.");
 check(
-  "an award with an empty checklist and review status is a quick win",
-  findQuickWins([quickWinAward], baseContext).some((award) => award.id === "quick-win-award")
+  "an award with zero generated questions is excluded even though its status is review",
+  !findQuickWins([quickWinAward], baseContext).some((award) => award.id === "quick-win-award")
 );
 
 // findQuickWins: an award whose audience is restricted to entering-undergrad
@@ -127,8 +128,10 @@ check(
 );
 
 // findQuickWins filters a mixed catalogue down to exactly the qualifying awards.
-const mixedCatalogueResults = findQuickWins([quickWinAward, enteringOnlyAward], baseContext);
-check("a mixed catalogue returns only the qualifying quick win", mixedCatalogueResults.length === 1 && mixedCatalogueResults[0].id === "quick-win-award");
+// impactAward (defined above) has one genuinely unresolved "unknown" signal under
+// baseContext and a real generated question, so it's a genuine quick win.
+const mixedCatalogueResults = findQuickWins([impactAward, enteringOnlyAward], baseContext);
+check("a mixed catalogue returns only the qualifying quick win", mixedCatalogueResults.length === 1 && mixedCatalogueResults[0].id === "impact-award");
 
 // findQuickWins on an empty catalogue returns an empty list.
 check("an empty catalogue returns an empty quick-wins list", findQuickWins([], baseContext).length === 0);
@@ -140,8 +143,31 @@ check("an empty catalogue returns an empty quick-wins list", findQuickWins([], b
 const tooManyUnknownsAward = makeAward("too-many-unknowns-award", "For Computing students entering their second or third year with demonstrated research or exchange experience and leadership qualities.");
 const tooManyChecklistLength = catalogueChecklist(tooManyUnknownsAward, emptyContext).filter((item) => item.status === "unknown").length;
 check(
-  `an award with ${tooManyChecklistLength} unknown items is excluded from quick-wins (proves <> 2 threshold)`,
+  `an award with ${tooManyChecklistLength} unknown items is excluded from quick-wins (proves the <= 2 threshold)`,
   tooManyChecklistLength > 2 && !findQuickWins([tooManyUnknownsAward], emptyContext).some((award) => award.id === "too-many-unknowns-award")
+);
+
+// findQuickWins regression test for the bug this fix wave addresses: with a COMPLETE
+// profile (baseContext: program, year, residency, academicStanding, financialNeed all
+// set), most signals resolve to "met", so the OLD "unknown"-only count could never see
+// more than 2 unresolved items (only "impact"/"experience" have no profile field and
+// stay "unknown") — meaning the old <= 2 filter removed nothing for a student who'd
+// finished onboarding. This award has 3 genuinely unresolved signals under baseContext
+// specifically: "impact" and "experience" stay "unknown" (no profile field covers
+// them), and "residency" resolves to "flagged" (its international-student wording
+// doesn't match baseContext's residency: "canadian"). The old predicate would have
+// wrongly counted only 2 (the two "unknown" ones, ignoring the "flagged" one) and
+// included this award; the new "unresolved" (unknown OR flagged) count correctly
+// counts all 3 and excludes it.
+const stillNeedsWorkAward = makeAward(
+  "still-needs-work-award",
+  "Open to Computing students or international students with a valid study permit who demonstrate leadership and have research experience."
+);
+const stillNeedsWorkChecklist = catalogueChecklist(stillNeedsWorkAward, baseContext);
+check(
+  "a complete-profile (baseContext) award with 3 unresolved signals (1 flagged + 2 unknown) is correctly excluded from quick-wins",
+  stillNeedsWorkChecklist.filter((item) => item.status !== "met").length === 3 &&
+    !findQuickWins([stillNeedsWorkAward], baseContext).some((award) => award.id === "still-needs-work-award")
 );
 
 if (failures > 0) {
