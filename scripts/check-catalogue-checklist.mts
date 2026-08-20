@@ -133,6 +133,17 @@ check("a mixed catalogue returns only the qualifying quick win", mixedCatalogueR
 // findQuickWins on an empty catalogue returns an empty list.
 check("an empty catalogue returns an empty quick-wins list", findQuickWins([], baseContext).length === 0);
 
+// findQuickWins: an award with MORE than 2 unknown items is excluded from quick-wins.
+// Using emptyContext (no program, no year, etc.) with an award that triggers multiple
+// signals produces 3 unknowns (year, impact, experience) — this proves the "<= 2" threshold
+// actually excludes awards that don't meet it.
+const tooManyUnknownsAward = makeAward("too-many-unknowns-award", "For Computing students entering their second or third year with demonstrated research or exchange experience and leadership qualities.");
+const tooManyChecklistLength = catalogueChecklist(tooManyUnknownsAward, emptyContext).filter((item) => item.status === "unknown").length;
+check(
+  `an award with ${tooManyChecklistLength} unknown items is excluded from quick-wins (proves <> 2 threshold)`,
+  tooManyChecklistLength > 2 && !findQuickWins([tooManyUnknownsAward], emptyContext).some((award) => award.id === "too-many-unknowns-award")
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
