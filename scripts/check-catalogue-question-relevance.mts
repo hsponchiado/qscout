@@ -114,6 +114,34 @@ const graduatingAward = makeAward("This scholarship is awarded to a graduating s
 const graduatingQuestions = catalogueQuestions(graduatingAward);
 check("Graduating student: year question generated", graduatingQuestions.some((q) => q.signal === "year"));
 
+// Regression case: the Queen's School of English 75th Anniversary Award.
+// "each year" describes the recurring application deadline, not the
+// student's year of study, and bare "academic" matched the program's own
+// name ("Canadian Academic English Experience Program"), not a GPA/standing
+// statement. Neither should generate a question.
+const englishAnniversary = makeAward(
+  "Awarded to students enrolled in the Canadian Academic English Experience Program on the basis of an English composition. Application is by specified English composition and application form submitted to the Queen's School of English in July of each year."
+);
+const englishAnniversaryQuestions = catalogueQuestions(englishAnniversary);
+check("English Anniversary Award: no year question ('each year' is the deadline cycle, not the student's year)", !englishAnniversaryQuestions.some((q) => q.signal === "year"));
+check("English Anniversary Award: no academic question ('Academic' is part of the program's name)", !englishAnniversaryQuestions.some((q) => q.signal === "academic"));
+
+// A genuine "second year" condition (a different ordinal than the existing
+// "upper year"/"graduating" cases above, and phrased without "entering" so
+// this specifically exercises the new ordinal-anchored pattern) must still
+// generate the year question.
+const secondYearAward = makeAward("This award is available to a student in their second year of study in any program.");
+const secondYearQuestions = catalogueQuestions(secondYearAward);
+check("Second year award: year question generated", secondYearQuestions.some((q) => q.signal === "year"));
+
+// A genuine academic-performance condition, phrased without "standing"/"gpa"/
+// "average"/"grades"/"merit" so this specifically exercises the new
+// phrase-anchored "academic" pattern rather than one of the other
+// alternatives, must still generate the academic question.
+const academicPerformanceAward = makeAward("Applicants must maintain excellent academic performance throughout their studies.");
+const academicPerformanceQuestions = catalogueQuestions(academicPerformanceAward);
+check("Academic performance award: academic question generated", academicPerformanceQuestions.some((q) => q.signal === "academic"));
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
