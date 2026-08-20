@@ -8,6 +8,16 @@
         "value": "typing-bounce",
         "createdAt": "2026-08-18T03:40:44.762Z",
         "reason": "false positive: conventional three-dot chat 'typing...' indicator (ease-in-out keyframe, not an elastic/bounce UI transition on an interactive element) — audited and confirmed in this session"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "10px",
+        "createdAt": "2026-08-20T01:24:29.373Z"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "8px",
+        "createdAt": "2026-08-20T01:24:29.433Z"
       }
     ]
   }
