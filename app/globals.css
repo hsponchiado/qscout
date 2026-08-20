@@ -55,3 +55,12 @@ body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(23
 .scholarship-application-status.awarded select{background:var(--qc-130);color:var(--qc-131)}
 .scholarship-application-status.not-awarded select{background:var(--qc-53);color:var(--qc-90)}
 .scholarship-application-status select:focus{outline:2px solid var(--qc-116)}
+.scholarship-quickwins-banner{background:var(--qc-110);border-radius:8px;color:var(--qc-98);margin:16px 0;padding:9px 10px}
+.scholarship-quickwins-banner>div:first-child{align-items:flex-start;display:flex;font-size:11px;font-weight:600;gap:7px;line-height:1.4}
+.scholarship-quickwins-banner details{margin-top:10px}
+.scholarship-quickwins-banner summary{align-items:center;color:var(--qc-98);cursor:pointer;display:flex;font-size:11px;font-weight:700;gap:5px;list-style:none}
+.scholarship-quickwins-banner summary::-webkit-details-marker{display:none}
+.scholarship-quickwins-banner ul{margin:10px 0 0;padding-left:18px}
+.scholarship-quickwins-banner li{font-size:11px;line-height:1.6}
+.scholarship-quickwins-banner a{color:var(--qc-98);font-weight:700}
+.scholarship-quickwins-banner button{background:transparent;border:0;color:var(--qc-98);cursor:pointer;font-size:11px;font-weight:700;margin-top:10px;padding:0;text-decoration:underline}

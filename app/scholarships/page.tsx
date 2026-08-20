@@ -17,6 +17,7 @@ import {
   catalogueQuestions,
   catalogueRequirementSentences,
   emptyContext,
+  findQuickWins,
   initiallyLooksEligible,
   recommendedAward,
   type CatalogueAward,
@@ -133,6 +134,7 @@ export default function ScholarshipMatchesPage() {
   const [highlightTarget, setHighlightTarget] = useState<{ id: string; kind: "static" | "catalogue" } | null>(null);
   const [glowingId, setGlowingId] = useState<string | null>(null);
   const [applicationStatuses, setApplicationStatuses] = useState<Map<string, ApplicationStatus>>(new Map());
+  const [nudgeDismissed, setNudgeDismissed] = useState(false);
 
   useEffect(() => {
     try {
@@ -373,12 +375,15 @@ export default function ScholarshipMatchesPage() {
     });
   };
 
+  const quickWins = findQuickWins(catalogue, context);
+
   return <main className="scholarship-page">
     <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
     <div className="scholarship-page-top"><Link className="scholarship-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="scholarship-page-hero"><p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p><h1>Find funding that fits<span>✦</span></h1><p>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p></section>
     <section className="scholarship-page-card" aria-labelledby="matches-title">
       <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
+      {quickWins.length > 0 && !nudgeDismissed && <div className="scholarship-quickwins-banner"><div><Sparkles size={16} /><span>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — answer a couple more questions to find out.</span></div><details><summary>Show quick wins <ChevronDown size={15} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details><button type="button" onClick={() => setNudgeDismissed(true)}>Dismiss</button></div>}
       <div className="scholarship-summary"><div><strong>{totalMatches}</strong><span>strong matches</span></div><div><strong>{totalReviews}</strong><span>to review</span></div><div><strong>{totalRoutes}</strong><span>funding routes</span></div></div>
       <div className="scholarship-tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button><button className={view === "saved" ? "active" : ""} type="button" onClick={() => setView("saved")}>Saved <span>{savedKeys.size}</span></button></div>
       <div className="scholarship-catalogue-toolbar"><div><b>Queen’s scholarship catalogue</b><small>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · updated ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</small></div><input aria-label="Search scholarships" placeholder="Search awards" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
