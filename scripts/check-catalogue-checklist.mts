@@ -5,6 +5,7 @@ import {
   catalogueMatchScore,
   catalogueConfidence,
   emptyContext,
+  findQuickWins,
   type CatalogueAward,
   type ChecklistItem,
   type ScholarshipContext,
@@ -104,6 +105,33 @@ check(
   "a \"no\" answer flips catalogueEvaluation to not-eligible (the invariant catalogueChecklist's design depends on)",
   catalogueEvaluation(noAnswerAward, baseContext, noAnswers).status === "not-eligible"
 );
+
+// findQuickWins: an award with a generic description (no detected signals) has
+// an empty checklist (0 unknown items, well within the "at most 2" bar) and
+// evaluates to "review" (no signals detected means no questions were generated,
+// so catalogueEvaluation falls through to its "review" default) — a quick win.
+const quickWinAward = makeAward("quick-win-award", "Please visit the official website for more information.");
+check(
+  "an award with an empty checklist and review status is a quick win",
+  findQuickWins([quickWinAward], baseContext).some((award) => award.id === "quick-win-award")
+);
+
+// findQuickWins: an award whose audience is restricted to entering-undergrad
+// students fails initiallyLooksEligible for baseContext (studyStage:
+// "current-undergrad"), so catalogueEvaluation returns "not-eligible" —
+// excluded regardless of its checklist.
+const enteringOnlyAward: CatalogueAward = { ...makeAward("entering-only-award", "Please visit the official website for more information."), audience: "entering-undergrad" };
+check(
+  "an award restricted to entering-undergrad students is excluded when the context is a current-undergrad student",
+  !findQuickWins([enteringOnlyAward], baseContext).some((award) => award.id === "entering-only-award")
+);
+
+// findQuickWins filters a mixed catalogue down to exactly the qualifying awards.
+const mixedCatalogueResults = findQuickWins([quickWinAward, enteringOnlyAward], baseContext);
+check("a mixed catalogue returns only the qualifying quick win", mixedCatalogueResults.length === 1 && mixedCatalogueResults[0].id === "quick-win-award");
+
+// findQuickWins on an empty catalogue returns an empty list.
+check("an empty catalogue returns an empty quick-wins list", findQuickWins([], baseContext).length === 0);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

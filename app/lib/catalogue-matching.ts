@@ -358,3 +358,12 @@ export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipC
   if (questions.length > 0 && answered.length === questions.length && questions.every((question) => answers[question.id] === "yes")) return { status: "match", reason: "Your answers match the key conditions QScout detected in this award’s published description." };
   return { status: "review", reason: questions.length > 0 ? "This award looks possible. Answer the questions to narrow the result." : "This award looks possible, but its published description needs a manual review of the full details." };
 }
+
+export function findQuickWins(catalogue: CatalogueAward[], context: ScholarshipContext): CatalogueAward[] {
+  return catalogue.filter((award) => {
+    const evaluation = catalogueEvaluation(award, context, {});
+    if (evaluation.status !== "review") return false;
+    const checklist = catalogueChecklist(award, context, {});
+    return checklist.filter((item) => item.status === "unknown").length <= 2;
+  });
+}
