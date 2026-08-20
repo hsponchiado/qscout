@@ -142,6 +142,37 @@ const academicPerformanceAward = makeAward("Applicants must maintain excellent a
 const academicPerformanceQuestions = catalogueQuestions(academicPerformanceAward);
 check("Academic performance award: academic question generated", academicPerformanceQuestions.some((q) => q.signal === "academic"));
 
+// Regression case (live catalogue, Prince Takamado / McLean Family Award in
+// Student Design): a hyphenated ordinal-year phrase like "upper-year" must
+// still generate the year question — the ordinal-anchored pattern must
+// accept a hyphen, not just a space, between the ordinal and "year".
+const hyphenatedYearAward = makeAward("This award is open to upper-year students in any faculty.");
+const hyphenatedYearQuestions = catalogueQuestions(hyphenatedYearAward);
+check("Hyphenated ordinal-year ('upper-year'): year question generated", hyphenatedYearQuestions.some((q) => q.signal === "year"));
+
+// Regression case (live catalogue, Arts Management Award): the reversed
+// "year <number>" order (number after "year", not an ordinal word before it)
+// must still generate the year question.
+const reversedYearAward = makeAward("Applicants must be enrolled in year three or four of their program.");
+const reversedYearQuestions = catalogueQuestions(reversedYearAward);
+check("Reversed 'year three': year question generated", reversedYearQuestions.some((q) => q.signal === "year"));
+
+// Regression case (live catalogue, Civil Engineering '85 Award): a numeral
+// ordinal ("4th year") must still generate the year question, not just the
+// spelled-out word forms ("fourth year").
+const numeralYearAward = makeAward("Restricted to students in their 4th year of study.");
+const numeralYearQuestions = catalogueQuestions(numeralYearAward);
+check("Numeral ordinal ('4th year'): year question generated", numeralYearQuestions.some((q) => q.signal === "year"));
+
+// Regression case (live catalogue, R. Kenneth and Catherine Matheson Carty
+// Award): "academic ability" is a genuine standing-style condition and must
+// still generate the academic question, phrased without "standing"/"gpa"/
+// "average"/"grades"/"merit"/"performance"/"achievement"/"status"/"record"/
+// "excellence" so this specifically exercises the new "ability" alternative.
+const academicAbilityAward = makeAward("Applicants must demonstrate strong academic ability.");
+const academicAbilityQuestions = catalogueQuestions(academicAbilityAward);
+check("Academic ability award: academic question generated", academicAbilityQuestions.some((q) => q.signal === "academic"));
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

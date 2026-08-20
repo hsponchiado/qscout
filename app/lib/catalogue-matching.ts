@@ -190,13 +190,13 @@ const signalRules: SignalRule[] = [
   {
     signal: "year",
     label: "Does your current year or study stage match the award description?",
-    keyword: /entering|\b(?:first|second|third|fourth|fifth|final|upper|senior|graduating|current)\s+year\b|\bgraduat|beyond the second|second, third|third or fourth/i,
+    keyword: /entering|\b(?:first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th|final|upper|senior|graduating|current)[\s-]+year\b|\byear[\s-]+(?:one|two|three|four|five|1|2|3|4|5)\b|\bgraduat|beyond the second|second, third|third or fourth/i,
     exclude: /\bany year\b/i,
   },
   {
     signal: "academic",
     label: "Do you meet the academic standing, GPA, or average described?",
-    keyword: /academic\s+(?:standing|performance|achievement|status|record|excellence)|gpa|average|\bstanding\b|grades|merit/i,
+    keyword: /academic\s+(?:standing|performance|achievement|status|record|excellence|ability)|gpa|average|\bstanding\b|grades|merit/i,
   },
   {
     signal: "impact",
