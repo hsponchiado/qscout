@@ -212,6 +212,18 @@ check(
   multiMetChecklist.find((item) => item.signal === "identity")?.status === "met"
 );
 
+// "Visible minority" wording with no co-occurring "black"/"racialized"/"african"/
+// "caribbean" keyword must still resolve to "met" for a student who selected
+// "Black or racialized student" — proves eligibilityGroupSignals recognizes
+// "visible minority" on its own, not just alongside those other keywords.
+const visibleMinorityAward = makeAward("visible-minority-award", "This award is open to visible minority students in any faculty.");
+const visibleMinorityContext: ScholarshipContext = { ...baseContext, eligibilityGroups: ["Black or racialized student"] };
+const visibleMinorityChecklist = catalogueChecklist(visibleMinorityAward, visibleMinorityContext);
+check(
+  "identity signal met on isolated 'visible minority' wording (no co-occurring black/racialized/african/caribbean keyword)",
+  visibleMinorityChecklist.find((item) => item.signal === "identity")?.status === "met"
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

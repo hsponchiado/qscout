@@ -73,7 +73,7 @@ const programSignals: Record<string, string[]> = {
 
 const eligibilityGroupSignals: Record<string, string[]> = {
   "Indigenous student": ["indigenous", "first nations", "métis", "metis", "inuit"],
-  "Black or racialized student": ["black", "racialized", "african", "caribbean"],
+  "Black or racialized student": ["black", "racialized", "african", "caribbean", "visible minority"],
   "First-generation university student": ["first-generation", "first generation"],
   "Student with a disability": ["disability", "disabilities"],
   "Varsity athlete": ["varsity", "student-athlete", "student athlete", "inter-university sport", "athletic"],
@@ -297,13 +297,13 @@ function resolveNeed(context: ScholarshipContext): ChecklistItemStatus {
 // scope for this signal (the live catalogue has zero awards with athletic eligibility
 // wording; the static Athletic Scholarships award already covers that case separately).
 function identityMatches(evidence: string, eligibilityGroups: string[] | undefined): ChecklistItemStatus {
+  if (!eligibilityGroups || eligibilityGroups.length === 0) return "unknown";
   const lowerEvidence = evidence.toLowerCase();
   const namedGroups = Object.entries(eligibilityGroupSignals)
     .filter(([group]) => group !== "Varsity athlete")
     .filter(([, keywords]) => keywords.some((keyword) => lowerEvidence.includes(keyword)))
     .map(([group]) => group);
 
-  if (!eligibilityGroups || eligibilityGroups.length === 0) return "unknown";
   return namedGroups.some((group) => eligibilityGroups.includes(group)) ? "met" : "flagged";
 }
 
