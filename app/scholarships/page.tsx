@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles, TriangleAlert } from "lucide-react";
@@ -41,6 +41,50 @@ const defaultAnswers = Object.fromEntries(scholarships.map((scholarship) => [sch
 
 function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
+}
+
+function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
+  const stage = context.studyStage;
+  const knownStage = stage === "current-undergrad" || stage === "entering-undergrad" || stage === "graduate";
+  const hasEligibilityGroup = (context.eligibilityGroups?.length ?? 0) > 0;
+  const isVarsityAthlete = context.eligibilityGroups?.includes("Varsity athlete") ?? false;
+  return {
+    "general-bursary": {
+      enrolled: stage === "current-undergrad" ? "yes" : "unsure",
+      need: context.financialNeed ?? "unsure",
+      aid: "unsure",
+      residency: context.residency,
+      fullTime: "unsure",
+    },
+    "admission-bursaries": {
+      firstPostsecondary: stage === "entering-undergrad" ? "yes" : knownStage ? "no" : "unsure",
+      enteringFirstYear: stage === "entering-undergrad" ? "yes" : knownStage ? "no" : "unsure",
+      need: context.financialNeed ?? "unsure",
+      residency: context.residency,
+    },
+    "commitment-bursary": {
+      enteringFirstYear: stage === "entering-undergrad" ? "yes" : knownStage ? "no" : "unsure",
+      need: context.financialNeed ?? "unsure",
+      group: hasEligibilityGroup ? "yes" : "unsure",
+      residency: "unsure",
+    },
+    "automatic-awards": {
+      stage: stage === "graduate" ? "graduate" : stage === "entering-undergrad" ? "entering" : stage === "current-undergrad" ? "current" : "unsure",
+      academic: context.academicStanding === "strong" ? "strong" : "unsure",
+      registered: "unsure",
+    },
+    "ogs": {
+      graduate: stage === "graduate" ? "yes" : knownStage ? "no" : "unsure",
+      year: "unsure",
+      academic: context.academicStanding === "strong" ? "yes" : "unsure",
+      residency: context.residency === "international" ? "visa" : context.residency === "canadian" || context.residency === "permanent-resident" ? "canadian-pr" : "unsure",
+    },
+    "athletic-awards": {
+      student: stage === "current-undergrad" ? "yes" : "unsure",
+      varsity: isVarsityAthlete ? "yes" : "unsure",
+      academic: "unsure",
+    },
+  };
 }
 
 function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, deadlineText, actionHint, isGlowing, applicationStatus, onStatusChange }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; actionHint?: "signin" | "error"; isGlowing?: boolean; applicationStatus?: ApplicationStatus; onStatusChange?: (status: ApplicationStatus) => void }) {
@@ -135,29 +179,39 @@ export default function ScholarshipMatchesPage() {
   const [glowingId, setGlowingId] = useState<string | null>(null);
   const [applicationStatuses, setApplicationStatuses] = useState<Map<string, ApplicationStatus>>(new Map());
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
+  const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
 
   useEffect(() => {
     try {
-      const stored = window.sessionStorage.getItem("qscout-scholarship-answers") ?? window.localStorage.getItem("qscout-scholarship-answers");
-      if (stored) {
-        const generic = JSON.parse(stored) as Record<string, string>;
-        setContext((current) => ({ ...current, studyStage: generic.studyStage ?? current.studyStage, residency: generic.residency ?? current.residency, academicStanding: generic.academicStanding ?? current.academicStanding }));
-        setAnswers((current) => ({
-          ...current,
-          "general-bursary": { enrolled: generic.studyStage === "current-undergrad" ? "yes" : "unsure", need: generic.financialNeed, aid: "unsure", residency: generic.residency, fullTime: "unsure" },
-          "admission-bursaries": { firstPostsecondary: generic.studyStage === "entering-undergrad" ? "yes" : generic.studyStage ? "no" : "unsure", enteringFirstYear: generic.studyStage === "entering-undergrad" ? "yes" : generic.studyStage ? "no" : "unsure", need: generic.financialNeed, residency: generic.residency },
-          "commitment-bursary": { enteringFirstYear: generic.studyStage === "entering-undergrad" ? "yes" : generic.studyStage ? "no" : "unsure", need: generic.financialNeed, group: generic.specialGroup === "none" ? "unsure" : "yes", residency: "unsure" },
-          "automatic-awards": { stage: generic.studyStage === "graduate" ? "graduate" : generic.studyStage === "entering-undergrad" ? "entering" : "current", academic: generic.academicStanding === "strong" ? "strong" : "unsure", registered: "unsure" },
-          "ogs": { graduate: generic.studyStage === "graduate" ? "yes" : "no", year: "unsure", academic: generic.academicStanding, residency: generic.residency === "international" ? "visa" : generic.residency === "canadian" ? "canadian-pr" : "unsure" },
-          "athletic-awards": { student: generic.studyStage === "current-undergrad" ? "yes" : "unsure", varsity: generic.athlete, academic: "unsure" },
-        }));
-      }
       const storedSpecific = window.localStorage.getItem("qscout-scholarship-specific-answers");
-      if (storedSpecific) setAnswers((current) => ({ ...current, ...(JSON.parse(storedSpecific) as Record<string, Record<string, AnswerValue>>)}));
+      if (storedSpecific) {
+        const parsed = JSON.parse(storedSpecific) as Record<string, Record<string, AnswerValue>>;
+        manualStaticAnswersRef.current = parsed;
+        setAnswers((current) => ({ ...current, ...parsed }));
+      }
       const storedCatalogue = window.localStorage.getItem("qscout-scholarship-catalogue-answers");
       if (storedCatalogue) setCatalogueAnswers(JSON.parse(storedCatalogue) as Record<string, Record<string, AnswerValue>>);
     } catch { /* use empty scholarship-specific answers */ }
   }, []);
+
+  useEffect(() => {
+    // Fills only fields the student hasn't manually answered — deriveStaticAnswers'
+    // defaults are always laid down first, then the real manual-save snapshot
+    // (captured once above, not the live `answers` state) overrides them. This
+    // matters because `context` starts at emptyContext's defaults and then
+    // updates again once the real profile loads asynchronously: merging under
+    // the live `answers` state would let a stale first-pass default block the
+    // real second pass from ever correcting it, since both would look "already
+    // answered" to a naive blank-check.
+    const defaults = deriveStaticAnswers(context);
+    setAnswers((current) => {
+      const next = { ...current };
+      for (const [scholarshipId, fields] of Object.entries(defaults)) {
+        next[scholarshipId] = { ...fields, ...manualStaticAnswersRef.current[scholarshipId] };
+      }
+      return next;
+    });
+  }, [context]);
 
   useEffect(() => {
     const storedProfile = window.sessionStorage.getItem("qscout-scholarship-profile");
@@ -305,6 +359,7 @@ export default function ScholarshipMatchesPage() {
 
   const answer = (scholarshipId: string, questionId: string, value: string) => setAnswers((current) => {
     const next = { ...current, [scholarshipId]: { ...current[scholarshipId], [questionId]: value } };
+    manualStaticAnswersRef.current = { ...manualStaticAnswersRef.current, [scholarshipId]: { ...manualStaticAnswersRef.current[scholarshipId], [questionId]: value } };
     try {
       const serialized = JSON.stringify(next);
       window.sessionStorage.setItem("qscout-scholarship-specific-answers", serialized);
