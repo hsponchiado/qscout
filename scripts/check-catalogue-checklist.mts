@@ -224,6 +224,30 @@ check(
   visibleMinorityChecklist.find((item) => item.signal === "identity")?.status === "met"
 );
 
+// A donor surname that merely contains the substring "black" (e.g. "Blackburn")
+// must NOT be treated as a match for "Black or racialized student" — the keyword
+// test must be word-boundary anchored, not a bare substring match. The award
+// itself names Indigenous eligibility, not Black/racialized, so a student who
+// selected "Black or racialized student" (not "Indigenous student") must get
+// anything other than "met".
+const blackburnAward = makeAward("blackburn-award", "The Blackburn family bursary is open to Indigenous students in any faculty.");
+const blackburnContext: ScholarshipContext = { ...baseContext, eligibilityGroups: ["Black or racialized student"] };
+const blackburnChecklist = catalogueChecklist(blackburnAward, blackburnContext);
+check(
+  "identity signal is NOT met on a donor surname substring match ('Blackburn' must not match keyword 'black')",
+  blackburnChecklist.find((item) => item.signal === "identity")?.status !== "met"
+);
+
+// The identity signal's only path to hard-rejecting an award is the same generic
+// "no" answer flip every other signal uses — never signal inference alone. Mirrors
+// the existing residency "no answer" invariant test above.
+const identityNoAnswerAward = makeAward("identity-no-answer-award", "This bursary is limited to Indigenous students entering first year in any faculty.");
+const identityNoAnswers = { "identity-no-answer-award-identity": "no" };
+check(
+  "a \"no\" answer to the identity question flips catalogueEvaluation to not-eligible (identity data can only hard-reject via the student's own explicit answer, never via signal inference alone)",
+  catalogueEvaluation(identityNoAnswerAward, baseContext, identityNoAnswers).status === "not-eligible"
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

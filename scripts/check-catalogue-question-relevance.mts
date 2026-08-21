@@ -210,6 +210,13 @@ check(
   multiIdentityQuestions.filter((q) => q.signal === "identity").length === 1
 );
 
+// "Dependent children" wording (the more common real-world spelling, vs. the
+// "dependants" spelling already covered) must also generate an "identity"
+// question — the SignalRule regex must accept both spellings.
+const dependentChildrenAward = makeAward("Open to students with dependent children who demonstrate financial need.");
+const dependentChildrenQuestions = catalogueQuestions(dependentChildrenAward);
+check("Dependent-children eligibility wording: identity question generated", dependentChildrenQuestions.some((q) => q.signal === "identity"));
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

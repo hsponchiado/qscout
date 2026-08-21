@@ -221,7 +221,7 @@ const signalRules: SignalRule[] = [
   {
     signal: "identity",
     label: "Do you identify with the underserved or underrepresented group described in this award?",
-    keyword: /indigenous|black canadian|black student|racialized|visible minority|first[\s-]generation|\bdisabilit(?:y|ies)\b|\bdependants?\b/i,
+    keyword: /indigenous|black canadian|black student|racialized|visible minority|first[\s-]generation|\bdisabilit(?:y|ies)\b|\bdependants?\b|dependent child(?:ren)?|single parent/i,
   },
 ];
 
@@ -301,7 +301,7 @@ function identityMatches(evidence: string, eligibilityGroups: string[] | undefin
   const lowerEvidence = evidence.toLowerCase();
   const namedGroups = Object.entries(eligibilityGroupSignals)
     .filter(([group]) => group !== "Varsity athlete")
-    .filter(([, keywords]) => keywords.some((keyword) => lowerEvidence.includes(keyword)))
+    .filter(([, keywords]) => keywords.some((keyword) => new RegExp(`\\b${keyword}\\b`, "i").test(lowerEvidence)))
     .map(([group]) => group);
 
   return namedGroups.some((group) => eligibilityGroups.includes(group)) ? "met" : "flagged";
