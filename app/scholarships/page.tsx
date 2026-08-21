@@ -145,8 +145,8 @@ export default function ScholarshipMatchesPage() {
         setAnswers((current) => ({
           ...current,
           "general-bursary": { enrolled: generic.studyStage === "current-undergrad" ? "yes" : "unsure", need: generic.financialNeed, aid: "unsure", residency: generic.residency, fullTime: "unsure" },
-          "admission-bursaries": { firstPostsecondary: generic.studyStage === "entering-undergrad" ? "yes" : "unsure", enteringFirstYear: generic.studyStage === "entering-undergrad" ? "yes" : "unsure", need: generic.financialNeed, residency: generic.residency },
-          "commitment-bursary": { enteringFirstYear: generic.studyStage === "entering-undergrad" ? "yes" : "unsure", need: generic.financialNeed, group: generic.specialGroup === "none" ? "unsure" : "yes", residency: "unsure" },
+          "admission-bursaries": { firstPostsecondary: generic.studyStage === "entering-undergrad" ? "yes" : generic.studyStage ? "no" : "unsure", enteringFirstYear: generic.studyStage === "entering-undergrad" ? "yes" : generic.studyStage ? "no" : "unsure", need: generic.financialNeed, residency: generic.residency },
+          "commitment-bursary": { enteringFirstYear: generic.studyStage === "entering-undergrad" ? "yes" : generic.studyStage ? "no" : "unsure", need: generic.financialNeed, group: generic.specialGroup === "none" ? "unsure" : "yes", residency: "unsure" },
           "automatic-awards": { stage: generic.studyStage === "graduate" ? "graduate" : generic.studyStage === "entering-undergrad" ? "entering" : "current", academic: generic.academicStanding === "strong" ? "strong" : "unsure", registered: "unsure" },
           "ogs": { graduate: generic.studyStage === "graduate" ? "yes" : "no", year: "unsure", academic: generic.academicStanding, residency: generic.residency === "international" ? "visa" : generic.residency === "canadian" ? "canadian-pr" : "unsure" },
           "athletic-awards": { student: generic.studyStage === "current-undergrad" ? "yes" : "unsure", varsity: generic.athlete, academic: "unsure" },
