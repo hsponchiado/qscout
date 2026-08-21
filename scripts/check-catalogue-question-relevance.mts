@@ -173,6 +173,43 @@ const academicAbilityAward = makeAward("Applicants must demonstrate strong acade
 const academicAbilityQuestions = catalogueQuestions(academicAbilityAward);
 check("Academic ability award: academic question generated", academicAbilityQuestions.some((q) => q.signal === "academic"));
 
+// New signal: real catalogue wording for Indigenous eligibility must generate
+// an "identity" question, with the exact sentence quoted as evidence.
+const indigenousAward = makeAward("This bursary is limited to Indigenous students entering first year in any faculty.");
+const indigenousQuestions = catalogueQuestions(indigenousAward);
+const indigenousIdentityQuestion = indigenousQuestions.find((q) => q.signal === "identity");
+check("Indigenous eligibility wording: identity question generated", Boolean(indigenousIdentityQuestion));
+check(
+  "Indigenous eligibility wording: evidence quotes the Indigenous sentence",
+  indigenousIdentityQuestion?.helper === `Published wording: “This bursary is limited to Indigenous students entering first year in any faculty.”`
+);
+
+// Real catalogue wording for Black/racialized eligibility must generate an
+// "identity" question.
+const blackRacializedAward = makeAward("This bursary supports Black Canadian students pursuing an undergraduate degree.");
+const blackRacializedQuestions = catalogueQuestions(blackRacializedAward);
+check("Black/racialized eligibility wording: identity question generated", blackRacializedQuestions.some((q) => q.signal === "identity"));
+
+// Real catalogue wording for first-generation eligibility must generate an
+// "identity" question.
+const firstGenAward = makeAward(
+  "Preference is given to students who are the first generation in their families to attend a post-secondary institution."
+);
+const firstGenQuestions = catalogueQuestions(firstGenAward);
+check("First-generation eligibility wording: identity question generated", firstGenQuestions.some((q) => q.signal === "identity"));
+
+// A sentence naming multiple identity categories at once must still generate
+// exactly one "identity" question (the multi-category resolution happens in
+// catalogueChecklist, not here — this only confirms question generation).
+const multiIdentityAward = makeAward(
+  "Open to students who self-identify as Indigenous, Black Canadians or Visible Minority/Racialized students."
+);
+const multiIdentityQuestions = catalogueQuestions(multiIdentityAward);
+check(
+  "Multi-category identity wording: exactly one identity question generated",
+  multiIdentityQuestions.filter((q) => q.signal === "identity").length === 1
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

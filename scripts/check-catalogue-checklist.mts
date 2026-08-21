@@ -170,6 +170,48 @@ check(
     !findQuickWins([stillNeedsWorkAward], baseContext).some((award) => award.id === "still-needs-work-award")
 );
 
+// New signal: a student who selected the matching eligibility group resolves
+// the identity signal to "met".
+const indigenousIdentityAward = makeAward("indigenous-identity-award", "This bursary is limited to Indigenous students entering first year in any faculty.");
+const metIdentityContext: ScholarshipContext = { ...baseContext, eligibilityGroups: ["Indigenous student"] };
+const metIdentityChecklist = catalogueChecklist(indigenousIdentityAward, metIdentityContext);
+check(
+  "identity signal met when the student selected the matching group",
+  metIdentityChecklist.find((item) => item.signal === "identity")?.status === "met"
+);
+
+// A student who selected a DIFFERENT eligibility group (not the one this
+// award names) resolves the identity signal to "flagged", never a hard
+// rejection.
+const flaggedIdentityContext: ScholarshipContext = { ...baseContext, eligibilityGroups: ["Varsity athlete"] };
+const flaggedIdentityChecklist = catalogueChecklist(indigenousIdentityAward, flaggedIdentityContext);
+check(
+  "identity signal flagged when the student selected a different group",
+  flaggedIdentityChecklist.find((item) => item.signal === "identity")?.status === "flagged"
+);
+
+// A student who hasn't selected any eligibility group resolves the identity
+// signal to "unknown" (never a hard rejection, never a silent match).
+const unknownIdentityContext: ScholarshipContext = { ...baseContext, eligibilityGroups: [] };
+const unknownIdentityChecklist = catalogueChecklist(indigenousIdentityAward, unknownIdentityContext);
+check(
+  "identity signal unknown when the student selected no eligibility groups",
+  unknownIdentityChecklist.find((item) => item.signal === "identity")?.status === "unknown"
+);
+
+// A sentence naming multiple identity categories resolves to "met" if the
+// student matches ANY of the categories it names, not just the first one.
+const multiIdentityAward = makeAward(
+  "multi-identity-award",
+  "Open to students who self-identify as Indigenous, Black Canadians or Visible Minority/Racialized students."
+);
+const multiMetContext: ScholarshipContext = { ...baseContext, eligibilityGroups: ["Black or racialized student"] };
+const multiMetChecklist = catalogueChecklist(multiIdentityAward, multiMetContext);
+check(
+  "identity signal met on a multi-category sentence when the student matches any named category",
+  multiMetChecklist.find((item) => item.signal === "identity")?.status === "met"
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

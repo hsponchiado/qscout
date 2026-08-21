@@ -218,6 +218,11 @@ const signalRules: SignalRule[] = [
     label: "Do you have the research, exchange, practicum, travel, submission, or portfolio item described?",
     keyword: /research|exchange|practicum|travel|field course|conference|q u b s|qubs|internship|portfolio|essay|poem|composition/i,
   },
+  {
+    signal: "identity",
+    label: "Do you identify with the underserved or underrepresented group described in this award?",
+    keyword: /indigenous|black canadian|black student|racialized|visible minority|first[\s-]generation|\bdisabilit(?:y|ies)\b|\bdependants?\b/i,
+  },
 ];
 
 export function catalogueQuestions(award: CatalogueAward): CatalogueQuestion[] {
@@ -286,6 +291,26 @@ function resolveNeed(context: ScholarshipContext): ChecklistItemStatus {
   return "flagged"; // "no" or "unsure" — informational only, never excludes the award
 }
 
+// Reuses eligibilityGroupSignals (the same category-keyword map catalogueRelevance already
+// uses for scoring) instead of re-deriving category keywords from the identity SignalRule's
+// own regex, so the two never drift out of sync. Varsity athlete is excluded: it's out of
+// scope for this signal (the live catalogue has zero awards with athletic eligibility
+// wording; the static Athletic Scholarships award already covers that case separately).
+function identityMatches(evidence: string, eligibilityGroups: string[] | undefined): ChecklistItemStatus {
+  const lowerEvidence = evidence.toLowerCase();
+  const namedGroups = Object.entries(eligibilityGroupSignals)
+    .filter(([group]) => group !== "Varsity athlete")
+    .filter(([, keywords]) => keywords.some((keyword) => lowerEvidence.includes(keyword)))
+    .map(([group]) => group);
+
+  if (!eligibilityGroups || eligibilityGroups.length === 0) return "unknown";
+  return namedGroups.some((group) => eligibilityGroups.includes(group)) ? "met" : "flagged";
+}
+
+function resolveIdentity(context: ScholarshipContext, evidence: string): ChecklistItemStatus {
+  return identityMatches(evidence, context.eligibilityGroups);
+}
+
 function resolveSignal(
   signal: string,
   context: ScholarshipContext,
@@ -304,6 +329,8 @@ function resolveSignal(
       return resolveYear(context, text);
     case "residency":
       return resolveResidency(context, evidence);
+    case "identity":
+      return resolveIdentity(context, evidence);
     case "academic":
       return resolveAcademic(context);
     case "need":
