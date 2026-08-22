@@ -164,6 +164,8 @@ When generating scholarship-specific questions:
 - use profile data instead of repeating onboarding questions; and
 - preserve an honest “Needs review” state when the source is ambiguous.
 
+The catalogue signal set (`app/lib/catalogue-matching.ts`'s `signalRules`) currently covers 8 conditions: program, year, academic standing, impact/involvement, financial need, residency, experience, and identity (Indigenous, Black/racialized, first-generation, disability, and dependant-status eligibility wording). The `identity` signal resolves only against the student's self-disclosed `eligibilityGroups` — never inferred — and reuses the `eligibilityGroupSignals` category-keyword map that `catalogueRelevance` also uses for scoring, rather than a second duplicated keyword list; keep both call sites in mind when editing that map. Any keyword matched against arbitrary catalogue text (this map included) must be word-boundary-anchored (`\bkeyword\b`), not a plain substring `.includes` — a bare `"black"` matches inside a donor surname like "Blackburn," which previously produced a false "met" identity match on an unrelated award.
+
 ## Profile and persistence
 
 Authentication and durable user profiles use Supabase. The profile currently supports scholarship-specific fields including:
@@ -192,6 +194,8 @@ Individual scholarship answers are currently saved on the user's device. When ch
 - avoid storing more sensitive information than the matcher needs; and
 - clearly distinguish an unanswered value from “I'm not sure.”
 
+The two current device-local answer stores are `qscout-scholarship-specific-answers` (the 6 static scholarships' own questions, kept in both `sessionStorage` and `localStorage`) and `qscout-scholarship-catalogue-answers` (live catalogue awards' generated questions, `localStorage` only). An older key, `qscout-scholarship-answers`, is dead — nothing writes to it anymore; do not reintroduce a read path that depends on it. `app/scholarships/page.tsx`'s `deriveStaticAnswers(context)` computes auto-fill defaults for the 6 static scholarships directly from the live profile (`ScholarshipContext`) on every profile change, merged under a `manualStaticAnswersRef` snapshot so a manually-answered question is never silently overwritten by a recomputed default. Don't merge auto-fill defaults into `answers` state without that kind of override-priority guard — a stale first-render default (e.g. `emptyContext`'s `studyStage: "current-undergrad"`) can otherwise get permanently locked in before the real profile finishes loading.
+
 ## Authentication
 
 Sign-up confirmation is an 8-digit code, not Supabase's default magic-link email. After `supabase.auth.signUp()`, `AuthScreen.tsx` shows a code-entry screen and calls `supabase.auth.verifyOtp({ email, token, type: "signup" })`; `supabase.auth.resend({ type: "signup", email })` issues a new code. This is Supabase's own built-in OTP support (no custom code storage, expiry, or rate-limiting logic in this app) — the length is set by the Supabase project's own OTP-length configuration, not by app code, and was 8 digits (not the commonly-assumed 6) for this project; if `verifyOtp` calls start failing after a Supabase project change, check that setting before assuming a code bug. Once verified, `verifyOtp` establishes a session and the existing `onAuthStateChange` listener in `app/page.tsx` picks it up the same way `signInWithPassword` already does — no manual navigation needed.
@@ -206,7 +210,7 @@ The current onboarding is scholarship-focused and has four stages:
 
 1. Name, Queen's program, and year.
 2. Study stage, academic standing, financial need, and residency.
-3. Optional eligibility groups.
+3. Optional eligibility groups (multi-select — students may select more than one; both onboarding and Settings use a shared toggle-membership pattern, not single-select replacement).
 4. Scholarship preferences, preferred funding amount, acceptable application effort, and exclusions.
 
 Do not restore broad career interests or general skills questions. Every onboarding field should improve scholarship filtering, ranking, or eligibility checking. Settings should mirror these answers so students can update them later.
@@ -336,7 +340,7 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 - Deadline reminder emails (`app/api/cron/deadline-reminders/route.ts`) and the chat assistant (`app/api/chat/route.ts`) are both live in production, but only cover the fraction of the catalogue where the underlying data supports them — reminders need an extractable deadline (`app/lib/deadline.ts`), and the chat assistant can only cite what's actually in the catalogue's published text.
 - The chat assistant's free-tier Gemini usage means Google's free-tier terms (not a paid/enterprise tier) apply to what's sent — student names and non-sensitive profile fields, not financial/residency/identity fields, which are never sent. Worth disclosing in-app if this project's scale or audience changes.
 - The current source coverage is focused on the published Queen's current-student catalogue and is not guaranteed to include every faculty-, department-, external-, or privately administered award.
-- Accessibility and source freshness reporting should be expanded. `scripts/check-catalogue-question-relevance.mts` self-checks the catalogue question-matching rules (run with `node scripts/check-catalogue-question-relevance.mts`), but automated parser fixtures and broader matching-rule test coverage are still limited. The chat assistant's panel also has known accessibility gaps (no `role="dialog"`/focus trap/Escape-to-close) not yet addressed.
+- Accessibility and source freshness reporting should be expanded. `scripts/check-catalogue-question-relevance.mts` self-checks the catalogue question-matching rules and `scripts/check-catalogue-checklist.mts` self-checks checklist/score/confidence/quick-wins resolution (run either directly with `node scripts/check-catalogue-<name>.mts` — no `tsx`/`ts-node` needed, this Node version strips TypeScript natively), but automated parser fixtures and broader matching-rule test coverage are still limited. The chat assistant's panel also has known accessibility gaps (no `role="dialog"`/focus trap/Escape-to-close) not yet addressed.
 
 Technical debt may be removed incrementally, but do not combine a focused feature request with a large cleanup unless the cleanup is necessary for correctness.
 
