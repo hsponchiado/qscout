@@ -87,7 +87,7 @@ function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record
   };
 }
 
-function ScholarshipCard({ scholarship, answers, onAnswer, saved, onToggleSave, deadlineText, actionHint, isGlowing, applicationStatus, onStatusChange }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; actionHint?: "signin" | "error"; isGlowing?: boolean; applicationStatus?: ApplicationStatus; onStatusChange?: (status: ApplicationStatus) => void }) {
+function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineText, actionHint, isGlowing, applicationStatus, onStatusChange }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; actionHint?: "signin" | "error"; isGlowing?: boolean; applicationStatus?: ApplicationStatus; onStatusChange?: (status: ApplicationStatus) => void }) {
   const evaluation = scholarship.evaluate(answers);
   const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
 
@@ -124,7 +124,7 @@ function eligibilityPhrase(status: EvaluationStatus) {
   return status === "match" ? "You appear eligible" : "Possibly eligible — needs more information";
 }
 
-function CatalogueCard({ award, context, answers, onAnswer, saved, onToggleSave, deadlineText, actionHint, isGlowing, applicationStatus, onStatusChange }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; onAnswer: (questionId: string, value: string) => void; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; actionHint?: "signin" | "error"; isGlowing?: boolean; applicationStatus?: ApplicationStatus; onStatusChange?: (status: ApplicationStatus) => void }) {
+function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineText, actionHint, isGlowing, applicationStatus, onStatusChange }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; actionHint?: "signin" | "error"; isGlowing?: boolean; applicationStatus?: ApplicationStatus; onStatusChange?: (status: ApplicationStatus) => void }) {
   const likelyEligible = initiallyLooksEligible(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
@@ -357,29 +357,6 @@ export default function ScholarshipMatchesPage() {
     return () => clearTimeout(timeout);
   }, [glowingId]);
 
-  const answer = (scholarshipId: string, questionId: string, value: string) => setAnswers((current) => {
-    const next = { ...current, [scholarshipId]: { ...current[scholarshipId], [questionId]: value } };
-    manualStaticAnswersRef.current = { ...manualStaticAnswersRef.current, [scholarshipId]: { ...manualStaticAnswersRef.current[scholarshipId], [questionId]: value } };
-    try {
-      const serialized = JSON.stringify(next);
-      window.sessionStorage.setItem("qscout-scholarship-specific-answers", serialized);
-      window.localStorage.setItem("qscout-scholarship-specific-answers", serialized);
-    } catch {
-      // Keep the answer in memory if browser storage is unavailable.
-    }
-    return next;
-  });
-  const answerCatalogue = (awardId: string, questionId: string, value: string) => setCatalogueAnswers((current) => {
-    const next = { ...current, [awardId]: { ...current[awardId], [questionId]: value } };
-    try {
-      const serialized = JSON.stringify(next);
-      window.sessionStorage.setItem("qscout-scholarship-catalogue-answers", serialized);
-      window.localStorage.setItem("qscout-scholarship-catalogue-answers", serialized);
-    } catch {
-      // Keep the answer in memory if browser storage is unavailable.
-    }
-    return next;
-  });
   const toggleSave = (kind: "static" | "catalogue", id: string) => {
     const key = savedKey(kind, id);
     if (!userId) { setActionHint({ key, type: "signin" }); return; }
@@ -445,8 +422,8 @@ export default function ScholarshipMatchesPage() {
       <div className="scholarship-page-list scholarship-match-list">{paginatedCards.map((item) => {
         const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
         return item.kind === "static"
-          ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} onAnswer={(questionId, value) => answer(item.scholarship.id, questionId, value)} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} applicationStatus={view === "saved" ? applicationStatuses.get(savedKey("static", item.scholarship.id)) ?? "not-started" : undefined} onStatusChange={view === "saved" ? (status) => changeApplicationStatus("static", item.scholarship.id, status) : undefined} />
-          : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} onAnswer={(questionId, value) => answerCatalogue(item.award.id, questionId, value)} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} applicationStatus={view === "saved" ? applicationStatuses.get(savedKey("catalogue", item.award.id)) ?? "not-started" : undefined} onStatusChange={view === "saved" ? (status) => changeApplicationStatus("catalogue", item.award.id, status) : undefined} />;
+          ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} applicationStatus={view === "saved" ? applicationStatuses.get(savedKey("static", item.scholarship.id)) ?? "not-started" : undefined} onStatusChange={view === "saved" ? (status) => changeApplicationStatus("static", item.scholarship.id, status) : undefined} />
+          : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} applicationStatus={view === "saved" ? applicationStatuses.get(savedKey("catalogue", item.award.id)) ?? "not-started" : undefined} onStatusChange={view === "saved" ? (status) => changeApplicationStatus("catalogue", item.award.id, status) : undefined} />;
       })}</div>
       {orderedCards.length > 0 && pageCount > 1 && <nav className="scholarship-pagination" aria-label="Scholarship pages"><button type="button" disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {activePage} of {pageCount}</span><button type="button" disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></nav>}
       {orderedCards.length === 0 && <div className="scholarship-page-empty"><CircleHelp size={20} /><h3>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h3><p>{view === "saved" ? "Tap the bookmark icon on any scholarship to save it here." : "Complete more scholarship-specific questions or adjust your search."}</p></div>}
