@@ -58,6 +58,24 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
   };
 }
 
+const LOCAL_SCHOLARSHIP_DATA_KEYS = [
+  "qscout-opportunity-types",
+  "qscout-scholarship-profile",
+  "qscout-scholarship-specific-answers",
+  "qscout-scholarship-catalogue-answers",
+];
+
+// Sign-out is the privacy boundary for device-local data: these keys hold
+// personal profile fields and self-disclosed eligibility answers (residency,
+// financial need, identity groups) that should not silently reappear for
+// the next person to use this device, or the next signed-out visit.
+export function clearLocalScholarshipData() {
+  for (const key of LOCAL_SCHOLARSHIP_DATA_KEYS) {
+    try { window.localStorage.removeItem(key); } catch { /* best effort */ }
+    try { window.sessionStorage.removeItem(key); } catch { /* best effort */ }
+  }
+}
+
 function titleCase(value: string) {
   return value.trim().toLowerCase().replace(/\p{L}+/gu, (word) => word[0].toUpperCase() + word.slice(1));
 }

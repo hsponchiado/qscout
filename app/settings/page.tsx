@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, LogOut, Save, Sparkles } from "lucide-react";
-import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "../lib/profile";
+import { clearLocalScholarshipData, getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "../lib/profile";
 import Logo from "../components/Logo";
 import {
   academicStandings,
@@ -62,6 +62,7 @@ export default function SettingsPage() {
   const signOut = async () => {
     const supabase = getSupabaseClient();
     if (supabase) await supabase.auth.signOut();
+    clearLocalScholarshipData();
     router.push("/");
   };
 
