@@ -336,7 +336,7 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 - The Queen's HTML parser may require maintenance when the source page changes.
 - Static featured routes and live parsed awards may need more consistent identifiers and deduplication.
 - Scholarship-specific answers are primarily device-local rather than synchronized across devices.
-- **Known bug, not yet fixed:** `yearLooksRelevant` in `app/lib/catalogue-matching.ts` mis-handles "entering [ordinal] year" phrasing for continuing students. "Entering third year" describes a student currently in year 2 (about to start year 3), but the current code matches it against a student's *current* year label directly — so it hard-filters out the actual eligible applicant (current year 2, deadline still ahead) and shows it to the wrong one (current year 3, who already missed the deadline back in year 2). Confirmed live against the catalogue: about 15 awards use "entering second/third/fourth year" phrasing for continuing-student transitions (distinct from the ~46 "entering first year" admission/entrance awards for brand-new students, which are a different case already handled via `studyStage === "entering-undergrad"` and are not affected). A fix needs to distinguish "entering" (implies about-to-start, current year = N−1) from "in"/"beyond"/"after" (implies currently at that year, no shift) — don't apply one blanket rule to all four trigger words.
+- **Fixed:** `yearLooksRelevant` in `app/lib/catalogue-matching.ts` used to mis-handle "entering [ordinal] year" phrasing for continuing students, matching it against a student's *current* year label directly instead of the year before. It now applies distinct semantics per qualifier word: "entering" shifts to `yearNumber === n - 1` (a student about to start year N is currently in year N−1), except "entering first year" and "entering [ordinal] year" for any student whose `studyStage` is `"entering-undergrad"`, which check `studyStage === "entering-undergrad"` instead — a brand-new student hasn't started year 1 yet, so no year-number shift is valid for them, whatever ordinal follows "entering"; "in" is unchanged (`yearNumber === n`, exact match); "beyond"/"after" mean the student has progressed past year N (`yearNumber > n`), not an exact match. Two related, pre-existing limitations worth tracking (found during this fix's review, no code change needed): (a) the "in" branch has an inclusive-phrasing gap — a sentence like "...including those in the graduating year" reads as an inclusive addition to a broader eligible group, but the current "in" branch turns it into a year-4-only restriction; no live award is known to hit this today. (b) "final"/"graduating" are hardcoded to map to year 4 in `ordinalNumber`, which would be wrong for a genuinely 5-year program's final year; no live example exists today because onboarding's year select caps at "Fourth year+", so this is a domain ceiling rather than a bug.
 - Deadline reminder emails (`app/api/cron/deadline-reminders/route.ts`) and the chat assistant (`app/api/chat/route.ts`) are both live in production, but only cover the fraction of the catalogue where the underlying data supports them — reminders need an extractable deadline (`app/lib/deadline.ts`), and the chat assistant can only cite what's actually in the catalogue's published text.
 - The chat assistant's free-tier Gemini usage means Google's free-tier terms (not a paid/enterprise tier) apply to what's sent — student names and non-sensitive profile fields, not financial/residency/identity fields, which are never sent. Worth disclosing in-app if this project's scale or audience changes.
 - The current source coverage is focused on the published Queen's current-student catalogue and is not guaranteed to include every faculty-, department-, external-, or privately administered award.
@@ -348,13 +348,12 @@ Technical debt may be removed incrementally, but do not combine a focused featur
 
 When choosing future work, prioritize:
 
-1. fixing the "entering [ordinal] year" matching bug described above — it currently hides genuinely eligible awards from students and shows ineligible ones, which cuts against the core value proposition;
-2. source accuracy, freshness, and change detection;
-3. better evidence-backed requirement extraction;
-4. synchronization of scholarship answers across devices;
-5. an application-status tracker (deadline reminder emails and saved-scholarship deadline sorting already exist — see `app/api/cron/deadline-reminders/route.ts`, `app/lib/saved-scholarships.ts`, and the Saved tab on `/scholarships`);
-6. automated tests for matching and parser behavior;
-7. clearer explanations of why an award matched or needs review; and
-8. broader official scholarship coverage without sacrificing provenance.
+1. source accuracy, freshness, and change detection;
+2. better evidence-backed requirement extraction;
+3. synchronization of scholarship answers across devices;
+4. an application-status tracker (deadline reminder emails and saved-scholarship deadline sorting already exist — see `app/api/cron/deadline-reminders/route.ts`, `app/lib/saved-scholarships.ts`, and the Saved tab on `/scholarships`);
+5. automated tests for matching and parser behavior;
+6. clearer explanations of why an award matched or needs review; and
+7. broader official scholarship coverage without sacrificing provenance.
 
 The core measure of quality is not how many awards QScout displays. It is whether a Queen's student can quickly understand which funding routes are worth investigating, why they may qualify, what remains uncertain, and what to do next.
