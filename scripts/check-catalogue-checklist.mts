@@ -6,6 +6,7 @@ import {
   catalogueConfidence,
   emptyContext,
   findQuickWins,
+  initiallyLooksEligible,
   type CatalogueAward,
   type ChecklistItem,
   type ScholarshipContext,
@@ -246,6 +247,94 @@ const identityNoAnswers = { "identity-no-answer-award-identity": "no" };
 check(
   "a \"no\" answer to the identity question flips catalogueEvaluation to not-eligible (identity data can only hard-reject via the student's own explicit answer, never via signal inference alone)",
   catalogueEvaluation(identityNoAnswerAward, baseContext, identityNoAnswers).status === "not-eligible"
+);
+
+// Regression case (live catalogue, Mining Engineering Scholarship): "entering the
+// fourth year" means the student is currently in year 3, about to start year 4 -
+// not that their current year label is literally "fourth". A year-3 student must
+// now look eligible; a year-4 student (already past the transition) must not.
+const miningEngineeringAward = makeAward(
+  "mining-engineering-scholarship",
+  "Established in May 2007 by Bill James, LL.D 1990, and awarded on the basis of academic excellence and demonstrated leadership qualities to a student entering the fourth year of the Mining Engineering program in Smith Engineering. Students should apply by letter, with a resume, to the Robert M. Buchan Department of Mining Engineering by March 31."
+);
+check(
+  "entering the fourth year: a year-3 student (about to enter year 4) now looks eligible",
+  initiallyLooksEligible(miningEngineeringAward, { ...emptyContext, year: "3" })
+);
+check(
+  "entering the fourth year: a year-4 student (already in year 4) no longer looks eligible",
+  !initiallyLooksEligible(miningEngineeringAward, { ...emptyContext, year: "4" })
+);
+
+// Regression case (live catalogue, Ontario Professional Engineers Foundation for
+// Education Scholarships): this award says "entering the first year" but is
+// published on the general current-students catalogue page, so it never gets the
+// audience: "entering-undergrad" tag some other admission-only sources get. There
+// is no "year 0" to shift to for "entering first year" - it must check studyStage
+// instead of year.
+const ontarioEngineersAward = makeAward(
+  "ontario-professional-engineers-foundation-for-education-scholarships",
+  "Ontario Professional Engineers Foundation for Education Admission Scholarships: Established by the Ontario Professional Engineers Foundation for Education and last revised in November 2021. Awarded on the basis of academic excellence, demonstrated leadership ability, and participation in extra-curricular activities to students entering the first year of a Bachelor of Applied Science degree program in Smith Engineering that is accredited by the CEAB."
+);
+check(
+  "entering the first year: an entering-undergrad student (year '1') looks eligible",
+  initiallyLooksEligible(ontarioEngineersAward, { ...emptyContext, studyStage: "entering-undergrad", year: "1" })
+);
+check(
+  "entering the first year: a current-undergrad year-1 student no longer looks eligible (fixes the false positive)",
+  !initiallyLooksEligible(ontarioEngineersAward, { ...emptyContext, studyStage: "current-undergrad", year: "1" })
+);
+
+// Same award, tested through catalogueChecklist/resolveYear (the second call site)
+// to prove studyStage is threaded through there too, not just initiallyLooksEligible.
+const ontarioEngineersEnteringContext: ScholarshipContext = { ...baseContext, studyStage: "entering-undergrad", year: "1" };
+const ontarioEngineersEnteringChecklist = catalogueChecklist(ontarioEngineersAward, ontarioEngineersEnteringContext);
+check(
+  "resolveYear via catalogueChecklist: entering-undergrad studyStage resolves the year signal to met",
+  ontarioEngineersEnteringChecklist.find((item) => item.signal === "year")?.status === "met"
+);
+const ontarioEngineersCurrentContext: ScholarshipContext = { ...baseContext, studyStage: "current-undergrad", year: "1" };
+const ontarioEngineersCurrentChecklist = catalogueChecklist(ontarioEngineersAward, ontarioEngineersCurrentContext);
+check(
+  "resolveYear via catalogueChecklist: current-undergrad year-1 student resolves the year signal to flagged, not met",
+  ontarioEngineersCurrentChecklist.find((item) => item.signal === "year")?.status === "flagged"
+);
+
+// Regression case (live catalogue, Walter Thumm Memorial Scholarship in Physics):
+// "beyond the second year" means the student has progressed past year 2 (year 3
+// or 4), not that their current year label is literally "second". Years 3 and 4
+// must now look eligible; year 2 (not yet past it) must not.
+const walterThummAward = makeAward(
+  "walter-thumm-memorial-scholarship-in-physics",
+  "Established by his family and friends in memory of Walter Thumm, Professor at Queen's until his death in 1977. By his understanding and enjoyment of physics, by his writing, and by his own example, he inspired countless students and teachers of physics. Awarded on the recommendation of the Physics Department to a student beyond the second year who has indicated his/her intention of pursuing a career in teaching physics, preferably at the high school level, and who has a strong aptitude in physics as well as a demonstrated commitment to teaching. Applications should be made prior to 31 March to the Department of Physics, Engineering Physics and Astronomy."
+);
+check(
+  "beyond the second year: a year-3 student now looks eligible",
+  initiallyLooksEligible(walterThummAward, { ...emptyContext, year: "3" })
+);
+check(
+  "beyond the second year: a year-4 student now looks eligible",
+  initiallyLooksEligible(walterThummAward, { ...emptyContext, year: "4" })
+);
+check(
+  "beyond the second year: a year-2 student no longer looks eligible (fixes the previous false positive)",
+  !initiallyLooksEligible(walterThummAward, { ...emptyContext, year: "2" })
+);
+
+// Unchanged-behavior control (live catalogue, Mark Pettit Memorial Prize): "in the
+// third year" must keep matching the student's literal current year - the "in"
+// branch is not touched by this fix.
+const markPettitAward = makeAward(
+  "mark-pettit-memorial-prize",
+  "Established in April 2002 by friends and family in memory of Mark Pettit, B.Sc. (Mechanical Engineering) 2000. Awarded annually to a student in the third year of the Mechanical Engineering program in Smith Engineering who has applied and been accepted into the Queen's Undergraduate Internship Program (QUIP). The candidate should demonstrate an enthusiasm for engineering and a proven record of helping his/her classmates, as well as a solid academic record. Nomination forms are available from the Department of Mechanical Engineering and must be submitted to the Department by 15 April. Selection of the candidate is made by the Head of the Department of Mechanical Engineering in consultation with faculty and students."
+);
+check(
+  "in the third year: a year-3 student still looks eligible (unchanged)",
+  initiallyLooksEligible(markPettitAward, { ...emptyContext, year: "3" })
+);
+check(
+  "in the third year: a year-2 student still does not look eligible (unchanged)",
+  !initiallyLooksEligible(markPettitAward, { ...emptyContext, year: "2" })
 );
 
 if (failures > 0) {

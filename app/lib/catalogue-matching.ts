@@ -107,20 +107,24 @@ function programLooksRelevant(text: string, program: string) {
   return signals.some((signal) => text.includes(signal));
 }
 
-function yearLooksRelevant(text: string, year: string) {
+function yearLooksRelevant(text: string, year: string, studyStage?: string) {
   if (!year) return true;
-  const normalizedYear = year.toLowerCase();
-  const yearNumber = normalizedYear.match(/[1-4]/)?.[0];
+  const yearNumber = Number(year.match(/[1-4]/)?.[0]);
   if (!yearNumber) return true;
-  const explicitYears = [...text.matchAll(/(?:entering|in|beyond|after)\s+(?:the\s+)?(?:first|second|third|fourth|final|graduating)\s+year/g)].map((match) => match[0]);
-  if (explicitYears.length === 0) return true;
-  const names: Record<string, string[]> = { "1": ["first"], "2": ["second"], "3": ["third"], "4": ["fourth", "final", "graduating"] };
-  return explicitYears.some((value) => names[yearNumber].some((name) => value.includes(name)));
+  const matches = [...text.matchAll(/(entering|in|beyond|after)\s+(?:the\s+)?(first|second|third|fourth|final|graduating)\s+year/g)];
+  if (matches.length === 0) return true;
+  const ordinalNumber: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, final: 4, graduating: 4 };
+  return matches.some(([, qualifier, ordinal]) => {
+    const n = ordinalNumber[ordinal];
+    if (qualifier === "entering") return n === 1 ? studyStage === "entering-undergrad" : yearNumber === n - 1;
+    if (qualifier === "in") return yearNumber === n;
+    return yearNumber > n; // "beyond" / "after": has progressed past year n
+  });
 }
 
 export function initiallyLooksEligible(award: CatalogueAward, context: ScholarshipContext) {
   const text = catalogueText(award);
-  if (!programLooksRelevant(text, context.program) || !yearLooksRelevant(text, context.year)) return false;
+  if (!programLooksRelevant(text, context.program) || !yearLooksRelevant(text, context.year, context.studyStage)) return false;
   if (award.audience === "entering-undergrad" && context.studyStage !== "entering-undergrad") return false;
   if (context.studyStage !== "graduate" && /\bgraduate student|graduate program|graduate degree|master'?s|doctoral\b/.test(text) && !/undergraduate|any year of an undergraduate/.test(text)) return false;
   if (context.studyStage === "graduate" && /\bundergraduate student|undergraduate degree|entering first year of an undergraduate\b/.test(text) && !/graduate/.test(text)) return false;
@@ -278,7 +282,7 @@ function resolveProgram(context: ScholarshipContext, text: string): ChecklistIte
 function resolveYear(context: ScholarshipContext, text: string): ChecklistItemStatus {
   if (!context.year) return "unknown";
   // Same defensive note as resolveProgram: initiallyLooksEligible already checked this.
-  return yearLooksRelevant(text, context.year) ? "met" : "flagged";
+  return yearLooksRelevant(text, context.year, context.studyStage) ? "met" : "flagged";
 }
 
 function resolveAcademic(context: ScholarshipContext): ChecklistItemStatus {
