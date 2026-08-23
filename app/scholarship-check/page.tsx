@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
 import Logo from "../components/Logo";
-import { getSupabaseClient, loadProfile } from "../lib/profile";
+import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
 import { scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
 import {
   catalogueApplicationHint,
@@ -34,15 +34,6 @@ type ResolvedAward = {
 };
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
-
-function readJson<T>(value: string | null, fallback: T) {
-  if (!value) return fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
 
 const statusCopy: Record<Evaluation["status"], { heading: string; detail: string; resultTitle: string; resultBody: string }> = {
   match: {

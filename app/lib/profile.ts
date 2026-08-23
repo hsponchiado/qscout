@@ -58,6 +58,15 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
   };
 }
 
+export function readJson<T>(value: string | null, fallback: T): T {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 const LOCAL_SCHOLARSHIP_DATA_KEYS = [
   "qscout-opportunity-types",
   "qscout-scholarship-profile",

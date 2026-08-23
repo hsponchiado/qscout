@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowLeft, Bookmark, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles, TriangleAlert } from "lucide-react";
 import Logo from "../components/Logo";
-import { getSupabaseClient, loadProfile } from "../lib/profile";
+import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward, setApplicationStatus, APPLICATION_STATUS_OPTIONS, type ApplicationStatus } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { scholarships, statusText, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
@@ -182,16 +182,10 @@ export default function ScholarshipMatchesPage() {
   const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
 
   useEffect(() => {
-    try {
-      const storedSpecific = window.localStorage.getItem("qscout-scholarship-specific-answers");
-      if (storedSpecific) {
-        const parsed = JSON.parse(storedSpecific) as Record<string, Record<string, AnswerValue>>;
-        manualStaticAnswersRef.current = parsed;
-        setAnswers((current) => ({ ...current, ...parsed }));
-      }
-      const storedCatalogue = window.localStorage.getItem("qscout-scholarship-catalogue-answers");
-      if (storedCatalogue) setCatalogueAnswers(JSON.parse(storedCatalogue) as Record<string, Record<string, AnswerValue>>);
-    } catch { /* use empty scholarship-specific answers */ }
+    const specific = readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-specific-answers"), {});
+    manualStaticAnswersRef.current = specific;
+    setAnswers((current) => ({ ...current, ...specific }));
+    setCatalogueAnswers(readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-catalogue-answers"), {}));
   }, []);
 
   useEffect(() => {
