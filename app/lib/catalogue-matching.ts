@@ -116,7 +116,10 @@ function yearLooksRelevant(text: string, year: string, studyStage?: string) {
   const ordinalNumber: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, final: 4, graduating: 4 };
   return matches.some(([, qualifier, ordinal]) => {
     const n = ordinalNumber[ordinal];
-    if (qualifier === "entering") return n === 1 ? studyStage === "entering-undergrad" : yearNumber === n - 1;
+    if (qualifier === "entering") {
+      if (n === 1) return studyStage === "entering-undergrad";
+      return studyStage !== "entering-undergrad" && yearNumber === n - 1;
+    }
     if (qualifier === "in") return yearNumber === n;
     return yearNumber > n; // "beyond" / "after": has progressed past year n
   });

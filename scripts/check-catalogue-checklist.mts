@@ -337,6 +337,25 @@ check(
   !initiallyLooksEligible(markPettitAward, { ...emptyContext, year: "2" })
 );
 
+// Regression case (live catalogue, Sandra Rose Onstein award): "entering second
+// year" (n=2, n > 1) must NOT match a student who is still entering-undergrad -
+// that student hasn't even started year 1 yet, let alone being about to start
+// year 2. Onboarding's required year field means an entering-undergrad student
+// naturally has year "1", so without a studyStage guard on every "entering"
+// shift (not just n===1), yearNumber === n - 1 (1 === 1) would wrongly match.
+const sandraRoseOnsteinAward = makeAward(
+  "sandra-rose-onstein-award",
+  "Awarded to students entering second year of any undergraduate degree program."
+);
+check(
+  "entering second year: an entering-undergrad student (year '1', hasn't started year 1) no longer looks eligible",
+  !initiallyLooksEligible(sandraRoseOnsteinAward, { ...emptyContext, studyStage: "entering-undergrad", year: "1" })
+);
+check(
+  "entering second year: a current-undergrad year-1 student (genuinely about to start year 2) still looks eligible",
+  initiallyLooksEligible(sandraRoseOnsteinAward, { ...emptyContext, studyStage: "current-undergrad", year: "1" })
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
