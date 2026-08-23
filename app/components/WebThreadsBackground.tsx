@@ -1,7 +1,6 @@
 // @ts-nocheck
 "use client";
 
-/* eslint-disable react/no-unknown-property */
 import { Canvas, useFrame } from "@react-three/fiber";
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 import { Color, Vector2 } from "three";
