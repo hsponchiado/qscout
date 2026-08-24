@@ -20,7 +20,7 @@ export default function LegalPage() {
         </div>
         <div className="why-qscout-section">
           <h3>What QScout collects</h3>
-          <p>When you create an account, QScout stores your account email and password (via Supabase Auth), and the profile information you provide: your name, program, year, study stage, academic standing, financial need, residency, eligibility groups, preferred funding amount, acceptable application effort, career interests, skills, and excluded scholarship types. QScout also stores which scholarships you&apos;ve saved, their application status, and your notification preferences (deadline reminders and the weekly quick-wins email).</p>
+          <p>When you create an account, QScout stores your account email and password (via Supabase Auth), and the profile information you provide: your name, program, year, study stage, academic standing, financial need, residency, eligibility groups, preferred funding amount, acceptable application effort, career interests, and skills. QScout also stores which scholarships you&apos;ve saved, their application status, and your notification preferences (deadline reminders and the weekly quick-wins email).</p>
         </div>
         <div className="why-qscout-section">
           <h3>What stays on your device</h3>
@@ -28,7 +28,7 @@ export default function LegalPage() {
         </div>
         <div className="why-qscout-section">
           <h3>Who QScout shares data with</h3>
-          <p>QScout uses a small number of service providers, and shares only what each one needs to do its job: Supabase for authentication and database storage (access is restricted to your own account via Row Level Security); Resend for delivering your sign-up confirmation code, deadline reminder emails, and the weekly nudge email; Google Gemini for the optional chat assistant — only if you use it: the messages you type into the chat, plus a limited set of profile fields (your name, program, year, study stage, academic standing, funding amount, application effort, interests, skills, excluded types, and funding-route preferences). QScout itself never includes your residency, financial need, or eligibility-group answers in what it sends to Gemini — but anything you type into the chat is sent as-is, so avoid volunteering sensitive details there. Vercel hosts the application itself. QScout does not sell your data or share it with anyone else.</p>
+          <p>QScout uses a small number of service providers, and shares only what each one needs to do its job: Supabase for authentication and database storage (access is restricted to your own account via Row Level Security); Resend for delivering your sign-up confirmation code, deadline reminder emails, and the weekly nudge email; Google Gemini for the optional chat assistant — only if you use it: the messages you type into the chat, plus a limited set of profile fields (your name, program, year, study stage, academic standing, funding amount, application effort, interests, skills, and funding-route preferences). QScout itself never includes your residency, financial need, or eligibility-group answers in what it sends to Gemini — but anything you type into the chat is sent as-is, so avoid volunteering sensitive details there. Vercel hosts the application itself. QScout does not sell your data or share it with anyone else.</p>
         </div>
         <div className="why-qscout-section">
           <h3>Sensitive information</h3>

@@ -150,9 +150,8 @@ Matching is currently deterministic and rules-based, not AI-generated. It uses a
 - financial need;
 - citizenship or residency;
 - optional eligibility groups;
-- preferred funding amount;
-- acceptable application effort; and
-- excluded scholarship types or conditions.
+- preferred funding amount; and
+- acceptable application effort.
 
 The catalogue should present strong matches before items needing review. A result must not be labelled a strong match merely because it contains generic scholarship wording. Hard requirements should be supported by published evidence.
 
@@ -185,7 +184,7 @@ Run the relevant statements in `supabase/schema.sql` when connecting an older Su
 
 `app/lib/profile.ts` performs a full upsert and includes a fallback for older database schemas. Keep that compatibility path until all active environments have migrated.
 
-The chat assistant (`app/lib/chat.ts`) only ever sends a deliberately narrow subset of this profile to Gemini — `name`, `program`, `year`, `studyStage`, `academicStanding`, `fundingAmount`, `applicationEffort`, `opportunityTypes`, `exclusions`, `interests`, `skills`. `financialNeed`, `residency`, and `eligibilityGroups` are never sent, enforced by an explicit field whitelist (not `Object.entries`) so a caller can't accidentally leak them by passing the full profile object. `scripts/check-chat-prompt.mts` asserts this holds even when a caller tries to smuggle the excluded fields in directly. If a future change needs to send more profile data to Gemini, update that whitelist and its self-check together — don't add a field to `StudentProfile` and assume it's automatically excluded.
+The chat assistant (`app/lib/chat.ts`) only ever sends a deliberately narrow subset of this profile to Gemini — `name`, `program`, `year`, `studyStage`, `academicStanding`, `fundingAmount`, `applicationEffort`, `opportunityTypes`, `interests`, `skills`. `financialNeed`, `residency`, and `eligibilityGroups` are never sent, enforced by an explicit field whitelist (not `Object.entries`) so a caller can't accidentally leak them by passing the full profile object. `scripts/check-chat-prompt.mts` asserts this holds even when a caller tries to smuggle the excluded fields in directly. If a future change needs to send more profile data to Gemini, update that whitelist and its self-check together — don't add a field to `StudentProfile` and assume it's automatically excluded.
 
 Individual scholarship answers are currently saved on the user's device. When changing their storage format:
 
@@ -212,7 +211,7 @@ The current onboarding is scholarship-focused and has four stages:
 1. Name, Queen's program, and year.
 2. Study stage, academic standing, financial need, and residency.
 3. Optional eligibility groups (multi-select — students may select more than one; both onboarding and Settings use a shared toggle-membership pattern, not single-select replacement).
-4. Scholarship preferences, preferred funding amount, acceptable application effort, and exclusions.
+4. Scholarship preferences, preferred funding amount, and acceptable application effort.
 
 Do not restore broad career interests or general skills questions. Every onboarding field should improve scholarship filtering, ranking, or eligibility checking. Settings should mirror these answers so students can update them later.
 
