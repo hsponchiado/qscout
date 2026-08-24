@@ -75,6 +75,7 @@ Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or 
 | `/eligibility` | Scholarship-specific eligibility questions and results |
 | `/settings` | Update profile and scholarship matching answers; sign out |
 | `/why-qscout` | Explains what QScout is, how matching works, and that it is not an official Queen's product |
+| `/legal` | Terms of Service and Privacy Policy |
 | `/api/scholarships` | Fetch and parse the public Queen's current-student scholarship catalogue |
 | `/api/chat` | Signed-in-only chat assistant endpoint, grounded in the live catalogue via Gemini |
 | `/api/cron/deadline-reminders` | Vercel Cron target that emails a one-time reminder ~7 days before a saved scholarship's deadline |

@@ -13,7 +13,8 @@ export default function LegalPage() {
     <div className="why-qscout-top"><Link className="why-qscout-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Legal<span>✦</span></h1><p>Terms of Service and Privacy Policy for QScout. Last updated: August 23, 2026.</p></section>
     <section className="why-qscout-card" aria-label="Legal">
-        <div id="privacy" className="why-qscout-section">
+        <div id="privacy" className="why-qscout-section"><h2>Privacy Policy</h2></div>
+        <div className="why-qscout-section">
           <h3>Who operates QScout</h3>
           <p>QScout is operated by Henrique, an individual developer. QScout is not affiliated with, endorsed by, or operated by Queen&apos;s University.</p>
         </div>
@@ -23,11 +24,11 @@ export default function LegalPage() {
         </div>
         <div className="why-qscout-section">
           <h3>What stays on your device</h3>
-          <p>Your individual answers to scholarship-specific eligibility questions are stored only on your own device (browser local storage), never sent to QScout&apos;s servers, and are cleared automatically when you sign out. They are not synchronized across devices.</p>
+          <p>Your individual answers to scholarship-specific eligibility questions are stored only on your own device (browser local storage), never sent to QScout&apos;s servers, and are cleared automatically when you sign out. They are not synchronized across devices. QScout also keeps a temporary local cache of your profile so pages load without re-fetching it — this cache is cleared on sign-out the same way.</p>
         </div>
         <div className="why-qscout-section">
           <h3>Who QScout shares data with</h3>
-          <p>QScout uses a small number of service providers, and shares only what each one needs to do its job: Supabase for authentication and database storage (access is restricted to your own account via Row Level Security); Resend for delivering your sign-up confirmation code, deadline reminder emails, and the weekly nudge email; Google Gemini for the optional chat assistant — only if you use it, and only a limited set of fields (your name, program, year, study stage, academic standing, funding amount, application effort, interests, skills, and excluded types). Your residency, financial need, and eligibility-group answers are never sent to Gemini, enforced directly in QScout&apos;s code. Vercel hosts the application itself. QScout does not sell your data or share it with anyone else.</p>
+          <p>QScout uses a small number of service providers, and shares only what each one needs to do its job: Supabase for authentication and database storage (access is restricted to your own account via Row Level Security); Resend for delivering your sign-up confirmation code, deadline reminder emails, and the weekly nudge email; Google Gemini for the optional chat assistant — only if you use it: the messages you type into the chat, plus a limited set of profile fields (your name, program, year, study stage, academic standing, funding amount, application effort, interests, skills, excluded types, and funding-route preferences). QScout itself never includes your residency, financial need, or eligibility-group answers in what it sends to Gemini — but anything you type into the chat is sent as-is, so avoid volunteering sensitive details there. Vercel hosts the application itself. QScout does not sell your data or share it with anyone else.</p>
         </div>
         <div className="why-qscout-section">
           <h3>Sensitive information</h3>
@@ -45,7 +46,8 @@ export default function LegalPage() {
           <h3>Contact</h3>
           <p>Questions about this policy: qscout@sponch.dev.</p>
         </div>
-        <div id="terms" className="why-qscout-section">
+        <div id="terms" className="why-qscout-section"><h2>Terms of Service</h2></div>
+        <div className="why-qscout-section">
           <h3>What QScout is</h3>
           <p>QScout is a scholarship discovery and eligibility assistant built for Queen&apos;s University students. QScout is not affiliated with, endorsed by, or operated by Queen&apos;s University.</p>
         </div>

@@ -29,6 +29,7 @@ const fullProfile: StudentProfile = {
   applicationEffort: "automatic",
 };
 
+// If this whitelist changes, update the Gemini disclosure in app/legal/page.tsx too.
 const safe = buildSafeProfileSubset(fullProfile);
 
 check("buildSafeProfileSubset keeps name", safe.name === "Test Student");
