@@ -4,14 +4,14 @@ import type { CatalogueAward } from "./catalogue-matching";
 export type SafeProfile = Partial<Pick<StudentProfile,
   "name" | "program" | "year" | "studyStage" | "academicStanding" |
   "fundingAmount" | "applicationEffort" | "opportunityTypes" |
-  "exclusions" | "interests" | "skills"
+  "interests" | "skills"
 >>;
 
 export type CatalogueAwardWithQScoutUrl = CatalogueAward & { qscoutUrl: string };
 
 export function buildSafeProfileSubset(profile: StudentProfile): SafeProfile {
-  const { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills } = profile;
-  return { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, exclusions, interests, skills };
+  const { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, interests, skills } = profile;
+  return { name, program, year, studyStage, academicStanding, fundingAmount, applicationEffort, opportunityTypes, interests, skills };
 }
 
 function formatProfileLine(label: string, value: string | string[] | undefined): string | null {
@@ -38,7 +38,6 @@ export function buildSystemPrompt(catalogue: CatalogueAwardWithQScoutUrl[], prof
     formatProfileLine("Preferred award size", profile.fundingAmount),
     formatProfileLine("Application effort preference", profile.applicationEffort),
     formatProfileLine("Funding routes of interest", profile.opportunityTypes),
-    formatProfileLine("Exclusions", profile.exclusions),
     formatProfileLine("Interests", profile.interests),
     formatProfileLine("Skills", profile.skills),
   ].filter((line): line is string => line !== null);

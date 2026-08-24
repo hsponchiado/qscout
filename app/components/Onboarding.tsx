@@ -28,7 +28,6 @@ const emptyProfile: StudentProfile = {
   interests: [],
   skills: [],
   opportunityTypes: [],
-  exclusions: [],
   studyStage: "",
   academicStanding: "",
   financialNeed: "",
@@ -123,7 +122,6 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
               <label>Application effort<select value={profile.applicationEffort} onChange={(event) => set("applicationEffort", event.target.value)}><option value="">Choose an answer</option>{applicationEfforts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
             </div>
           </div>
-          <label className={styles.exclude}>Anything you don’t want to see? <em>optional</em><input value={profile.exclusions.join(", ")} onChange={(event) => set("exclusions", event.target.value.split(",").map((value) => value.trim()).filter(Boolean))} placeholder="e.g. awards requiring a separate reference" /></label>
         </div>}
 
         {error && <p className={styles.message}>{error}</p>}

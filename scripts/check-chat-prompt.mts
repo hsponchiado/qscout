@@ -19,7 +19,6 @@ const fullProfile: StudentProfile = {
   interests: ["robotics"],
   skills: ["python"],
   opportunityTypes: ["Queen's scholarships"],
-  exclusions: ["separate reference"],
   studyStage: "current-undergrad",
   academicStanding: "strong",
   financialNeed: "yes",

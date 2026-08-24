@@ -212,7 +212,7 @@ export default function ScholarshipMatchesPage() {
     if (storedProfile) {
       try {
         const profile = JSON.parse(storedProfile) as Partial<ScholarshipContext>;
-        setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes, exclusions: profile.exclusions ?? current.exclusions }));
+        setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes }));
       } catch { /* use the general answers */ }
     }
     fetch("/api/scholarships").then((response) => { if (!response.ok) throw new Error("Catalogue unavailable"); return response.json() as Promise<{ scholarships: CatalogueAward[]; fetchedAt: string }>; }).then((data) => { setCatalogue(data.scholarships); setCatalogueFetchedAt(data.fetchedAt); setCatalogueStatus("ready"); }).catch(() => setCatalogueStatus("offline"));
@@ -251,7 +251,7 @@ export default function ScholarshipMatchesPage() {
     if (!userId) return;
     loadProfile(userId).then((profile) => {
       if (!profile) return;
-      setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes, exclusions: profile.exclusions ?? current.exclusions }));
+      setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes }));
       try { window.sessionStorage.setItem("qscout-scholarship-profile", JSON.stringify(profile)); } catch { /* keep in-memory context only */ }
     });
   }, [userId]);

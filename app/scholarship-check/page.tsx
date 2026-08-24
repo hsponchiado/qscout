@@ -84,7 +84,7 @@ export default function ScholarshipCheckPage() {
       const storedProfile = window.sessionStorage.getItem("qscout-scholarship-profile");
       if (storedProfile) {
         const profile = JSON.parse(storedProfile) as Partial<ScholarshipContext>;
-        setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes, exclusions: profile.exclusions ?? current.exclusions }));
+        setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes }));
       }
     } catch { /* use the default context */ }
 
@@ -97,7 +97,7 @@ export default function ScholarshipCheckPage() {
     if (!userId) return;
     loadProfile(userId).then((profile) => {
       if (!profile) return;
-      setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes, exclusions: profile.exclusions ?? current.exclusions }));
+      setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes }));
     });
   }, [userId]);
 

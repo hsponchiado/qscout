@@ -10,7 +10,6 @@ export type StudentProfile = {
   interests: string[];
   skills: string[];
   opportunityTypes: string[];
-  exclusions: string[];
   studyStage?: string;
   academicStanding?: string;
   financialNeed?: string;
@@ -45,7 +44,6 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
     interests: data.career_interests ?? [],
     skills: data.skills ?? [],
     opportunityTypes: [],
-    exclusions: data.excluded_types ?? [],
     studyStage: data.study_stage ?? undefined,
     academicStanding: data.academic_standing ?? undefined,
     financialNeed: data.financial_need ?? undefined,
@@ -101,7 +99,6 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     year_of_study: Number(profile.year) || null,
     career_interests: profile.interests,
     skills: profile.skills,
-    excluded_types: profile.exclusions,
     study_stage: profile.studyStage ?? null,
     academic_standing: profile.academicStanding ?? null,
     financial_need: profile.financialNeed ?? null,
@@ -128,7 +125,6 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     year_of_study: Number(profile.year) || null,
     career_interests: profile.interests,
     skills: profile.skills,
-    excluded_types: profile.exclusions,
   });
   if (legacy.error) throw legacy.error;
 }

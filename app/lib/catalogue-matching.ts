@@ -20,7 +20,6 @@ export type ScholarshipContext = {
   interests: string[];
   skills: string[];
   opportunityTypes: string[];
-  exclusions: string[];
   financialNeed?: string;
   eligibilityGroups?: string[];
   fundingAmount?: string;
@@ -29,7 +28,7 @@ export type ScholarshipContext = {
 
 export type CatalogueQuestion = ScholarshipQuestion & { signal: string };
 
-export const emptyContext: ScholarshipContext = { studyStage: "current-undergrad", residency: "unsure", academicStanding: "unsure", program: "", year: "", interests: [], skills: [], opportunityTypes: [], exclusions: [], financialNeed: "unsure", eligibilityGroups: [], fundingAmount: "any", applicationEffort: "any" };
+export const emptyContext: ScholarshipContext = { studyStage: "current-undergrad", residency: "unsure", academicStanding: "unsure", program: "", year: "", interests: [], skills: [], opportunityTypes: [], financialNeed: "unsure", eligibilityGroups: [], fundingAmount: "any", applicationEffort: "any" };
 
 const programSignals: Record<string, string[]> = {
   "Art History and Art Conservation": ["art history", "art conservation", "visual art"],
@@ -171,7 +170,6 @@ export function catalogueRelevance(award: CatalogueAward, context: ScholarshipCo
     if (amount !== null && amountBucket(amount) === context.fundingAmount) score += 2;
   }
   if (/research|leadership|community|volunteer|exchange|travel|practicum|design|essay|poetry|music|drama/.test(text) && profileTokens(context.interests).some((token) => text.includes(token))) score += 2;
-  if (context.exclusions.some((exclusion) => text.includes(exclusion.toLowerCase()))) score -= 6;
   if (context.eligibilityGroups?.some((group) => eligibilityGroupSignals[group]?.some((signal) => text.includes(signal)))) score += 4;
   return score;
 }

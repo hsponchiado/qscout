@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const { data: profileRows, error: queryError } = await supabase
     .from("profiles")
-    .select("id, program, year_of_study, career_interests, skills, excluded_types, study_stage, academic_standing, financial_need, residency, eligibility_groups, funding_amount, application_effort")
+    .select("id, program, year_of_study, career_interests, skills, study_stage, academic_standing, financial_need, residency, eligibility_groups, funding_amount, application_effort")
     .eq("profile_nudge_emails_enabled", true);
 
   if (queryError || !profileRows) {
@@ -54,7 +54,6 @@ export async function GET(request: Request) {
       interests: row.career_interests ?? [],
       skills: row.skills ?? [],
       opportunityTypes: [],
-      exclusions: row.excluded_types ?? [],
       financialNeed: row.financial_need ?? emptyContext.financialNeed,
       eligibilityGroups: row.eligibility_groups ?? [],
       fundingAmount: row.funding_amount ?? emptyContext.fundingAmount,
