@@ -70,7 +70,7 @@ export async function GET(request: Request) {
       continue;
     }
 
-    const delivered = await sendProfileNudgeEmail(email, { quickWins });
+    const delivered = await sendProfileNudgeEmail(email, { userId: row.id as string, quickWins });
     if (!delivered) {
       console.error(`[profile-nudges] Resend send failed for user ${row.id}`);
       continue;

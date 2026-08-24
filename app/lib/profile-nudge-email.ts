@@ -1,11 +1,13 @@
 import type { CatalogueAward } from "./catalogue-matching";
 import { getSiteUrl } from "./site-url";
+import { buildUnsubscribeToken } from "./unsubscribe-token";
 
-export type ProfileNudgeEmailInput = { quickWins: CatalogueAward[] };
+export type ProfileNudgeEmailInput = { userId: string; quickWins: CatalogueAward[] };
 
 export function buildProfileNudgeEmail(input: ProfileNudgeEmailInput): { subject: string; html: string } {
-  const { quickWins } = input;
+  const { userId, quickWins } = input;
   const siteUrl = getSiteUrl();
+  const unsubscribeUrl = `${siteUrl}/api/unsubscribe?u=${encodeURIComponent(userId)}&t=nudges&s=${buildUnsubscribeToken(userId, "nudges")}`;
   const count = quickWins.length;
   const subject = `${count} scholarship${count === 1 ? "" : "s"} close to a match on QScout`;
   const listItems = quickWins.slice(0, 5).map((award) => `<li><a href="${siteUrl}/eligibility?kind=catalogue&id=${encodeURIComponent(award.id)}">${award.title}</a></li>`).join("\n    ");
@@ -17,7 +19,7 @@ export function buildProfileNudgeEmail(input: ProfileNudgeEmailInput): { subject
     </ul>
     <p><a href="${siteUrl}/scholarships">Open QScout</a></p>
     <p>QScout is not affiliated with, endorsed by, or operated by Queen's University. This is guidance, not a final decision — always confirm details on the official page before applying.</p>
-    <p>Don't want these emails? Turn them off any time in <a href="${siteUrl}/settings">Settings</a>.</p>
+    <p style="font-size:11px;color:#888">Don't want these emails? <a href="${unsubscribeUrl}" style="color:#888">Unsubscribe</a> or manage all preferences in <a href="${siteUrl}/settings" style="color:#888">Settings</a>.</p>
   `.trim();
   return { subject, html };
 }

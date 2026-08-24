@@ -18,6 +18,12 @@
         "rule": "design-system-radius",
         "value": "8px",
         "createdAt": "2026-08-20T01:24:29.433Z"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#888",
+        "createdAt": "2026-08-24T01:35:41.877Z",
+        "reason": "task brief mandates font-size:11px;color:#888 for CASL-compliant muted unsubscribe link styling in transactional email HTML (not app UI design system)"
       }
     ]
   }

@@ -1,12 +1,14 @@
 import type { CatalogueAward } from "./catalogue-matching";
 import type { ApplicationStatus } from "./saved-scholarships";
 import { getSiteUrl } from "./site-url";
+import { buildUnsubscribeToken } from "./unsubscribe-token";
 
-export type ReminderEmailInput = { award: CatalogueAward; deadlineText: string; daysUntil: number; applicationStatus?: ApplicationStatus };
+export type ReminderEmailInput = { userId: string; award: CatalogueAward; deadlineText: string; daysUntil: number; applicationStatus?: ApplicationStatus };
 
 export function buildReminderEmail(input: ReminderEmailInput): { subject: string; html: string } {
-  const { award, deadlineText, daysUntil, applicationStatus } = input;
+  const { userId, award, deadlineText, daysUntil, applicationStatus } = input;
   const siteUrl = getSiteUrl();
+  const unsubscribeUrl = `${siteUrl}/api/unsubscribe?u=${encodeURIComponent(userId)}&t=reminders&s=${buildUnsubscribeToken(userId, "reminders")}`;
   const closesPhrase = daysUntil === 0 ? "closes today" : `closes in ${daysUntil} ${daysUntil === 1 ? "day" : "days"}`;
   const fromNowPhrase = daysUntil === 0 ? "today" : `${daysUntil} ${daysUntil === 1 ? "day" : "days"} from now`;
   const notStarted = applicationStatus === "not-started";
@@ -20,7 +22,7 @@ export function buildReminderEmail(input: ReminderEmailInput): { subject: string
     <p><a href="${award.sourceUrl}">View official page</a></p>
     <p><a href="${siteUrl}/scholarships?view=saved">Open your saved scholarships in QScout</a></p>
     <p>QScout is not affiliated with, endorsed by, or operated by Queen's University. This is guidance, not a final decision — always confirm details on the official page before applying.</p>
-    <p>Don't want these emails? Turn them off any time in <a href="${siteUrl}/settings">Settings</a>.</p>
+    <p style="font-size:11px;color:#888">Don't want these emails? <a href="${unsubscribeUrl}" style="color:#888">Unsubscribe</a> or manage all preferences in <a href="${siteUrl}/settings" style="color:#888">Settings</a>.</p>
   `.trim();
   return { subject, html };
 }

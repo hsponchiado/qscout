@@ -58,7 +58,7 @@ export async function GET(request: Request) {
       continue;
     }
 
-    const delivered = await sendReminderEmail(email, { award: reminder.award, deadlineText: reminder.deadlineText, daysUntil: reminder.daysUntil, applicationStatus: reminder.applicationStatus });
+    const delivered = await sendReminderEmail(email, { userId: reminder.userId, award: reminder.award, deadlineText: reminder.deadlineText, daysUntil: reminder.daysUntil, applicationStatus: reminder.applicationStatus });
     if (!delivered) {
       console.error(`[deadline-reminders] Resend send failed for award ${reminder.award.id}, user ${reminder.userId}`);
       continue;
