@@ -38,7 +38,12 @@ export default function SettingsPage() {
       if (loaded) setProfile(loaded);
       try {
         const stored = window.sessionStorage.getItem("qscout-scholarship-profile");
-        if (stored) setProfile((current) => current ? { ...current, ...JSON.parse(stored) } : current);
+        if (stored) {
+          const parsed = JSON.parse(stored) as Partial<StudentProfile>;
+          delete parsed.deadlineRemindersEnabled;
+          delete parsed.profileNudgeEmailsEnabled;
+          setProfile((current) => current ? { ...current, ...parsed } : current);
+        }
       } catch { /* use the account profile */ }
       setLoading(false);
     });
