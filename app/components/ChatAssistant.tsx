@@ -33,6 +33,8 @@ export function ChatAssistant() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -50,6 +52,38 @@ export function ChatAssistant() {
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages, sending]);
+
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const getFocusable = () => Array.from(panel.querySelectorAll<HTMLElement>('input, button, a[href], [tabindex]:not([tabindex="-1"])')).filter((element) => !element.hasAttribute("disabled"));
+    getFocusable()[0]?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        launcherRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   if (!userId) return null;
 
@@ -93,12 +127,12 @@ export function ChatAssistant() {
   };
 
   return <>
-    <button type="button" className={styles.launcher} onClick={() => setOpen((value) => !value)} aria-label={open ? "Close chat assistant" : "Open chat assistant"}>
+    <button type="button" className={styles.launcher} ref={launcherRef} onClick={() => setOpen((value) => !value)} aria-label={open ? "Close chat assistant" : "Open chat assistant"}>
       {open ? <X size={20} /> : <MessageCircle size={20} />}
     </button>
-    {open && <div className={styles.panel}>
+    {open && <div className={styles.panel} ref={panelRef} role="dialog" aria-modal="false" aria-label="QScout Assistant">
       <p className={styles.header}>QScout Assistant</p>
-      <div className={styles.messages} ref={listRef}>
+      <div className={styles.messages} ref={listRef} aria-live="polite">
         {messages.length === 0 && <p className={styles.empty}>Ask about scholarships, deadlines, or eligibility.</p>}
         {messages.map((message, index) => (
           <p key={index} className={message.role === "user" ? styles.userMessage : styles.assistantMessage}>
