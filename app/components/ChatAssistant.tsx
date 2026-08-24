@@ -69,7 +69,11 @@ export function ChatAssistant() {
       }
       if (event.key !== "Tab") return;
       const focusable = getFocusable();
-      if (focusable.length === 0) return;
+      if (focusable.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -130,7 +134,7 @@ export function ChatAssistant() {
     <button type="button" className={styles.launcher} ref={launcherRef} onClick={() => setOpen((value) => !value)} aria-label={open ? "Close chat assistant" : "Open chat assistant"}>
       {open ? <X size={20} /> : <MessageCircle size={20} />}
     </button>
-    {open && <div className={styles.panel} ref={panelRef} role="dialog" aria-modal="false" aria-label="QScout Assistant">
+    {open && <div className={styles.panel} ref={panelRef} role="dialog" aria-modal="false" aria-label="QScout Assistant" tabIndex={-1}>
       <p className={styles.header}>QScout Assistant</p>
       <div className={styles.messages} ref={listRef} aria-live="polite">
         {messages.length === 0 && <p className={styles.empty}>Ask about scholarships, deadlines, or eligibility.</p>}
