@@ -143,13 +143,13 @@ export function ChatAssistant() {
             {renderMessageText(message.text)}
           </p>
         ))}
-        {sending && <p className={styles.assistantMessage} aria-label="Assistant is typing">
+        {sending && <p className={styles.assistantMessage} role="img" aria-label="Assistant is typing">
           <span className={styles.typingDot} />
           <span className={styles.typingDot} />
           <span className={styles.typingDot} />
         </p>}
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
       <form onSubmit={send} className={styles.inputRow}>
         <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask a question…" disabled={sending} />
         <button type="submit" disabled={sending || !input.trim()} aria-label="Send"><Send size={16} /></button>

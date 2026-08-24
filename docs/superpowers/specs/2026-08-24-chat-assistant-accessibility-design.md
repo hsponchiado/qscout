@@ -76,6 +76,7 @@ The messages container (`.messages`, already has `ref={listRef}`) gains `aria-li
 - **Send button's `disabled` state changes while the panel is open** (typing/clearing the input, or while a reply is in flight): already handled — see "recomputed on every Tab press" above.
 - **User closes via clicking the launcher/X button instead of Escape**: focus naturally lands on the button already, since clicking a button focuses it in every major browser — no extra code needed for that path, only the Escape path needs an explicit `.focus()` call.
 - **Component unmounts while `open` is true** (e.g. sign-out happens while chat is open, `if (!userId) return null;` fires): the effect's cleanup function removes the `keydown` listener normally via React's unmount cleanup, no leak.
+- **All focusable elements briefly disabled at once** (both the input and send button disable simultaneously the instant a message is submitted): the panel itself gets `tabIndex={-1}` so it can receive programmatic focus as a fallback — if Tab is pressed while the focusable list is empty, focus parks on the panel container (`panel.focus()`) instead of escaping to the browser's default tab order, until a real focusable element exists again. Added in a fix round after the task-level review caught the original design missing this case.
 
 ## Testing / verification
 
