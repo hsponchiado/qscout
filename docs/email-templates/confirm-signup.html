@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Confirm your email</title>
+    <style>
+      @media (max-width: 480px) {
+        .qs-wrap { padding: 28px 16px !important; }
+        .qs-card { padding: 28px 22px !important; }
+        .qs-code { font-size: 30px !important; letter-spacing: 6px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:0;background:#0b0c10;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0c10;">
+      <tr>
+        <td class="qs-wrap" align="center" style="padding:56px 20px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
+            <tr>
+              <td class="qs-card" style="background:#17181d;border:1px solid rgba(255,255,255,.08);border-radius:20px;overflow:hidden;">
+                <div style="height:4px;background:linear-gradient(90deg,#2f6fd6 0%,#eebd31 50%,#ea5169 100%);"></div>
+                <div style="padding:36px 36px 32px;">
+                  <p style="margin:0 0 22px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;font-size:26px;letter-spacing:-.5px;color:#2f6fd6;">qscout</p>
+
+                  <p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ea5169;">Verify your email</p>
+                  <h1 style="margin:0 0 12px;font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;color:#f2f0ea;">Confirm your email</h1>
+                  <p style="margin:0 0 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#a7a29a;">Enter this code in QScout to finish creating your account. It expires in 10 minutes.</p>
+
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:rgba(47,111,214,.10);border:1px solid rgba(47,111,214,.35);border-radius:14px;">
+                    <tr>
+                      <td align="center" style="padding:22px 12px;">
+                        <span class="qs-code" style="font-family:'Courier New',Courier,monospace;font-weight:700;font-size:34px;letter-spacing:10px;color:#eebd31;">{{ .Token }}</span>
+                      </td>
+                    </tr>
+                  </table>
+
+                  <p style="margin:26px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.55;color:#a7a29a;border-top:1px solid rgba(255,255,255,.08);padding-top:20px;">If you didn't try to create a QScout account, you can safely ignore this email. QScout is not affiliated with, endorsed by, or operated by Queen's University.</p>
+                </div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
