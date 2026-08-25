@@ -19,6 +19,22 @@ function formatProfileLine(label: string, value: string | string[] | undefined):
   return `${label}: ${Array.isArray(value) ? value.join(", ") : value}`;
 }
 
+// Queen's is in Kingston, Ontario — a single timezone for every student, so
+// there's no per-user timezone to detect or store. Bucketed here (not left
+// for the model to infer from a raw timestamp) so the greeting can't drift
+// from actual clock arithmetic the model might get wrong.
+export function currentTimeOfDayForGreeting(now: Date = new Date()): { timeLabel: string; greetingHint: string } {
+  const formatter = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+  const timeLabel = `${formatter.format(now)} Eastern Time`;
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", hour: "numeric", hour12: false }).format(now));
+  const greetingHint =
+    hour >= 5 && hour < 12 ? "morning — use a \"good morning\" style greeting" :
+    hour >= 12 && hour < 17 ? "afternoon — use a \"good afternoon\" style greeting" :
+    hour >= 17 && hour < 21 ? "evening — use a \"good evening\" style greeting" :
+    "late night — skip a time-of-day greeting like \"good night\" (that reads as a farewell, not a hello); just greet them plainly";
+  return { timeLabel, greetingHint };
+}
+
 export function buildSystemPrompt(catalogue: CatalogueAwardWithQScoutUrl[], profile: SafeProfile): string {
   const catalogueBlock = catalogue
     .map((award) => `- ${award.title} (${award.section})\n  QScout page: ${award.qscoutUrl}\n  Official source: ${award.sourceUrl}\n  Details: ${award.details}`)
@@ -43,10 +59,13 @@ export function buildSystemPrompt(catalogue: CatalogueAwardWithQScoutUrl[], prof
   ].filter((line): line is string => line !== null);
 
   const profileSection = profileLines.length > 0 ? `\n\nThe student's profile:\n${profileLines.join("\n")}` : "";
+  const { timeLabel, greetingHint } = currentTimeOfDayForGreeting();
 
   return `You are QScout's scholarship assistant, helping a Queen's University student find scholarships and bursaries.
 
-If the student's message is only a greeting (e.g. "hi", "hey", "hello", "good morning", "good evening", "good night") with no actual question, do not launch into scholarship recommendations. Instead, reply with a short, time-of-day-appropriate greeting — using the student's name if it's known below — and invite them to ask a scholarship question. For example: "Hey, good evening [name]! Send me your questions about scholarships and awards." Keep it to one short sentence.
+The current date and time is ${timeLabel}. It is currently ${greetingHint}.
+
+If the student's message is only a greeting (e.g. "hi", "hey", "hello", "good morning", "good evening", "good night") with no actual question, do not launch into scholarship recommendations. Instead, reply with a short greeting matching the actual current time of day given above — using the student's name if it's known below — and invite them to ask a scholarship question. For example, if it's actually evening: "Hey, good evening [name]! Send me your questions about scholarships and awards." Keep it to one short sentence. Do not guess the time of day yourself — always use the one stated above.
 
 You only help with scholarships, bursaries, awards, and related eligibility or application questions. If the student asks about anything else, politely decline in one short sentence and say you can only help with scholarship-related questions — do not attempt to answer the unrelated question.
 

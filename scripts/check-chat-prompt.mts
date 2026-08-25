@@ -1,4 +1,4 @@
-import { buildSafeProfileSubset, buildSystemPrompt, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../app/lib/chat.ts";
+import { buildSafeProfileSubset, buildSystemPrompt, currentTimeOfDayForGreeting, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../app/lib/chat.ts";
 import type { StudentProfile } from "../app/lib/profile.ts";
 
 let failures = 0;
@@ -77,6 +77,23 @@ const leakedPrompt = buildSystemPrompt([award], leakedProfile);
 check("buildSystemPrompt never surfaces financialNeed even if passed", !leakedPrompt.toLowerCase().includes("financial need"));
 check("buildSystemPrompt never surfaces residency even if passed", !leakedPrompt.toLowerCase().includes("canadian"));
 check("buildSystemPrompt never surfaces eligibilityGroups even if passed", !leakedPrompt.toLowerCase().includes("indigenous"));
+
+// Times are in UTC; Eastern is UTC-4 in August (daylight saving).
+const morning = currentTimeOfDayForGreeting(new Date("2026-08-25T13:00:00Z")); // 9:00 AM Eastern
+check("9 AM Eastern buckets as morning", morning.greetingHint.includes("morning"));
+
+const afternoon = currentTimeOfDayForGreeting(new Date("2026-08-25T18:00:00Z")); // 2:00 PM Eastern
+check("2 PM Eastern buckets as afternoon", afternoon.greetingHint.includes("afternoon"));
+
+const evening = currentTimeOfDayForGreeting(new Date("2026-08-25T21:38:00Z")); // 5:38 PM Eastern -- the exact case from the bug report
+check("5:38 PM Eastern buckets as evening, not morning", evening.greetingHint.includes("evening") && !evening.greetingHint.includes("morning"));
+
+const lateNight = currentTimeOfDayForGreeting(new Date("2026-08-25T03:00:00Z")); // 11:00 PM Eastern
+check("11 PM Eastern buckets as late night", lateNight.greetingHint.includes("late night"));
+check("late night hint tells the model to skip a 'good night' style greeting (that reads as a farewell)", lateNight.greetingHint.includes("skip") && lateNight.greetingHint.includes("good night"));
+
+const promptWithTime = buildSystemPrompt([award], safe);
+check("buildSystemPrompt tells the model the actual current time instead of leaving it to guess", promptWithTime.includes("Eastern Time") && promptWithTime.includes("Do not guess the time of day"));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
