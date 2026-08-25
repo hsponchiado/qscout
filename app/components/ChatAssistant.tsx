@@ -89,7 +89,7 @@ export function ChatAssistant() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  if (!userId) return null;
+  if (!userId || !profile) return null;
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
