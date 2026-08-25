@@ -1,5 +1,5 @@
 .container{position:fixed;top:22px;left:50%;transform:translateX(-50%);width:min(1120px,calc(100% - 48px));z-index:30}
-.nav{background:var(--qc-120);border:1px solid var(--qc-168);border-radius:16px;box-shadow:0 18px 48px var(--qc-169);backdrop-filter:blur(18px);position:relative}
+.nav{background:var(--qc-120);border:1px solid var(--qc-168);border-radius:16px;box-shadow:0 18px 48px var(--qc-169);backdrop-filter:blur(18px);position:relative;transition:background-color .2s ease,border-color .2s ease}
 .topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:7px 8px 7px 14px}
 .menu{background:transparent;border:0;color:var(--qc-72);display:grid;place-items:center;height:48px;width:48px;border-radius:10px;cursor:pointer;transition:background-color .15s ease,transform .1s ease}.menu:hover{background:var(--qc-170)}.menu:active{transform:scale(.94)}
 .brand{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;text-decoration:none}.brand img{display:block;width:178px;height:43px;object-fit:contain}
