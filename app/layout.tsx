@@ -5,8 +5,9 @@ import { ThemeToggle } from "./components/ThemeToggle";
 import { ChatAssistant } from "./components/ChatAssistant";
 
 export const metadata: Metadata = {
-  title: "QScout | Scholarships that fit",
-  description: "A personalized scholarship and bursary finder for Queen's students."
+  title: "QScout",
+  description: "A personalized scholarship and bursary finder for Queen's students.",
+  icons: { icon: "/qscout-logo.png" }
 };
 
 const themeInitScript = `try{if(localStorage.getItem("qscout-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
