@@ -134,7 +134,7 @@ export function ChatAssistant() {
     <button type="button" className={styles.launcher} ref={launcherRef} onClick={() => setOpen((value) => !value)} aria-label={open ? "Close chat assistant" : "Open chat assistant"}>
       {open ? <X size={20} /> : <MessageCircle size={20} />}
     </button>
-    {open && <div className={styles.panel} ref={panelRef} role="dialog" aria-modal="false" aria-label="QScout Assistant" tabIndex={-1}>
+    <div className={styles.panel} data-open={open} aria-hidden={!open} ref={panelRef} role="dialog" aria-modal="false" aria-label="QScout Assistant" tabIndex={-1}>
       <p className={styles.header}>QScout Assistant</p>
       <div className={styles.messages} ref={listRef} aria-live="polite">
         {messages.length === 0 && <p className={styles.empty}>Ask about scholarships, deadlines, or eligibility.</p>}
@@ -155,6 +155,6 @@ export function ChatAssistant() {
         <button type="submit" disabled={sending || !input.trim()} aria-label="Send"><Send size={16} /></button>
       </form>
       <p className={styles.disclaimer}>QScout is not affiliated with Queen&apos;s University. Answers are guidance based on published scholarship info — always confirm on the official page.</p>
-    </div>}
+    </div>
   </>;
 }
