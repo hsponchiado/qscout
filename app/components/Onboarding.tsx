@@ -81,7 +81,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <h1>Tell us where you’re headed.</h1>
           <p className={styles.intro}>We’ll use your program and year to remove scholarships that clearly do not fit.</p>
           <div className={styles.fields}>
-            <label>Your name<input autoFocus value={profile.name} onChange={(event) => set("name", event.target.value)} placeholder="e.g. Henrique" /></label>
+            <label>Your name<input autoFocus value={profile.name} onChange={(event) => set("name", event.target.value)} placeholder="e.g. John" /></label>
             <div className={styles.two}>
               <label>Program<select value={profile.program} onChange={(event) => set("program", event.target.value)}><option value="">Choose your program</option>{programs.map((program) => <option value={program} key={program}>{program}</option>)}</select></label>
               <label>Year<select value={profile.year} onChange={(event) => set("year", event.target.value)}><option value="">Choose</option><option value="1">First year</option><option value="2">Second year</option><option value="3">Third year</option><option value="4">Fourth year+</option></select></label>
