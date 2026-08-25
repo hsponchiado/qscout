@@ -29,7 +29,7 @@ export type ScholarshipDefinition = {
 export function statusText(status: EvaluationStatus) {
   if (status === "match") return "Strong match";
   if (status === "not-eligible") return "Doesn’t look eligible";
-  return "Needs review";
+  return "Needs review: answer eligibility check";
 }
 
 export function staticLooksEligible(scholarship: ScholarshipDefinition, answers: Record<string, AnswerValue>) {
