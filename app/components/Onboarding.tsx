@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import type { StudentProfile } from "../lib/profile";
 import Logo from "./Logo";
@@ -39,6 +39,8 @@ const emptyProfile: StudentProfile = {
 
 export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfile) => Promise<void> }) {
   const [step, setStep] = useState(1);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const stepStyle = { "--step-dir": direction === 1 ? "12px" : "-12px" } as CSSProperties;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState<StudentProfile>(emptyProfile);
@@ -74,7 +76,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
         {[1, 2, 3, 4].map((value) => <span className={step >= value ? styles.done : ""} key={value} />)}
       </div>
       <form onSubmit={submit}>
-        {step === 1 && <div className={styles.step}>
+        {step === 1 && <div className={styles.step} style={stepStyle}>
           <p className={styles.eyebrow}>YOUR BASICS</p>
           <h1>Tell us where you’re headed.</h1>
           <p className={styles.intro}>We’ll use your program and year to remove scholarships that clearly do not fit.</p>
@@ -87,7 +89,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           </div>
         </div>}
 
-        {step === 2 && <div className={styles.step}>
+        {step === 2 && <div className={styles.step} style={stepStyle}>
           <p className={styles.eyebrow}>ELIGIBILITY SIGNALS</p>
           <h1>Help us narrow the right awards.</h1>
           <p className={styles.intro}>These answers help QScout hide scholarships that clearly do not apply. “I’m not sure” is always okay.</p>
@@ -101,7 +103,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           </div>
         </div>}
 
-        {step === 3 && <div className={styles.step}>
+        {step === 3 && <div className={styles.step} style={stepStyle}>
           <p className={styles.eyebrow}>OPTIONAL FILTERS</p>
           <h1>Anything else we should consider?</h1>
           <p className={styles.intro}>Select only what you’re comfortable sharing. These answers are optional and help QScout find awards that fit you better.</p>
@@ -110,7 +112,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <p className={styles.helper}>Prefer not to say? Leave these unselected. QScout will still find broad scholarship matches.</p>
         </div>}
 
-        {step === 4 && <div className={styles.step}>
+        {step === 4 && <div className={styles.step} style={stepStyle}>
           <p className={styles.eyebrow}>YOUR FUNDING SEARCH</p>
           <h1>What kind of funding should we find?</h1>
           <p className={styles.intro}>Choose the routes and application styles you want QScout to compare.</p>
@@ -126,8 +128,8 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
 
         {error && <p className={styles.message}>{error}</p>}
         <div className={styles.actions}>
-          {step > 1 ? <button className={styles.back} type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={17} /> Back</button> : <span />}
-          {step < 4 ? <button className={styles.next} type="button" disabled={!valid} onClick={() => setStep(step + 1)}>Continue <ArrowRight size={17} /></button> : <button className={styles.next} disabled={!valid || saving} type="submit">{saving ? "Building your matches…" : "Find my scholarships"} <Sparkles size={16} /></button>}
+          {step > 1 ? <button className={styles.back} type="button" onClick={() => { setDirection(-1); setStep(step - 1); }}><ArrowLeft size={17} /> Back</button> : <span />}
+          {step < 4 ? <button className={styles.next} type="button" disabled={!valid} onClick={() => { setDirection(1); setStep(step + 1); }}>Continue <ArrowRight size={17} /></button> : <button className={styles.next} disabled={!valid || saving} type="submit">{saving ? "Building your matches…" : "Find my scholarships"} <Sparkles size={16} /></button>}
         </div>
       </form>
       <p className={styles.footer}>Your answers stay private and are only used to personalize scholarship matches.</p>
