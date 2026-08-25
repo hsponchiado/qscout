@@ -7,7 +7,7 @@ import { ChatAssistant } from "./components/ChatAssistant";
 export const metadata: Metadata = {
   title: "QScout",
   description: "A personalized scholarship and bursary finder for Queen's students.",
-  icons: { icon: "/qscout-logo.png" }
+  icons: { icon: "/qscout-icon.png" }
 };
 
 const themeInitScript = `try{if(localStorage.getItem("qscout-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
