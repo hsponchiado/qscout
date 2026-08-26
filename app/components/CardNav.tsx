@@ -45,7 +45,7 @@ export function CardNav() {
     if (open) { timeline.reverse(); setOpen(false); } else { timeline.play(); setOpen(true); }
   };
 
-  return <div className={styles.container}>
+  return <div className={styles.container} data-tour-step="nav">
     <nav ref={navRef} className={`${styles.nav} ${open ? styles.open : ""}`} aria-label="QScout navigation">
       <div className={styles.topbar}>
         <button className={styles.menu} type="button" onClick={toggle} aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>

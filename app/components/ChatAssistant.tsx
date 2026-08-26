@@ -131,7 +131,7 @@ export function ChatAssistant() {
   };
 
   return <>
-    <button type="button" className={styles.launcher} ref={launcherRef} onClick={() => setOpen((value) => !value)} aria-label={open ? "Close chat assistant" : "Open chat assistant"}>
+    <button type="button" className={styles.launcher} ref={launcherRef} data-tour-step="chat-launcher" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close chat assistant" : "Open chat assistant"}>
       {open ? <X size={20} /> : <MessageCircle size={20} />}
     </button>
     <div className={styles.panel} data-open={open} aria-hidden={!open} ref={panelRef} role="dialog" aria-modal="false" aria-label="QScout Assistant" tabIndex={-1}>

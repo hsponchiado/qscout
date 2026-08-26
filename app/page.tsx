@@ -7,6 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { Sparkles } from "lucide-react";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
+import { ProductTour } from "./components/ProductTour";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "./lib/profile";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
@@ -109,15 +110,15 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div></div>
+        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div><ProductTour /></div>
 
         <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
-          <div className="scholarship-matcher">
+          <div className="scholarship-matcher" data-tour-step="profile-card">
             <div className="scholarship-guide-heading"><div><p className="type">PERSONALIZED SCHOLARSHIP MATCHER</p><h2>Your scholarship profile is ready</h2><p>QScout will use your program, year, and eligibility answers to narrow the catalogue. Each scholarship can still ask a specific follow-up when needed.</p></div><div className="scholarship-badge"><Sparkles size={18} />Tailored to you</div></div>
-            <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "-"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><div className="scholarship-actions"><button className="scholarship-submit" type="button" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div></div>
+            <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "-"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><div className="scholarship-actions"><button className="scholarship-submit" type="button" data-tour-step="view-scholarships" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div></div>
           </div>
           <div className="scholarship-guide-heading"><div><p className="type">QUEEN’S SCHOLARSHIPS &amp; AWARDS</p><h2 id="scholarship-guide-title">The requirements most awards have in common</h2><p>Use this as a preparation checklist. Every award has its own eligibility rules, and some Queen’s awards require no separate application.</p></div><div className="scholarship-badge"><Sparkles size={18} />Checklist</div></div>
-          <div className="scholarship-grid">{scholarshipRequirements.map((requirement, index) => <div className="scholarship-requirement" key={requirement.label}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{requirement.label}</h3><p>{requirement.detail}</p></div></div>)}</div>
+          <div className="scholarship-grid" data-tour-step="checklist">{scholarshipRequirements.map((requirement, index) => <div className="scholarship-requirement" key={requirement.label}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{requirement.label}</h3><p>{requirement.detail}</p></div></div>)}</div>
           <div className="scholarship-note"><Sparkles size={16} /><p><b>Important:</b> automatic awards do not need a separate application. Need-based bursaries and many named awards may require the SOLUS Financial Aid &amp; Awards Profile or another application.</p></div>
           <div className="scholarship-links"><span>All scholarship requirements and questions appear inside the QScout match workspace.</span></div>
         </section>
