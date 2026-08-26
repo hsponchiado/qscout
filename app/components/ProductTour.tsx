@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import styles from "./ProductTour.module.css";
@@ -18,14 +18,21 @@ const TOUR_STEPS: TourStep[] = [
 const STORAGE_KEY = "qscout-tour-seen";
 const SPOTLIGHT_PADDING = 6;
 const TOOLTIP_GAP = 12;
-const TOOLTIP_WIDTH = 320;
-const TOOLTIP_ESTIMATED_HEIGHT = 180;
+// First-paint guess only -- replaced by the real measured size in useLayoutEffect below.
+const TOOLTIP_INITIAL_SIZE = { width: 320, height: 200 };
 const VIEWPORT_MARGIN = 16;
+// CardNav is a dynamic({ssr:false}) import, so its chunk can still be resolving on a first load.
+const TARGET_RETRIES = 3;
+const TARGET_RETRY_DELAY = 200;
+const TITLE_ID = "qscout-tour-title";
+const BODY_ID = "qscout-tour-body";
+const STEP_COUNT_ID = "qscout-tour-step-count";
 
 export function ProductTour() {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [tooltipSize, setTooltipSize] = useState(TOOLTIP_INITIAL_SIZE);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const triggerButtonRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -54,26 +61,41 @@ export function ProductTour() {
   useEffect(() => {
     if (!active) return;
     const step = TOUR_STEPS[stepIndex];
-    const target = document.querySelector<HTMLElement>(`[data-tour-step="${step.target}"]`);
-    if (!target) {
-      if (stepIndex < TOUR_STEPS.length - 1) {
-        setStepIndex((current) => current + 1);
-        setRect(null);
-      } else finish();
-      return;
-    }
+    let retryTimeout: ReturnType<typeof setTimeout> | undefined;
+    let settleTimeout: ReturnType<typeof setTimeout> | undefined;
+    let updateRect: (() => void) | undefined;
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+    const attempt = (retriesLeft: number) => {
+      const target = document.querySelector<HTMLElement>(`[data-tour-step="${step.target}"]`);
+      if (!target) {
+        // A lazily-mounted target may simply not be in the DOM yet -- retry before giving up on it.
+        if (retriesLeft > 0) {
+          retryTimeout = setTimeout(() => attempt(retriesLeft - 1), TARGET_RETRY_DELAY);
+          return;
+        }
+        if (stepIndex < TOUR_STEPS.length - 1) {
+          setStepIndex((current) => current + 1);
+          setRect(null);
+        } else finish();
+        return;
+      }
 
-    const updateRect = () => setRect(target.getBoundingClientRect());
-    updateRect();
-    const settleTimeout = setTimeout(updateRect, prefersReducedMotion ? 0 : 400);
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
 
-    window.addEventListener("resize", updateRect);
-    window.addEventListener("scroll", updateRect, true);
+      updateRect = () => setRect(target.getBoundingClientRect());
+      updateRect();
+      settleTimeout = setTimeout(updateRect, prefersReducedMotion ? 0 : 400);
+
+      window.addEventListener("resize", updateRect);
+      window.addEventListener("scroll", updateRect, true);
+    };
+    attempt(TARGET_RETRIES);
+
     return () => {
+      clearTimeout(retryTimeout);
       clearTimeout(settleTimeout);
+      if (!updateRect) return;
       window.removeEventListener("resize", updateRect);
       window.removeEventListener("scroll", updateRect, true);
     };
@@ -110,35 +132,53 @@ export function ProductTour() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [active, stepIndex]);
 
+  // Lock page scroll while the tour is open; the overlay already blocks clicks but not wheel/touch.
+  useEffect(() => {
+    if (!active) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [active]);
+
+  // Measure the real card instead of trusting the constants, before the browser paints.
+  // `rect` is a fresh object on every step change, resize, and scroll, so this re-measures whenever
+  // the copy or viewport could have changed height; the bail-out keeps it from looping.
+  useLayoutEffect(() => {
+    const tooltip = tooltipRef.current;
+    if (!active || !rect || !tooltip) return;
+    const { offsetWidth: width, offsetHeight: height } = tooltip;
+    setTooltipSize((current) => (current.width === width && current.height === height ? current : { width, height }));
+  }, [active, rect]);
+
   const step = TOUR_STEPS[stepIndex];
   const isLastStep = stepIndex === TOUR_STEPS.length - 1;
 
   const tooltipStyle = (() => {
     if (!rect) return undefined;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    const placeBelow = spaceBelow >= TOOLTIP_ESTIMATED_HEIGHT || spaceBelow >= spaceAbove;
-    const idealLeft = rect.left + rect.width / 2 - TOOLTIP_WIDTH / 2;
-    const upperBound = Math.max(VIEWPORT_MARGIN, window.innerWidth - TOOLTIP_WIDTH - VIEWPORT_MARGIN);
-    const left = Math.min(Math.max(idealLeft, VIEWPORT_MARGIN), upperBound);
-    return placeBelow
-      ? { top: rect.bottom + TOOLTIP_GAP, left }
-      : { bottom: window.innerHeight - rect.top + TOOLTIP_GAP, left };
+    const { width, height } = tooltipSize;
+    const clamp = (value: number, limit: number) => Math.min(Math.max(value, VIEWPORT_MARGIN), Math.max(VIEWPORT_MARGIN, limit));
+    const spaceBelow = window.innerHeight - rect.bottom - TOOLTIP_GAP - VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - TOOLTIP_GAP - VIEWPORT_MARGIN;
+    const placeBelow = spaceBelow >= height || spaceBelow >= spaceAbove;
+    const idealTop = placeBelow ? rect.bottom + TOOLTIP_GAP : rect.top - TOOLTIP_GAP - height;
+    return {
+      top: clamp(idealTop, window.innerHeight - height - VIEWPORT_MARGIN),
+      left: clamp(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - VIEWPORT_MARGIN),
+    };
   })();
 
   return <>
     <button type="button" className={styles.trigger} ref={triggerButtonRef} onClick={restart}>Show me around</button>
     {active && rect && createPortal(
-      <div className={styles.overlay} role="dialog" aria-label={`QScout tour, step ${stepIndex + 1} of ${TOUR_STEPS.length}`}>
-        <div className={styles.blocker} />
+      <div className={styles.overlay} role="dialog" aria-labelledby={`${STEP_COUNT_ID} ${TITLE_ID}`} aria-describedby={BODY_ID}>
         <div className={styles.spotlight} style={{ top: rect.top - SPOTLIGHT_PADDING, left: rect.left - SPOTLIGHT_PADDING, width: rect.width + SPOTLIGHT_PADDING * 2, height: rect.height + SPOTLIGHT_PADDING * 2 }} />
         <div className={styles.tooltip} ref={tooltipRef} style={tooltipStyle}>
           <div className={styles.tooltipHeader}>
-            <span className={styles.stepCount}>Step {stepIndex + 1} of {TOUR_STEPS.length}</span>
+            <span className={styles.stepCount} id={STEP_COUNT_ID}>Step {stepIndex + 1} of {TOUR_STEPS.length}</span>
             <button type="button" className={styles.close} onClick={finish} aria-label="Close tour"><X size={16} /></button>
           </div>
-          <p className={styles.tooltipTitle}>{step.title}</p>
-          <p className={styles.tooltipBody}>{step.body}</p>
+          <p className={styles.tooltipTitle} id={TITLE_ID}>{step.title}</p>
+          <p className={styles.tooltipBody} id={BODY_ID}>{step.body}</p>
           <div className={styles.tooltipActions}>
             {stepIndex > 0 && <button type="button" className={styles.back} onClick={() => setStepIndex((current) => current - 1)}>Back</button>}
             <button type="button" className={styles.next} ref={nextButtonRef} onClick={() => (isLastStep ? finish() : setStepIndex((current) => current + 1))}>{isLastStep ? "Done" : "Next"}</button>

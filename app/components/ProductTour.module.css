@@ -1,8 +1,7 @@
-.trigger{background:transparent;border:0;color:var(--qc-72);cursor:pointer;font:600 12px 'DM Sans';padding:4px 0;text-decoration:underline;transition:opacity .15s ease}
+.trigger{background:transparent;border:0;color:var(--qc-69);cursor:pointer;font:600 12px 'DM Sans';padding:4px 0;text-decoration:underline;transition:opacity .15s ease}
 .trigger:hover{opacity:.75}
 .trigger:active{opacity:.6}
 .overlay{position:fixed;inset:0;z-index:200}
-.blocker{position:fixed;inset:0;background:transparent;pointer-events:auto}
 .spotlight{position:fixed;border-radius:12px;outline:2px solid var(--qc-72);box-shadow:0 0 0 9999px rgba(11,12,16,.75);pointer-events:auto;transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease}
 .tooltip{position:fixed;width:min(320px,calc(100vw - 32px));background:var(--qc-173);backdrop-filter:blur(20px);border:1px solid var(--qc-158);border-radius:16px;box-shadow:0 24px 70px var(--qc-174);padding:16px;display:flex;flex-direction:column;gap:8px}
 .tooltipHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
