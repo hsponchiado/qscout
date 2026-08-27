@@ -7,6 +7,12 @@ import { scholarships as staticScholarships } from "../../lib/scholarships-data"
 
 const STATIC_AWARDS_URL = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
+// Bounds per-request payload size/cost sent to Gemini. Independent of this route's
+// documented lack of app-level rate limiting (see CLAUDE.md) -- this caps a single
+// request's size, not the number of requests.
+const MAX_MESSAGES = 50;
+const MAX_MESSAGE_LENGTH = 2000;
+
 const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholarship) => ({
   id: scholarship.id,
   section: scholarship.label,
@@ -46,6 +52,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
   const messages = Array.isArray(body.messages) ? body.messages : [];
+  if (messages.length > MAX_MESSAGES || messages.some((message) => typeof message.text !== "string" || message.text.length > MAX_MESSAGE_LENGTH)) {
+    return NextResponse.json({ error: "Message too long or conversation too large." }, { status: 400 });
+  }
   const profile = body.profile ?? {};
   const latestMessage = messages[messages.length - 1];
   if (!latestMessage || latestMessage.role !== "user") {
