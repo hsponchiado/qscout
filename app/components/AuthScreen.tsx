@@ -17,8 +17,12 @@ function readableError(error: unknown, fallback: string) {
 
 const QUEENSU_SUFFIX = "@queensu.ca";
 
-export function AuthScreen() {
-  const [mode, setMode] = useState<"sign-up" | "sign-in">("sign-up");
+type AuthScreenProps = {
+  initialMode?: "sign-up" | "sign-in";
+};
+
+export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
+  const [mode, setMode] = useState<"sign-up" | "sign-in">(initialMode);
   const [step, setStep] = useState<"credentials" | "sent">("credentials");
   const [email, setEmail] = useState("");
   const [signUpLocalPart, setSignUpLocalPart] = useState("");
