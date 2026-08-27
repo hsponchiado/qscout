@@ -43,6 +43,11 @@ export function AuthScreen() {
       setLoading(false);
       return;
     }
+    // Clear any existing session before starting a fresh sign-up. Without this, a leftover session
+    // from earlier in the same browser (a prior account, an interrupted sign-up, etc.) can satisfy
+    // app/page.tsx's own auth check and land the user on onboarding/dashboard for that unrelated,
+    // already-authenticated identity -- before they've entered a code for *this* new account at all.
+    await supabase.auth.signOut();
     const { data, error } = await supabase.auth.signUp({ email: signUpEmail, password, options: { emailRedirectTo: window.location.origin } });
     setLoading(false);
     if (error) setMessage(readableError(error, "Supabase could not create the account. Check your Supabase settings or use Sign in if this email already has an account."));
