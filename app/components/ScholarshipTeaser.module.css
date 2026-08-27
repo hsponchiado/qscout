@@ -1,0 +1,33 @@
+.page{min-height:100vh;display:grid;place-items:center;padding:40px 20px;position:relative}
+.card{width:min(560px,100%);background:var(--qc-173);backdrop-filter:blur(20px);border:1px solid var(--qc-158);border-radius:22px;box-shadow:0 24px 70px var(--qc-174);padding:36px;position:relative}
+.brand{display:flex;align-items:center;gap:8px;color:var(--qc-72);font-family:Newsreader,serif;font-size:25px;font-weight:600}
+.eyebrow{color:var(--qc-175);font-size:10px;font-weight:700;letter-spacing:.12em;margin:36px 0 9px}
+.card h1{color:var(--qc-176);font-family:Newsreader,serif;font-size:32px;letter-spacing:-1px;line-height:1.05;margin:0}
+.intro{color:var(--qc-177);font-size:14px;line-height:1.5;margin:12px 0 24px}
+
+.carousel{align-items:center;display:flex;gap:12px;outline:none}
+.carousel:focus-visible .cardFace{box-shadow:0 0 0 3px var(--qc-182)}
+.arrow{align-items:center;background:var(--qc-179);border:1px solid var(--qc-180);border-radius:999px;color:var(--qc-72);cursor:pointer;display:flex;flex:0 0 auto;height:38px;justify-content:center;width:38px}
+.arrow:hover:not(:disabled){background:var(--qc-199)}
+.arrow:disabled{color:var(--qc-190);cursor:not-allowed;opacity:.5}
+.cardFace{background:var(--qc-179);border:1px solid var(--qc-180);border-radius:16px;display:grid;flex:1 1 auto;gap:10px;min-height:180px;padding:22px;touch-action:pan-y}
+.cardBadge{align-items:center;color:var(--qc-175);display:inline-flex;font-size:10px;font-weight:700;gap:6px;letter-spacing:.08em;text-transform:uppercase}
+.cardFace h2{color:var(--qc-176);font-family:Newsreader,serif;font-size:21px;letter-spacing:-.3px;margin:0}
+.cardFace p{color:var(--qc-177);font-size:13px;line-height:1.5;margin:0}
+.cardValue{color:var(--qc-72);font-size:13px;font-weight:700}
+
+.dots{display:flex;gap:6px;justify-content:center;margin:16px 0 26px}
+.dot,.dotActive{background:var(--qc-180);border:0;border-radius:999px;cursor:pointer;height:6px;padding:0;width:6px}
+.dotActive{background:var(--qc-72);width:18px}
+
+.submit{align-items:center;background:var(--qc-72);border:0;border-radius:9px;color:var(--qc-11);cursor:pointer;display:flex;font:600 13px 'DM Sans',sans-serif;gap:7px;height:46px;justify-content:center;width:100%}
+.submit:hover{background:var(--qc-184)}
+.submit:active{transform:scale(.97)}
+.switch{color:var(--qc-196);font-size:12px;margin:14px 0 0;text-align:center}
+.switch button{background:transparent;border:0;color:var(--qc-72);cursor:pointer;font:700 12px 'DM Sans',sans-serif;padding:0}
+
+@media(max-width:600px){
+  .card{padding:26px 20px}
+  .card h1{font-size:27px}
+  .cardFace{min-height:220px;padding:18px}
+}
