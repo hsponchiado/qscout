@@ -7,6 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { Sparkles } from "lucide-react";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
+import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
 import { ProductTour, type TourStep } from "./components/ProductTour";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "./lib/profile";
 
@@ -60,6 +61,7 @@ export default function HomePage() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [message, setMessage] = useState("Personalized scholarships, bursaries, and awards for your path.");
   const [greeting, setGreeting] = useState("Good morning");
+  const [authMode, setAuthMode] = useState<"teaser" | "sign-up" | "sign-in">("teaser");
 
   useEffect(() => {
     const updateGreeting = () => setGreeting(getKingstonGreeting());
@@ -100,7 +102,12 @@ export default function HomePage() {
   };
 
   if (user === undefined) return null;
-  if (!user) return <AuthScreen />;
+  if (!user) {
+    if (authMode === "teaser") {
+      return <ScholarshipTeaser onCreateAccount={() => setAuthMode("sign-up")} onSignIn={() => setAuthMode("sign-in")} />;
+    }
+    return <AuthScreen initialMode={authMode} />;
+  }
   if (profile === undefined) return null;
   if (!profile) return <Onboarding onComplete={completeOnboarding} />;
 
