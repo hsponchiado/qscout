@@ -104,3 +104,57 @@ create table scholarships (
 -- insert/update/delete policy is defined here — matches the `opportunities` pattern.
 alter table scholarships enable row level security;
 create policy "scholarships are publicly readable" on scholarships for select using (true);
+
+-- Server-only counter backing app-level throttling of pre-auth actions (signup/resend
+-- OTP requests) that Supabase's own per-identifier cooldown doesn't fully cover once
+-- custom SMTP is in use. No owner column and no legitimate client-side use, so RLS
+-- denies everyone; only the service-role client (which bypasses RLS entirely) ever
+-- reads or writes it, via the check_auth_throttle() function below.
+create table auth_throttle (
+  identifier text primary key,
+  attempt_count integer not null default 1,
+  window_start timestamptz not null default now()
+);
+alter table auth_throttle enable row level security;
+create policy "auth_throttle is server-only, no direct client access" on auth_throttle for all using (false);
+
+-- Atomic check-and-increment: resets the counter if the window has elapsed, otherwise
+-- increments it, and reports whether the caller is still within `p_limit` for the
+-- current window. Single upsert statement so concurrent requests can't race past the
+-- limit the way a separate select-then-update from application code could.
+--
+-- Deliberately NOT `security definer`: it runs with the caller's own privileges, so
+-- the table's `using (false)` policy above still applies when this function is
+-- invoked. That's the actual security boundary -- only the service-role client (used
+-- exclusively by app/api/auth/check-otp-throttle/route.ts) can successfully write a
+-- row; a direct anon/authenticated call to this RPC (Postgres auto-exposes it via
+-- PostgREST, so nothing stops the call itself) fails on the underlying insert instead
+-- of succeeding. Adding `security definer` here would let anyone reset or pollute the
+-- counters directly, defeating the whole point.
+create or replace function check_auth_throttle(p_identifier text, p_limit int, p_window_seconds int)
+returns table(allowed boolean, retry_after_seconds int) as $$
+declare
+  v_count int;
+  v_window_start timestamptz;
+  v_now timestamptz := now();
+begin
+  insert into auth_throttle (identifier, attempt_count, window_start)
+  values (p_identifier, 1, v_now)
+  on conflict (identifier) do update
+    set attempt_count = case when auth_throttle.window_start < v_now - (p_window_seconds || ' seconds')::interval
+                          then 1
+                          else auth_throttle.attempt_count + 1
+                        end,
+        window_start = case when auth_throttle.window_start < v_now - (p_window_seconds || ' seconds')::interval
+                          then v_now
+                          else auth_throttle.window_start
+                        end
+  returning auth_throttle.attempt_count, auth_throttle.window_start into v_count, v_window_start;
+
+  if v_count > p_limit then
+    return query select false, greatest(0, p_window_seconds - extract(epoch from (v_now - v_window_start))::int);
+  else
+    return query select true, 0;
+  end if;
+end;
+$$ language plpgsql;

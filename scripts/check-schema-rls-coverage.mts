@@ -27,6 +27,12 @@ const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), 
 // an auth.uid()-scoped policy instead.
 const INTENTIONALLY_PUBLIC_TABLES = ["opportunities", "scholarships"];
 
+// Tables with no owner column and no legitimate client-side access at all --
+// server-only counters/state touched exclusively via the service-role client
+// (which bypasses RLS). Their policy is expected to be an unconditional "false"
+// deny-all, not an auth.uid() check or a public read.
+const SERVICE_ROLE_ONLY_TABLES = ["auth_throttle"];
+
 const tableNames = [...schema.matchAll(/create table (\w+)\s*\(/gi)].map((m) => m[1]);
 check("found at least one table definition in schema.sql (parser sanity check)", tableNames.length > 0);
 
@@ -40,16 +46,21 @@ for (const table of tableNames) {
 
   if (INTENTIONALLY_PUBLIC_TABLES.includes(table)) {
     check(`${table}: is on the intentionally-public allowlist and its policy grants read access to anyone`, !!policyMatch && /using \(true\)/i.test(policyMatch[0]));
+  } else if (SERVICE_ROLE_ONLY_TABLES.includes(table)) {
+    check(`${table}: is on the service-role-only allowlist and its policy denies all client access`, !!policyMatch && /using \(false\)/i.test(policyMatch[0]));
   } else {
-    check(`${table}: not on the public allowlist, so its policy must scope to auth.uid()`, !!policyMatch && /auth\.uid\(\)/i.test(policyMatch[0]));
+    check(`${table}: not on the public or service-role-only allowlist, so its policy must scope to auth.uid()`, !!policyMatch && /auth\.uid\(\)/i.test(policyMatch[0]));
   }
 }
 
-// Guard the allowlist itself: every name on it must be a real table, so a
+// Guard the allowlists themselves: every name on them must be a real table, so a
 // typo or a since-removed table can't silently widen what "intentionally
-// public" covers.
+// public" or "service-role-only" covers.
 for (const name of INTENTIONALLY_PUBLIC_TABLES) {
   check(`public allowlist entry "${name}" matches a real table in schema.sql`, tableNames.includes(name));
+}
+for (const name of SERVICE_ROLE_ONLY_TABLES) {
+  check(`service-role-only allowlist entry "${name}" matches a real table in schema.sql`, tableNames.includes(name));
 }
 
 if (failures > 0) {

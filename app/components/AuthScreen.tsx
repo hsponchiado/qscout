@@ -17,6 +17,30 @@ function readableError(error: unknown, fallback: string) {
 
 const QUEENSU_SUFFIX = "@queensu.ca";
 
+async function checkOtpThrottle(email: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  try {
+    const response = await fetch("/api/auth/check-otp-throttle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (response.status === 429) {
+      const data = await response.json();
+      return { allowed: false, retryAfterSeconds: typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 60 };
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  } catch {
+    // Never block a legitimate signup/resend over our own throttle endpoint failing to
+    // respond -- this is a secondary defense-in-depth check, not the primary gate.
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+}
+
+function cooldownMessage(retryAfterSeconds: number) {
+  const minutes = Math.ceil(retryAfterSeconds / 60);
+  return `Please wait ${minutes <= 1 ? "a minute" : `${minutes} minutes`} before requesting another confirmation email.`;
+}
+
 type AuthScreenProps = {
   initialMode?: "sign-up" | "sign-in";
 };
@@ -45,6 +69,12 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMessage(readableError(error, "We could not sign you in. Check your email and password."));
       setLoading(false);
+      return;
+    }
+    const throttle = await checkOtpThrottle(signUpEmail);
+    if (!throttle.allowed) {
+      setLoading(false);
+      setMessage(cooldownMessage(throttle.retryAfterSeconds));
       return;
     }
     // Clear any existing session before starting a fresh sign-up. Without this, a leftover session
@@ -81,6 +111,12 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
     const supabase = getSupabaseClient();
     if (!supabase) return;
     setLoading(true); setMessage(""); setCode("");
+    const throttle = await checkOtpThrottle(signUpEmail);
+    if (!throttle.allowed) {
+      setLoading(false);
+      setMessage(cooldownMessage(throttle.retryAfterSeconds));
+      return;
+    }
     const { error } = await supabase.auth.resend({ type: "signup", email: signUpEmail });
     setLoading(false);
     if (error) setMessage(readableError(error, "We could not resend the code. Please try again."));
