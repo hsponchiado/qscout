@@ -16,7 +16,7 @@ const eslintConfig = [
     // These two shader-background components need @ts-nocheck: `three` ships
     // no type declarations here, and react-three-fiber's intrinsic elements
     // (<mesh>, <shaderMaterial uniforms=...>) don't type-check without it.
-    files: ["app/components/SilkBackground.tsx", "app/components/WebThreadsBackground.tsx"],
+    files: ["app/components/SilkBackground.tsx", "app/components/AuroraBackground.tsx"],
     rules: { "@typescript-eslint/ban-ts-comment": "off" },
   },
 ];
