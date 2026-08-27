@@ -1,195 +1,195 @@
 {
   "app/api/scholarships/route.ts": {
-    "mtime": 1786569738.0682464,
-    "seen": 1786669791.820791,
-    "ast_hash": "cefd0c23aa7910c9e068b25e66be4a51",
-    "semantic_hash": "cefd0c23aa7910c9e068b25e66be4a51"
+    "mtime": 1787082883.5212426,
+    "seen": 1787847891.267712,
+    "ast_hash": "41b9c3867f788e066ebe5a3e6a01d73c",
+    "semantic_hash": "41b9c3867f788e066ebe5a3e6a01d73c"
   },
   "app/components/AuthScreen.tsx": {
-    "mtime": 1786666219.5467415,
-    "seen": 1786669791.8207932,
-    "ast_hash": "09eeb4dc40c8909188c5364f1fb3ecb2",
-    "semantic_hash": "09eeb4dc40c8909188c5364f1fb3ecb2"
+    "mtime": 1787796468.9977462,
+    "seen": 1787847891.267714,
+    "ast_hash": "8fff39ddb45eda18c5f9f95ea37976d0",
+    "semantic_hash": "8fff39ddb45eda18c5f9f95ea37976d0"
   },
   "app/components/CardNav.tsx": {
-    "mtime": 1786659798.5182264,
-    "seen": 1786669791.820794,
-    "ast_hash": "34826ab47b25a99175cc3c89461f4925",
-    "semantic_hash": "34826ab47b25a99175cc3c89461f4925"
+    "mtime": 1787795037.1643274,
+    "seen": 1787847891.267714,
+    "ast_hash": "59dec22d3eef8d1a0e457a0d627c2478",
+    "semantic_hash": "59dec22d3eef8d1a0e457a0d627c2478"
   },
   "app/components/Logo.tsx": {
     "mtime": 1786564691.3202999,
-    "seen": 1786669791.820794,
+    "seen": 1787847891.2677162,
     "ast_hash": "5b08e73c79011952129cd71efea7d9ea",
     "semantic_hash": "5b08e73c79011952129cd71efea7d9ea"
   },
   "app/components/Onboarding.tsx": {
-    "mtime": 1786666219.547077,
-    "seen": 1786669791.8207948,
-    "ast_hash": "559639181388e5e1e095ab24be7a5507",
-    "semantic_hash": "559639181388e5e1e095ab24be7a5507"
+    "mtime": 1787684498.4400892,
+    "seen": 1787847891.2677162,
+    "ast_hash": "7f7af6e03f05eaf3ea5800655bbec2da",
+    "semantic_hash": "7f7af6e03f05eaf3ea5800655bbec2da"
   },
   "app/components/SilkBackground.tsx": {
-    "mtime": 1786664395.3649662,
-    "seen": 1786669791.820796,
-    "ast_hash": "770f06293bcc30a277b2705396b49f51",
-    "semantic_hash": "770f06293bcc30a277b2705396b49f51"
+    "mtime": 1787501455.809389,
+    "seen": 1787847891.2677178,
+    "ast_hash": "b5a367bc29d6c7ddf369681b45da6bfb",
+    "semantic_hash": "b5a367bc29d6c7ddf369681b45da6bfb"
   },
   "app/components/ThemeToggle.tsx": {
     "mtime": 1786414508.6227968,
-    "seen": 1786669791.820796,
+    "seen": 1787847891.2677178,
     "ast_hash": "0d5fa261cd885f9fae0b2ce0c7af98c4",
     "semantic_hash": "0d5fa261cd885f9fae0b2ce0c7af98c4"
   },
   "app/components/WebThreadsBackground.tsx": {
-    "mtime": 1786664395.368472,
-    "seen": 1786669791.820797,
-    "ast_hash": "df1e50b480e74c2ec4c75be1d1da191e",
-    "semantic_hash": "df1e50b480e74c2ec4c75be1d1da191e"
+    "mtime": 1787501459.197587,
+    "seen": 1787847891.267719,
+    "ast_hash": "98505945b8f61692befcfad0afed9e34",
+    "semantic_hash": "98505945b8f61692befcfad0afed9e34"
   },
   "app/eligibility/page.tsx": {
     "mtime": 1786309779.3092773,
-    "seen": 1786669791.820797,
+    "seen": 1787847891.267719,
     "ast_hash": "2fac10413929f85996e004e01dd79eb5",
     "semantic_hash": "2fac10413929f85996e004e01dd79eb5"
   },
   "app/layout.tsx": {
-    "mtime": 1786414514.6120174,
-    "seen": 1786669791.820798,
-    "ast_hash": "c38ea785b8a181c394d4df8160f17ef5",
-    "semantic_hash": "c38ea785b8a181c394d4df8160f17ef5"
+    "mtime": 1787626217.241479,
+    "seen": 1787847891.26772,
+    "ast_hash": "3ddea2dc74b365f15eec5bd0cd85af55",
+    "semantic_hash": "3ddea2dc74b365f15eec5bd0cd85af55"
   },
   "app/lib/catalogue-matching.ts": {
-    "mtime": 1786666219.548017,
-    "seen": 1786669791.820798,
-    "ast_hash": "60675c758b84d75544407de6b23d86ba",
-    "semantic_hash": "60675c758b84d75544407de6b23d86ba"
+    "mtime": 1787596648.1937215,
+    "seen": 1787847891.267722,
+    "ast_hash": "0e28bb3128ed01370306198a1936d942",
+    "semantic_hash": "0e28bb3128ed01370306198a1936d942"
   },
   "app/lib/deadline.ts": {
-    "mtime": 1786510148.5034149,
-    "seen": 1786669791.8207989,
-    "ast_hash": "18b5c0da62ef10a2f61ecf067bb1ae3b",
-    "semantic_hash": "18b5c0da62ef10a2f61ecf067bb1ae3b"
+    "mtime": 1786738708.695486,
+    "seen": 1787847891.267724,
+    "ast_hash": "7047a3c793c8191c159bd94dda89f281",
+    "semantic_hash": "7047a3c793c8191c159bd94dda89f281"
   },
   "app/lib/profile.ts": {
-    "mtime": 1786547845.006926,
-    "seen": 1786669791.8208,
-    "ast_hash": "234dbe0544dfb88eb8db5cecae7ffdbf",
-    "semantic_hash": "234dbe0544dfb88eb8db5cecae7ffdbf"
+    "mtime": 1787596648.1953762,
+    "seen": 1787847891.267725,
+    "ast_hash": "bcf93f72053258f8f4b9cac05fdcb82b",
+    "semantic_hash": "bcf93f72053258f8f4b9cac05fdcb82b"
   },
   "app/lib/saved-scholarships.ts": {
-    "mtime": 1786510148.5036848,
-    "seen": 1786669791.820801,
-    "ast_hash": "5397ddfa9e93eff757ccc504e987f83b",
-    "semantic_hash": "5397ddfa9e93eff757ccc504e987f83b"
+    "mtime": 1787188780.4412906,
+    "seen": 1787847891.2677271,
+    "ast_hash": "925a8300b590412124287931d56745da",
+    "semantic_hash": "925a8300b590412124287931d56745da"
   },
   "app/lib/scholarship-profile.ts": {
     "mtime": 1786666219.5483177,
-    "seen": 1786669791.820801,
+    "seen": 1787847891.2677279,
     "ast_hash": "33ebde394a125380c45dc08815b94e21",
     "semantic_hash": "33ebde394a125380c45dc08815b94e21"
   },
   "app/lib/scholarships-data.ts": {
-    "mtime": 1786568573.2848363,
-    "seen": 1786669791.820802,
-    "ast_hash": "fa0d7f83126da2fd10e5e3d6c3e0847e",
-    "semantic_hash": "fa0d7f83126da2fd10e5e3d6c3e0847e"
+    "mtime": 1787695394.596224,
+    "seen": 1787847891.26773,
+    "ast_hash": "6f7425f6a7acdf6f300a7d4ca03986d1",
+    "semantic_hash": "6f7425f6a7acdf6f300a7d4ca03986d1"
   },
   "app/page.tsx": {
-    "mtime": 1786666219.5487452,
-    "seen": 1786669791.8208032,
-    "ast_hash": "80de5d349f739341e2a06fa577e54465",
-    "semantic_hash": "80de5d349f739341e2a06fa577e54465"
+    "mtime": 1787795037.1681004,
+    "seen": 1787847891.267734,
+    "ast_hash": "1486784fe4952435828ae24ab66ecc17",
+    "semantic_hash": "1486784fe4952435828ae24ab66ecc17"
   },
   "app/scholarship-check/page.tsx": {
-    "mtime": 1786639192.9117644,
-    "seen": 1786669791.8208032,
-    "ast_hash": "fbe744ff9746a39e86e32d2075234f7d",
-    "semantic_hash": "fbe744ff9746a39e86e32d2075234f7d"
+    "mtime": 1787596648.196229,
+    "seen": 1787847891.267734,
+    "ast_hash": "e3215b1154082c331a661a36ff457a53",
+    "semantic_hash": "e3215b1154082c331a661a36ff457a53"
   },
   "app/scholarship/page.tsx": {
     "mtime": 1786309779.3115027,
-    "seen": 1786669791.820804,
+    "seen": 1787847891.267735,
     "ast_hash": "46a9a73c7deb8f37b98e3559b5138c08",
     "semantic_hash": "46a9a73c7deb8f37b98e3559b5138c08"
   },
   "app/scholarships/page.tsx": {
-    "mtime": 1786666219.549338,
-    "seen": 1786669791.820805,
-    "ast_hash": "680989e5e77b6f2226526fd3c1e348f6",
-    "semantic_hash": "680989e5e77b6f2226526fd3c1e348f6"
+    "mtime": 1787795037.1687136,
+    "seen": 1787847891.267735,
+    "ast_hash": "47776d24ddfedf65e450a5f93b904daf",
+    "semantic_hash": "47776d24ddfedf65e450a5f93b904daf"
   },
   "app/settings/page.tsx": {
-    "mtime": 1786659798.5200605,
-    "seen": 1786669791.820805,
-    "ast_hash": "155fc34b28123ae6f99843c80e2181db",
-    "semantic_hash": "155fc34b28123ae6f99843c80e2181db"
+    "mtime": 1787596648.197474,
+    "seen": 1787847891.267736,
+    "ast_hash": "88d2f4b5dbd481df598f82abae9d3778",
+    "semantic_hash": "88d2f4b5dbd481df598f82abae9d3778"
   },
   "app/why-qscout/page.tsx": {
-    "mtime": 1786666219.5496557,
-    "seen": 1786669791.8208058,
-    "ast_hash": "da22153081f29ca5464d1d56aa893486",
-    "semantic_hash": "da22153081f29ca5464d1d56aa893486"
+    "mtime": 1787154155.5121608,
+    "seen": 1787847891.2677372,
+    "ast_hash": "7bfbfc6461d20dbf19d4252b9d5bc7b1",
+    "semantic_hash": "7bfbfc6461d20dbf19d4252b9d5bc7b1"
   },
   "eslint.config.mjs": {
     "mtime": 1786664502.4781122,
-    "seen": 1786669791.8208058,
+    "seen": 1787847891.267738,
     "ast_hash": "3ff0340d3bf3f1d6374f32697dbd36c6",
     "semantic_hash": "3ff0340d3bf3f1d6374f32697dbd36c6"
   },
   "next-env.d.ts": {
     "mtime": 1786309779.3124883,
-    "seen": 1786669791.820807,
+    "seen": 1787847891.267738,
     "ast_hash": "ba64ff7d54714a8f64db89b1003207d8",
     "semantic_hash": "ba64ff7d54714a8f64db89b1003207d8"
   },
   "next.config.ts": {
     "mtime": 1786309779.312601,
-    "seen": 1786669791.820808,
+    "seen": 1787847891.2677388,
     "ast_hash": "cbc33d9231e89f47814b7819bec5e968",
     "semantic_hash": "cbc33d9231e89f47814b7819bec5e968"
   },
   "package.json": {
     "mtime": 1786309779.3134043,
-    "seen": 1786669791.820808,
+    "seen": 1787847891.2677388,
     "ast_hash": "7f9041838a6cd4d542627b5abc60dad0",
     "semantic_hash": "7f9041838a6cd4d542627b5abc60dad0"
   },
   "scripts/check-catalogue-question-relevance.mts": {
-    "mtime": 1786663727.717778,
-    "seen": 1786669791.820809,
-    "ast_hash": "51322c5666cca85fc7e59c9286275dad",
-    "semantic_hash": "51322c5666cca85fc7e59c9286275dad"
+    "mtime": 1787418423.0903528,
+    "seen": 1787847891.267741,
+    "ast_hash": "74f838019689c84bbe2180ac20736e4c",
+    "semantic_hash": "74f838019689c84bbe2180ac20736e4c"
   },
   "tsconfig.json": {
     "mtime": 1786309779.320645,
-    "seen": 1786669791.82081,
+    "seen": 1787847891.267748,
     "ast_hash": "84a77862839eb7db8d985b9923a07685",
     "semantic_hash": "84a77862839eb7db8d985b9923a07685"
   },
   ".claude/settings.local.json": {
     "mtime": 1786593695.0677,
-    "seen": 1786669791.820789,
+    "seen": 1787847891.267704,
     "ast_hash": "9012ca1d50e422af3f3c4163ae2b4605",
     "semantic_hash": "9012ca1d50e422af3f3c4163ae2b4605"
   },
   "supabase/schema.sql": {
-    "mtime": 1786589105.8400548,
-    "seen": 1786669791.820809,
-    "ast_hash": "76b269d78406d5464c472f5899caa9df",
-    "semantic_hash": "76b269d78406d5464c472f5899caa9df"
+    "mtime": 1787235368.1301734,
+    "seen": 1787847891.2677472,
+    "ast_hash": "e475f8b3bf7657dec5d569618320d298",
+    "semantic_hash": "e475f8b3bf7657dec5d569618320d298"
   },
   "CLAUDE.md": {
-    "mtime": 1786665595.9185157,
-    "seen": 1786669791.820811,
-    "ast_hash": "8b3592e12cb83e96c399263479a7c460",
-    "semantic_hash": "8b3592e12cb83e96c399263479a7c460"
+    "mtime": 1787800354.1112983,
+    "seen": 1787847891.267749,
+    "ast_hash": "d53774ee348d69df3a4d88445a9e0448",
+    "semantic_hash": "d53774ee348d69df3a4d88445a9e0448"
   },
   "README.md": {
     "mtime": 1786663995.527463,
     "seen": 1786669791.820811,
     "ast_hash": "863b6e1e702920c95925d8d008804546",
-    "semantic_hash": "863b6e1e702920c95925d8d008804546"
+    "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-08-11-saved-scholarships.md": {
     "mtime": 1786499762.3542569,
@@ -251,12 +251,6 @@
     "ast_hash": "27ac1a49b372b4e53b25518ce3b7507f",
     "semantic_hash": "27ac1a49b372b4e53b25518ce3b7507f"
   },
-  "public/campusjot-logo.png": {
-    "mtime": 1786309779.3165772,
-    "seen": 1786669791.820818,
-    "ast_hash": "429eda90e6633c0c3171c0f3d5c8b081",
-    "semantic_hash": "429eda90e6633c0c3171c0f3d5c8b081"
-  },
   "public/qscout-logo-dark.png": {
     "mtime": 1786564682.5954952,
     "seen": 1786669791.820819,
@@ -268,5 +262,479 @@
     "seen": 1786669791.8208199,
     "ast_hash": "85e47823cb2740ff359b904b6ec2a05f",
     "semantic_hash": "85e47823cb2740ff359b904b6ec2a05f"
+  },
+  ".impeccable/config.json": {
+    "mtime": 1787592785.5723078,
+    "seen": 1787847891.2677069,
+    "ast_hash": "d9e7313d45ba3f69a4f0d1131bb08f8a",
+    "semantic_hash": "d9e7313d45ba3f69a4f0d1131bb08f8a"
+  },
+  ".impeccable/design.json": {
+    "mtime": 1787024379.729234,
+    "seen": 1787847891.2677078,
+    "ast_hash": "9f58e4509597292796431f256ba63ba2",
+    "semantic_hash": "9f58e4509597292796431f256ba63ba2"
+  },
+  "app/api/chat/route.ts": {
+    "mtime": 1787151728.3996804,
+    "seen": 1787847891.267709,
+    "ast_hash": "18c61a652dc6569038a1669d7f178e93",
+    "semantic_hash": "18c61a652dc6569038a1669d7f178e93"
+  },
+  "app/api/cron/deadline-reminders/route.ts": {
+    "mtime": 1787592785.573334,
+    "seen": 1787847891.26771,
+    "ast_hash": "3d840e0d3f447a6fb8ec2b6c0b7dc5c1",
+    "semantic_hash": "3d840e0d3f447a6fb8ec2b6c0b7dc5c1"
+  },
+  "app/api/cron/profile-nudges/route.ts": {
+    "mtime": 1787596648.1897051,
+    "seen": 1787847891.267711,
+    "ast_hash": "e2a65cd16092faef08f18d5948c2af04",
+    "semantic_hash": "e2a65cd16092faef08f18d5948c2af04"
+  },
+  "app/api/cron/scrape-scholarships/route.ts": {
+    "mtime": 1787082883.5208285,
+    "seen": 1787847891.267711,
+    "ast_hash": "746595bd94c6b3500614da13e9c9ef8b",
+    "semantic_hash": "746595bd94c6b3500614da13e9c9ef8b"
+  },
+  "app/api/unsubscribe/route.ts": {
+    "mtime": 1787592785.5743973,
+    "seen": 1787847891.267713,
+    "ast_hash": "306d4f979f897a039dab50e2cef59429",
+    "semantic_hash": "306d4f979f897a039dab50e2cef59429"
+  },
+  "app/components/ChatAssistant.tsx": {
+    "mtime": 1787795037.1651711,
+    "seen": 1787847891.267715,
+    "ast_hash": "3a0a89665fb5a2b39085e0a27c93603c",
+    "semantic_hash": "3a0a89665fb5a2b39085e0a27c93603c"
+  },
+  "app/components/ProductTour.tsx": {
+    "mtime": 1787795549.6385167,
+    "seen": 1787847891.2677171,
+    "ast_hash": "e94b2194f3efb3018bbe3dc816ad80bc",
+    "semantic_hash": "e94b2194f3efb3018bbe3dc816ad80bc"
+  },
+  "app/legal/page.tsx": {
+    "mtime": 1787596648.1928496,
+    "seen": 1787847891.267722,
+    "ast_hash": "b6ce4848af4507e03e2026255a07a366",
+    "semantic_hash": "b6ce4848af4507e03e2026255a07a366"
+  },
+  "app/lib/chat.ts": {
+    "mtime": 1787797614.6850424,
+    "seen": 1787847891.267723,
+    "ast_hash": "6c07110e4e551b3a225c03c535fe138c",
+    "semantic_hash": "6c07110e4e551b3a225c03c535fe138c"
+  },
+  "app/lib/deadline-reminders.ts": {
+    "mtime": 1787188780.435533,
+    "seen": 1787847891.267723,
+    "ast_hash": "e26e611a0e8a985f0f1e3e35b9cdd95c",
+    "semantic_hash": "e26e611a0e8a985f0f1e3e35b9cdd95c"
+  },
+  "app/lib/profile-nudge-email.ts": {
+    "mtime": 1787592785.5747595,
+    "seen": 1787847891.267724,
+    "ast_hash": "24931072c12769b99f355088eb1dcfbf",
+    "semantic_hash": "24931072c12769b99f355088eb1dcfbf"
+  },
+  "app/lib/reminder-email.ts": {
+    "mtime": 1787592785.5752075,
+    "seen": 1787847891.2677262,
+    "ast_hash": "a04e422b58bb167f94d5757896672af5",
+    "semantic_hash": "a04e422b58bb167f94d5757896672af5"
+  },
+  "app/lib/scholarship-scraper.ts": {
+    "mtime": 1787082883.5216289,
+    "seen": 1787847891.2677288,
+    "ast_hash": "e0a560f990a221a324b9536a1841d63c",
+    "semantic_hash": "e0a560f990a221a324b9536a1841d63c"
+  },
+  "app/lib/scholarship-sync.ts": {
+    "mtime": 1787082883.5219631,
+    "seen": 1787847891.2677288,
+    "ast_hash": "b93f3824f3413d56b9c86807ac4ce21e",
+    "semantic_hash": "b93f3824f3413d56b9c86807ac4ce21e"
+  },
+  "app/lib/site-url.ts": {
+    "mtime": 1786755456.6823678,
+    "seen": 1787847891.267731,
+    "ast_hash": "f5ede489bab66b15b06ac4e4ec318e02",
+    "semantic_hash": "f5ede489bab66b15b06ac4e4ec318e02"
+  },
+  "app/lib/supabase-admin.ts": {
+    "mtime": 1786755456.6826916,
+    "seen": 1787847891.267731,
+    "ast_hash": "658903ad4fde7751130847e97cd436e5",
+    "semantic_hash": "658903ad4fde7751130847e97cd436e5"
+  },
+  "app/lib/unsubscribe-columns.ts": {
+    "mtime": 1787592785.5761328,
+    "seen": 1787847891.267732,
+    "ast_hash": "9431db7659406f6cb8d22670f7f011bf",
+    "semantic_hash": "9431db7659406f6cb8d22670f7f011bf"
+  },
+  "app/lib/unsubscribe-token.ts": {
+    "mtime": 1787592785.5763488,
+    "seen": 1787847891.267732,
+    "ast_hash": "9065f65f531e13cdfefc6489036128a7",
+    "semantic_hash": "9065f65f531e13cdfefc6489036128a7"
+  },
+  "app/lib/use-canvas-frameloop.ts": {
+    "mtime": 1787023696.8217242,
+    "seen": 1787847891.267733,
+    "ast_hash": "b423bde7243c38b289ec6791ede4c0de",
+    "semantic_hash": "b423bde7243c38b289ec6791ede4c0de"
+  },
+  "app/sitemap.ts": {
+    "mtime": 1787688879.8461492,
+    "seen": 1787847891.267736,
+    "ast_hash": "03a0bb58086011e00e9ed1fd694d4c58",
+    "semantic_hash": "03a0bb58086011e00e9ed1fd694d4c58"
+  },
+  "scripts/check-api-route-auth-guards.mts": {
+    "mtime": 1787691082.424066,
+    "seen": 1787847891.26774,
+    "ast_hash": "deadafeae73156114475d2f357212505",
+    "semantic_hash": "deadafeae73156114475d2f357212505"
+  },
+  "scripts/check-catalogue-checklist.mts": {
+    "mtime": 1787514446.1102931,
+    "seen": 1787847891.26774,
+    "ast_hash": "36cb006cc1e7d3a0430600c3e10ca7aa",
+    "semantic_hash": "36cb006cc1e7d3a0430600c3e10ca7aa"
+  },
+  "scripts/check-chat-prompt.mts": {
+    "mtime": 1787797624.1213007,
+    "seen": 1787847891.267742,
+    "ast_hash": "936a5c80d667ba222aa3ebc48e848b9e",
+    "semantic_hash": "936a5c80d667ba222aa3ebc48e848b9e"
+  },
+  "scripts/check-deadline-extraction.mts": {
+    "mtime": 1786738708.6965144,
+    "seen": 1787847891.267742,
+    "ast_hash": "be9d044690d4b1c513e598cbcac99431",
+    "semantic_hash": "be9d044690d4b1c513e598cbcac99431"
+  },
+  "scripts/check-deadline-reminders.mts": {
+    "mtime": 1787188780.4753091,
+    "seen": 1787847891.2677429,
+    "ast_hash": "b7d3abef2c5af03982f7c03b0865f6e7",
+    "semantic_hash": "b7d3abef2c5af03982f7c03b0865f6e7"
+  },
+  "scripts/check-funding-amount-matching.mts": {
+    "mtime": 1786924403.4790347,
+    "seen": 1787847891.2677429,
+    "ast_hash": "94fdb0083cdfb06cb854e31762a0234d",
+    "semantic_hash": "94fdb0083cdfb06cb854e31762a0234d"
+  },
+  "scripts/check-profile-nudge-email.mts": {
+    "mtime": 1787592785.577607,
+    "seen": 1787847891.267744,
+    "ast_hash": "9a11e9e74bd85f4e28fbc45a1dcf2967",
+    "semantic_hash": "9a11e9e74bd85f4e28fbc45a1dcf2967"
+  },
+  "scripts/check-reminder-email.mts": {
+    "mtime": 1787592785.5780857,
+    "seen": 1787847891.267745,
+    "ast_hash": "7b68d3cda123361523a8f982aa93e8a3",
+    "semantic_hash": "7b68d3cda123361523a8f982aa93e8a3"
+  },
+  "scripts/check-schema-rls-coverage.mts": {
+    "mtime": 1787691051.5757785,
+    "seen": 1787847891.267745,
+    "ast_hash": "dceadf35a3d30371d3d7565726e0d149",
+    "semantic_hash": "dceadf35a3d30371d3d7565726e0d149"
+  },
+  "scripts/check-scholarship-sync.mts": {
+    "mtime": 1787082883.5222998,
+    "seen": 1787847891.267746,
+    "ast_hash": "87fc51cb9e4efc6d8c724c8fdcd7edd7",
+    "semantic_hash": "87fc51cb9e4efc6d8c724c8fdcd7edd7"
+  },
+  "scripts/check-unsubscribe-route.mts": {
+    "mtime": 1787592785.5784743,
+    "seen": 1787847891.267746,
+    "ast_hash": "22e3970cd467381d572d2786ab8c4a19",
+    "semantic_hash": "22e3970cd467381d572d2786ab8c4a19"
+  },
+  "scripts/check-unsubscribe-token.mts": {
+    "mtime": 1787592785.5786834,
+    "seen": 1787847891.2677472,
+    "ast_hash": "5902817b5fa149e81cd8233e62e31f26",
+    "semantic_hash": "5902817b5fa149e81cd8233e62e31f26"
+  },
+  "vercel.json": {
+    "mtime": 1787235368.1308708,
+    "seen": 1787847891.267749,
+    "ast_hash": "e3562614094b842c1acb7ddafb3b58d4",
+    "semantic_hash": "e3562614094b842c1acb7ddafb3b58d4"
+  },
+  "DESIGN.md": {
+    "mtime": 1787024357.0580947,
+    "seen": 1787847891.2677498,
+    "ast_hash": "423e47651bf3c8aa4da7073ab87927ae",
+    "semantic_hash": "423e47651bf3c8aa4da7073ab87927ae"
+  },
+  "PRODUCT.md": {
+    "mtime": 1787020928.7710843,
+    "seen": 1787847891.2677498,
+    "ast_hash": "455c6264eeef0f11d1cbf6b09b287414",
+    "semantic_hash": "455c6264eeef0f11d1cbf6b09b287414"
+  },
+  "docs/audits/2026-08-24-apple-design-ui-audit.md": {
+    "mtime": 1787621801.9906976,
+    "seen": 1787847891.267751,
+    "ast_hash": "c4de92d24f286dddeea2877a3750d686",
+    "semantic_hash": "c4de92d24f286dddeea2877a3750d686"
+  },
+  "docs/email-templates/confirm-signup.html": {
+    "mtime": 1787685190.9893174,
+    "seen": 1787847891.267751,
+    "ast_hash": "c2d1269c4415ab28625ace0914d726bb",
+    "semantic_hash": "c2d1269c4415ab28625ace0914d726bb"
+  },
+  "docs/superpowers/plans/2026-08-14-deadline-extraction.md": {
+    "mtime": 1786738730.3391535,
+    "seen": 1787847891.267752,
+    "ast_hash": "21214f9ad9ffe6f6853d0ff0898dbdd2",
+    "semantic_hash": "21214f9ad9ffe6f6853d0ff0898dbdd2"
+  },
+  "docs/superpowers/plans/2026-08-14-deadline-reminder-emails.md": {
+    "mtime": 1786744523.4215462,
+    "seen": 1787847891.267752,
+    "ast_hash": "4ed258f47e4f1914e6c8800438465108",
+    "semantic_hash": "4ed258f47e4f1914e6c8800438465108"
+  },
+  "docs/superpowers/plans/2026-08-16-funding-amount-matching.md": {
+    "mtime": 1786923563.17646,
+    "seen": 1787847891.267753,
+    "ast_hash": "d8dbb0d19601312222692f40b5c68845",
+    "semantic_hash": "d8dbb0d19601312222692f40b5c68845"
+  },
+  "docs/superpowers/plans/2026-08-16-signup-otp-code.md": {
+    "mtime": 1786917819.3982468,
+    "seen": 1787847891.267755,
+    "ast_hash": "df47926a83a0fbe0ad68062ad065155a",
+    "semantic_hash": "df47926a83a0fbe0ad68062ad065155a"
+  },
+  "docs/superpowers/plans/2026-08-17-chat-assistant.md": {
+    "mtime": 1786999371.741605,
+    "seen": 1787847891.267755,
+    "ast_hash": "ffbe87d6967bb740b00b56502446f7fe",
+    "semantic_hash": "ffbe87d6967bb740b00b56502446f7fe"
+  },
+  "docs/superpowers/plans/2026-08-18-chat-in-app-scholarship-links.md": {
+    "mtime": 1787105102.4947922,
+    "seen": 1787847891.267756,
+    "ast_hash": "0318a29bd71189ce3795d4bf576e2e20",
+    "semantic_hash": "0318a29bd71189ce3795d4bf576e2e20"
+  },
+  "docs/superpowers/plans/2026-08-18-match-score-checklist.md": {
+    "mtime": 1787090818.080616,
+    "seen": 1787847891.267756,
+    "ast_hash": "dbda6ed5708e37e48761520bee6b8562",
+    "semantic_hash": "dbda6ed5708e37e48761520bee6b8562"
+  },
+  "docs/superpowers/plans/2026-08-18-scholarship-catalogue-persistence.md": {
+    "mtime": 1787079685.1859322,
+    "seen": 1787847891.267757,
+    "ast_hash": "2e6ec88a3075e7d69429f545187f06a7",
+    "semantic_hash": "2e6ec88a3075e7d69429f545187f06a7"
+  },
+  "docs/superpowers/plans/2026-08-19-application-tracker.md": {
+    "mtime": 1787188780.4717424,
+    "seen": 1787847891.267757,
+    "ast_hash": "0653b00ca2eca511a20515c8a82683f9",
+    "semantic_hash": "0653b00ca2eca511a20515c8a82683f9"
+  },
+  "docs/superpowers/plans/2026-08-19-profile-nudges.md": {
+    "mtime": 1787198564.7590246,
+    "seen": 1787847891.2677581,
+    "ast_hash": "f0510349d0a28566d1695aab7fb5825e",
+    "semantic_hash": "f0510349d0a28566d1695aab7fb5825e"
+  },
+  "docs/superpowers/plans/2026-08-20-question-relevance-regexes.md": {
+    "mtime": 1787242994.5933878,
+    "seen": 1787847891.267759,
+    "ast_hash": "387f353a333c3e1916e0c77d433e9577",
+    "semantic_hash": "387f353a333c3e1916e0c77d433e9577"
+  },
+  "docs/superpowers/plans/2026-08-21-eligibility-groups-multiselect.md": {
+    "mtime": 1787354067.949177,
+    "seen": 1787847891.267759,
+    "ast_hash": "c01838bfd48a71a6ccd8f403d7700d6e",
+    "semantic_hash": "c01838bfd48a71a6ccd8f403d7700d6e"
+  },
+  "docs/superpowers/plans/2026-08-23-email-unsubscribe-link.md": {
+    "mtime": 1787535031.8397083,
+    "seen": 1787847891.26776,
+    "ast_hash": "9012d73a249e2b3782620df1605216e2",
+    "semantic_hash": "9012d73a249e2b3782620df1605216e2"
+  },
+  "docs/superpowers/plans/2026-08-23-entering-year-matching-fix.md": {
+    "mtime": 1787505816.6491156,
+    "seen": 1787847891.26776,
+    "ast_hash": "0963c90f4b186b5d0172c8cf185a52e6",
+    "semantic_hash": "0963c90f4b186b5d0172c8cf185a52e6"
+  },
+  "docs/superpowers/plans/2026-08-23-legal-page.md": {
+    "mtime": 1787530571.6483886,
+    "seen": 1787847891.267761,
+    "ast_hash": "4a021b593e751a669dc57bd1fb22f8a2",
+    "semantic_hash": "4a021b593e751a669dc57bd1fb22f8a2"
+  },
+  "docs/superpowers/plans/2026-08-24-chat-assistant-accessibility.md": {
+    "mtime": 1787600682.1264794,
+    "seen": 1787847891.267761,
+    "ast_hash": "de98c59c617a3f4798d09580fc4087b2",
+    "semantic_hash": "de98c59c617a3f4798d09580fc4087b2"
+  },
+  "docs/superpowers/plans/2026-08-24-remove-exclusions-field.md": {
+    "mtime": 1787594179.988154,
+    "seen": 1787847891.267762,
+    "ast_hash": "902a7585ff78ed2044a1cedd921ed187",
+    "semantic_hash": "902a7585ff78ed2044a1cedd921ed187"
+  },
+  "docs/superpowers/plans/2026-08-26-product-tour.md": {
+    "mtime": 1787769051.1862826,
+    "seen": 1787847891.267762,
+    "ast_hash": "861e68b9e5f17bf59f40635803620157",
+    "semantic_hash": "861e68b9e5f17bf59f40635803620157"
+  },
+  "docs/superpowers/plans/2026-08-26-scholarships-tour.md": {
+    "mtime": 1787795037.1693056,
+    "seen": 1787847891.267763,
+    "ast_hash": "867895d83b61c844ca0182731f7f0315",
+    "semantic_hash": "867895d83b61c844ca0182731f7f0315"
+  },
+  "docs/superpowers/specs/2026-08-14-deadline-extraction-design.md": {
+    "mtime": 1786736059.7404258,
+    "seen": 1787847891.2677639,
+    "ast_hash": "f99890ab0e3b702f2091efe45925d806",
+    "semantic_hash": "f99890ab0e3b702f2091efe45925d806"
+  },
+  "docs/superpowers/specs/2026-08-14-deadline-reminder-emails-design.md": {
+    "mtime": 1786742463.3720984,
+    "seen": 1787847891.2677639,
+    "ast_hash": "583cc528bc337e303938a86cb35e35a2",
+    "semantic_hash": "583cc528bc337e303938a86cb35e35a2"
+  },
+  "docs/superpowers/specs/2026-08-16-funding-amount-matching-design.md": {
+    "mtime": 1786923366.6072216,
+    "seen": 1787847891.267765,
+    "ast_hash": "5fd816623f8a3b7ef0a0b608c94e159e",
+    "semantic_hash": "5fd816623f8a3b7ef0a0b608c94e159e"
+  },
+  "docs/superpowers/specs/2026-08-16-signup-otp-code-design.md": {
+    "mtime": 1786917635.409894,
+    "seen": 1787847891.267765,
+    "ast_hash": "8fcbcd5ac318dae81b38ff11379dc2fa",
+    "semantic_hash": "8fcbcd5ac318dae81b38ff11379dc2fa"
+  },
+  "docs/superpowers/specs/2026-08-17-chat-assistant-design.md": {
+    "mtime": 1786998454.3958035,
+    "seen": 1787847891.267766,
+    "ast_hash": "25dc897cefe575e3340ee4043737ae23",
+    "semantic_hash": "25dc897cefe575e3340ee4043737ae23"
+  },
+  "docs/superpowers/specs/2026-08-18-chat-in-app-scholarship-links-design.md": {
+    "mtime": 1787104552.5245705,
+    "seen": 1787847891.267766,
+    "ast_hash": "a8d6b58cdaa5caf3108b7710c55ff8f2",
+    "semantic_hash": "a8d6b58cdaa5caf3108b7710c55ff8f2"
+  },
+  "docs/superpowers/specs/2026-08-18-match-score-checklist-design.md": {
+    "mtime": 1787093280.0300312,
+    "seen": 1787847891.267767,
+    "ast_hash": "bdf0ec6be910921b68f67584b0ed3a93",
+    "semantic_hash": "bdf0ec6be910921b68f67584b0ed3a93"
+  },
+  "docs/superpowers/specs/2026-08-18-scholarship-catalogue-persistence-design.md": {
+    "mtime": 1787079254.9610512,
+    "seen": 1787847891.267767,
+    "ast_hash": "48fe6535bbc6ec182971ffa9045ef817",
+    "semantic_hash": "48fe6535bbc6ec182971ffa9045ef817"
+  },
+  "docs/superpowers/specs/2026-08-19-application-tracker-design.md": {
+    "mtime": 1787162364.3532143,
+    "seen": 1787847891.2677681,
+    "ast_hash": "067c0284b500e909c3c90a9b4326bd29",
+    "semantic_hash": "067c0284b500e909c3c90a9b4326bd29"
+  },
+  "docs/superpowers/specs/2026-08-19-profile-nudges-design.md": {
+    "mtime": 1787198038.51551,
+    "seen": 1787847891.267769,
+    "ast_hash": "67b106b067918d418748a99f1389fb76",
+    "semantic_hash": "67b106b067918d418748a99f1389fb76"
+  },
+  "docs/superpowers/specs/2026-08-20-question-relevance-regexes-design.md": {
+    "mtime": 1787241921.905234,
+    "seen": 1787847891.267769,
+    "ast_hash": "c14c8028aef11c7c1c2f0fb734273041",
+    "semantic_hash": "c14c8028aef11c7c1c2f0fb734273041"
+  },
+  "docs/superpowers/specs/2026-08-21-eligibility-groups-multiselect-design.md": {
+    "mtime": 1787352845.4449303,
+    "seen": 1787847891.26777,
+    "ast_hash": "8a64a9d22e15814f9525b4b95de12d48",
+    "semantic_hash": "8a64a9d22e15814f9525b4b95de12d48"
+  },
+  "docs/superpowers/specs/2026-08-23-email-unsubscribe-link-design.md": {
+    "mtime": 1787534871.2843397,
+    "seen": 1787847891.26777,
+    "ast_hash": "d1743e872b020eb4a03d1a1caa5b7fe2",
+    "semantic_hash": "d1743e872b020eb4a03d1a1caa5b7fe2"
+  },
+  "docs/superpowers/specs/2026-08-23-entering-year-matching-fix-design.md": {
+    "mtime": 1787505438.0320628,
+    "seen": 1787847891.2677708,
+    "ast_hash": "e04c2b4ce700d94e736b30ce53f262bd",
+    "semantic_hash": "e04c2b4ce700d94e736b30ce53f262bd"
+  },
+  "docs/superpowers/specs/2026-08-23-legal-page-design.md": {
+    "mtime": 1787530256.4044669,
+    "seen": 1787847891.2677708,
+    "ast_hash": "db9e428b0491d940441dd460bca2b91c",
+    "semantic_hash": "db9e428b0491d940441dd460bca2b91c"
+  },
+  "docs/superpowers/specs/2026-08-24-chat-assistant-accessibility-design.md": {
+    "mtime": 1787612392.0768142,
+    "seen": 1787847891.267772,
+    "ast_hash": "60fb2607664820e2b8f8e4e894eca599",
+    "semantic_hash": "60fb2607664820e2b8f8e4e894eca599"
+  },
+  "docs/superpowers/specs/2026-08-24-remove-exclusions-field-design.md": {
+    "mtime": 1787594025.3527193,
+    "seen": 1787847891.267772,
+    "ast_hash": "ae7218bc76aa5cbfb2606d2648bd29a9",
+    "semantic_hash": "ae7218bc76aa5cbfb2606d2648bd29a9"
+  },
+  "docs/superpowers/specs/2026-08-26-product-tour-design.md": {
+    "mtime": 1787768756.5665483,
+    "seen": 1787847891.267773,
+    "ast_hash": "bd4d0c2a210c8b12db04983f386516bd",
+    "semantic_hash": "bd4d0c2a210c8b12db04983f386516bd"
+  },
+  "docs/superpowers/specs/2026-08-26-scholarships-tour-design.md": {
+    "mtime": 1787795037.169844,
+    "seen": 1787847891.2677739,
+    "ast_hash": "8dcc1b8f6cad231eee5bb475bd6d8db2",
+    "semantic_hash": "8dcc1b8f6cad231eee5bb475bd6d8db2"
+  },
+  "public/google17d1fb29ccabe9a6.html": {
+    "mtime": 1787688390.1785026,
+    "seen": 1787847891.2677739,
+    "ast_hash": "a64cd5c1fc6f17127d804e51a6a590cc",
+    "semantic_hash": "a64cd5c1fc6f17127d804e51a6a590cc"
+  },
+  "public/qscout-icon.png": {
+    "mtime": 1787626531.7238464,
+    "seen": 1787847891.267775,
+    "ast_hash": "2d78a99857d8e27c096c1b4fa0dc4f9b",
+    "semantic_hash": "2d78a99857d8e27c096c1b4fa0dc4f9b"
   }
 }
