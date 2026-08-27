@@ -22,6 +22,7 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
   );
   const [index, setIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const dragStartX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -41,7 +42,13 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
     };
   }, []);
 
-  const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(query.matches);
+    const update = () => setPrefersReducedMotion(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const goTo = (nextIndex: number) => {
     setIndex(Math.min(Math.max(nextIndex, 0), cards.length - 1));
@@ -78,9 +85,9 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
       <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
       <section className={styles.card}>
         <div className={styles.brand}><Logo /></div>
-        <p className={styles.eyebrow}>BUILT FOR QUEEN&apos;S STUDENTS</p>
-        <h1>See what&apos;s out there.</h1>
-        <p className={styles.intro}>A few of the scholarships and bursaries currently published for Queen&apos;s students. Browse a few, then create an account to see which ones fit you.</p>
+        <p className={styles.eyebrow}>BUILT FOR QUEEN’S STUDENTS</p>
+        <h1>See what’s out there.</h1>
+        <p className={styles.intro}>A few of the scholarships and bursaries currently published for Queen’s students. Browse a few, then create an account to see which ones fit you.</p>
 
         <div
           className={styles.carousel}
@@ -99,9 +106,9 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
           </button>
           <div
             className={styles.cardFace}
-            style={prefersReducedMotion() ? undefined : { transform: `translateX(${dragOffset}px)`, transition: isDragging ? "none" : "transform 0.2s ease" }}
+            style={prefersReducedMotion ? undefined : { transform: `translateX(${dragOffset}px)`, transition: isDragging ? "none" : "transform 0.2s ease" }}
           >
-            <span className={styles.cardBadge}><Sparkles size={14} />Published by Queen&apos;s</span>
+            <span className={styles.cardBadge}><Sparkles size={14} />Published by Queen’s</span>
             <h2>{card.title}</h2>
             <p>{card.blurb}</p>
             {card.value && <span className={styles.cardValue}>{card.value}</span>}
