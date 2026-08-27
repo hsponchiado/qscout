@@ -3,6 +3,11 @@ import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 import { sources } from "../../lib/scholarship-scraper";
 import type { CatalogueAward } from "../../lib/catalogue-matching";
 
+// The underlying data only changes once/day (the cron scraper), so cache this route's
+// response instead of hitting Supabase on every call -- this is the public, unauthenticated
+// endpoint the signed-out ScholarshipTeaser fetches on every page load.
+export const revalidate = 86400;
+
 function toCatalogueAward(row: Record<string, unknown>): CatalogueAward {
   return {
     id: row.id as string,
