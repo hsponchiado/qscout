@@ -6,7 +6,9 @@ import { X } from "lucide-react";
 import styles from "./ProductTour.module.css";
 
 export type TourStep = { target: string; title: string; body: string };
-type ProductTourProps = { steps: TourStep[]; storageKey: string };
+// `autoStart` defaults to true; pass false to suppress the first-visit auto-open (e.g. when the page
+// was deep-linked into and is already doing its own scroll/highlight work) without disabling the tour.
+type ProductTourProps = { steps: TourStep[]; storageKey: string; autoStart?: boolean };
 
 const SPOTLIGHT_PADDING = 6;
 const TOOLTIP_GAP = 12;
@@ -20,7 +22,7 @@ const TITLE_ID = "qscout-tour-title";
 const BODY_ID = "qscout-tour-body";
 const STEP_COUNT_ID = "qscout-tour-step-count";
 
-export function ProductTour({ steps, storageKey }: ProductTourProps) {
+export function ProductTour({ steps, storageKey, autoStart = true }: ProductTourProps) {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -30,12 +32,13 @@ export function ProductTour({ steps, storageKey }: ProductTourProps) {
   const tooltipRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!autoStart) return;
     try {
       if (!localStorage.getItem(storageKey)) setActive(true);
     } catch {
       // localStorage unavailable (e.g. private browsing) -- skip auto-start, "Show me around" still works
     }
-  }, [storageKey]);
+  }, [storageKey, autoStart]);
 
   const finish = () => {
     setActive(false);
@@ -75,7 +78,13 @@ export function ProductTour({ steps, storageKey }: ProductTourProps) {
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
 
-      updateRect = () => setRect(target.getBoundingClientRect());
+      // Re-query rather than closing over `target`: on /scholarships the card list can re-sort or
+      // re-filter while the tour is open, leaving the captured node relocated or detached (a detached
+      // node measures all-zero) with no scroll event -- scroll is locked -- to correct it.
+      updateRect = () => {
+        const current = document.querySelector<HTMLElement>(`[data-tour-step="${step.target}"]`);
+        if (current) setRect(current.getBoundingClientRect());
+      };
       updateRect();
       settleTimeout = setTimeout(updateRect, prefersReducedMotion ? 0 : 400);
 
@@ -91,7 +100,10 @@ export function ProductTour({ steps, storageKey }: ProductTourProps) {
       window.removeEventListener("resize", updateRect);
       window.removeEventListener("scroll", updateRect, true);
     };
-  }, [active, stepIndex, steps]);
+    // Depend on primitives, not the `steps` array identity: an inline array literal from a future
+    // caller would otherwise re-run this (and re-fire scrollIntoView) on every parent re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, stepIndex, steps[stepIndex]?.target, steps.length]);
 
   useEffect(() => {
     if (!active) return;
@@ -141,6 +153,9 @@ export function ProductTour({ steps, storageKey }: ProductTourProps) {
     const { offsetWidth: width, offsetHeight: height } = tooltip;
     setTooltipSize((current) => (current.width === width && current.height === height ? current : { width, height }));
   }, [active, rect]);
+
+  // TypeScript can't stop a caller passing `[]`; bail before `step.title` would throw.
+  if (steps.length === 0) return null;
 
   const step = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;

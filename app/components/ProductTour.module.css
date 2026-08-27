@@ -3,7 +3,7 @@
 .trigger:active{opacity:.6}
 .overlay{position:fixed;inset:0;z-index:200}
 .spotlight{position:fixed;border-radius:12px;outline:2px solid var(--qc-72);box-shadow:0 0 0 9999px rgba(11,12,16,.75);pointer-events:auto;transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease}
-.tooltip{position:fixed;width:min(320px,calc(100vw - 32px));background:var(--qc-173);backdrop-filter:blur(20px);border:1px solid var(--qc-158);border-radius:16px;box-shadow:0 24px 70px var(--qc-174);padding:16px;display:flex;flex-direction:column;gap:8px}
+.tooltip{position:fixed;width:min(320px,calc(100vw - 32px));background:var(--qc-173);backdrop-filter:blur(20px);border:1px solid var(--qc-180);border-radius:16px;box-shadow:0 24px 70px var(--qc-174);padding:16px;display:flex;flex-direction:column;gap:8px}
 .tooltipHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .stepCount{color:var(--qc-177);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .close{background:transparent;border:0;color:var(--qc-177);cursor:pointer;display:grid;place-items:center;padding:2px;transition:color .15s ease,transform .1s ease}
@@ -12,8 +12,8 @@
 .tooltipTitle{color:var(--qc-176);font-family:Newsreader,serif;font-size:16px;font-weight:600;margin:0}
 .tooltipBody{color:var(--qc-183);font-size:13px;line-height:1.45;margin:0}
 .tooltipActions{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
-.back{background:transparent;border:1px solid var(--qc-158);border-radius:8px;color:var(--qc-183);cursor:pointer;font:600 12px 'DM Sans';padding:8px 14px;transition:background-color .15s ease,transform .1s ease}
-.back:hover{background:var(--qc-179)}
+.back{background:transparent;border:1px solid var(--qc-180);border-radius:8px;color:var(--qc-183);cursor:pointer;font:600 12px 'DM Sans';padding:8px 14px;transition:background-color .15s ease,transform .1s ease}
+.back:hover{background:var(--qc-207)}
 .back:active{transform:scale(.96)}
 .next{background:var(--qc-72);border:0;border-radius:8px;color:var(--qc-11);cursor:pointer;font:600 12px 'DM Sans';padding:8px 14px;transition:background-color .15s ease,transform .1s ease}
 .next:hover{background:var(--qc-184)}

@@ -41,10 +41,10 @@ function eligibilityHref(kind: "static" | "catalogue", id: string) {
 const defaultAnswers = Object.fromEntries(scholarships.map((scholarship) => [scholarship.id, {}])) as Record<string, Record<string, AnswerValue>>;
 
 const SCHOLARSHIPS_TOUR_STEPS: TourStep[] = [
-  { target: "tabs", title: "Filter your matches", body: "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." },
   { target: "summary", title: "Your numbers at a glance", body: "See how many strong matches you have, how many still need review, and how many funding routes exist in total." },
+  { target: "tabs", title: "Filter your matches", body: "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." },
   { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
-  { target: "card", title: "Reading a result", body: "Save an award with the bookmark icon, check its match status, and open the eligibility check to confirm you qualify." },
+  { target: "card", title: "Reading a result", body: "Each card shows its match status, a bookmark icon to keep the award in your Saved tab, and an eligibility check for the questions that decide whether you qualify." },
 ];
 
 function savedKey(kind: "static" | "catalogue", id: string) {
@@ -188,6 +188,12 @@ export default function ScholarshipMatchesPage() {
   const [applicationStatuses, setApplicationStatuses] = useState<Map<string, ApplicationStatus>>(new Map());
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
+  // Read in the render body, not an effect: ProductTour's own auto-start effect runs before the
+  // effect below that parses this param into state, so the decision has to be ready at mount time.
+  // A chat-assistant deep link is already scrolling, focusing and glow-highlighting one card --
+  // auto-opening the tour on top of that would lock scroll, dim the page, break the focus trap
+  // (the highlighted card is outside the tooltip), and expire the glow before the tour ends.
+  const hasHighlightParam = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("highlight");
 
   useEffect(() => {
     const specific = readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-specific-answers"), {});
@@ -416,7 +422,7 @@ export default function ScholarshipMatchesPage() {
     <div className="scholarship-page-top"><Link className="scholarship-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="scholarship-page-hero"><p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p><h1>Find funding that fits<span>✦</span></h1><p>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p></section>
     <section className="scholarship-page-card" aria-labelledby="matches-title">
-      <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p></div><ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" /><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
+      <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p><ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam} /></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
       {userId && quickWins.length > 0 && !nudgeDismissed && <div className="scholarship-quickwins-banner"><div><Sparkles size={16} /><span>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open eligibility check to find out.</span></div><details><summary>Show best matches <ChevronDown size={15} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details><button type="button" onClick={() => setNudgeDismissed(true)}>Dismiss</button></div>}
       <div className="scholarship-summary" data-tour-step="summary"><div><strong>{totalMatches}</strong><span>strong matches</span></div><div><strong>{totalReviews}</strong><span>to review</span></div><div><strong>{totalRoutes}</strong><span>funding routes</span></div></div>
       <div className="scholarship-tabs" data-tour-step="tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button><button className={view === "saved" ? "active" : ""} type="button" onClick={() => setView("saved")}>Saved <span>{savedKeys.size}</span></button></div>
