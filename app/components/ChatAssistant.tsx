@@ -49,6 +49,15 @@ export function ChatAssistant() {
     else setProfile(null);
   }, [userId]);
 
+  // Onboarding saves a profile without a full page reload, so `userId` never changes here
+  // to re-trigger the effect above -- listen for the save directly instead.
+  useEffect(() => {
+    if (!userId) return;
+    const onProfileSaved = () => loadProfile(userId).then(setProfile);
+    window.addEventListener("qscout-profile-saved", onProfileSaved);
+    return () => window.removeEventListener("qscout-profile-saved", onProfileSaved);
+  }, [userId]);
+
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages, sending]);

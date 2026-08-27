@@ -30,6 +30,10 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const triggerButtonRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  // Tracks whether the spotlight was ever actually shown this run, so a run that never found any
+  // step's target (e.g. a slow-mounting dynamic import racing the auto-start on a fresh account)
+  // doesn't get silently marked "seen" -- it should be free to retry on the next page load instead.
+  const hasShownStepRef = useRef(false);
 
   useEffect(() => {
     if (!autoStart) return;
@@ -40,15 +44,18 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
     }
   }, [storageKey, autoStart]);
 
-  const finish = () => {
+  const finish = (markSeen = true) => {
     setActive(false);
     setStepIndex(0);
     setRect(null);
-    try { localStorage.setItem(storageKey, "true"); } catch { /* best-effort */ }
+    if (markSeen) {
+      try { localStorage.setItem(storageKey, "true"); } catch { /* best-effort */ }
+    }
     triggerButtonRef.current?.focus();
   };
 
   const restart = () => {
+    hasShownStepRef.current = false;
     setStepIndex(0);
     setActive(true);
   };
@@ -73,6 +80,7 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
         if (!lastRect || !rectsEqual(lastRect, nextRect)) {
           lastRect = nextRect;
           setRect(nextRect);
+          hasShownStepRef.current = true;
         }
       }
       rafId = requestAnimationFrame(trackPosition);
@@ -89,7 +97,7 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
         if (stepIndex < steps.length - 1) {
           setStepIndex((current) => current + 1);
           setRect(null);
-        } else finish();
+        } else finish(hasShownStepRef.current);
         return;
       }
 
@@ -185,7 +193,7 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
         <div className={styles.tooltip} ref={tooltipRef} style={tooltipStyle}>
           <div className={styles.tooltipHeader}>
             <span className={styles.stepCount} id={STEP_COUNT_ID}>Step {stepIndex + 1} of {steps.length}</span>
-            <button type="button" className={styles.close} onClick={finish} aria-label="Close tour"><X size={16} /></button>
+            <button type="button" className={styles.close} onClick={() => finish()} aria-label="Close tour"><X size={16} /></button>
           </div>
           <p className={styles.tooltipTitle} id={TITLE_ID}>{step.title}</p>
           <p className={styles.tooltipBody} id={BODY_ID}>{step.body}</p>

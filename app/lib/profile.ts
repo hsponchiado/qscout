@@ -110,7 +110,10 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     profile_nudge_emails_enabled: profile.profileNudgeEmailsEnabled ?? true,
   };
   const { error } = await supabase.from("profiles").upsert(values);
-  if (!error) return;
+  if (!error) {
+    window.dispatchEvent(new Event("qscout-profile-saved"));
+    return;
+  }
   // 42703 is Postgres's native "undefined column" error; PGRST204 is
   // PostgREST's equivalent when a column is missing from its schema cache
   // (the actual code Supabase's REST API returns for this case).
@@ -127,4 +130,5 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
     skills: profile.skills,
   });
   if (legacy.error) throw legacy.error;
+  window.dispatchEvent(new Event("qscout-profile-saved"));
 }
