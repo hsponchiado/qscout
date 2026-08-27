@@ -68,6 +68,7 @@ check("buildSystemPrompt includes the safe profile's program", prompt.includes("
 check("buildSystemPrompt includes the safe profile's name", prompt.includes("Test Student"));
 check("buildSystemPrompt includes the greeting instruction", prompt.toLowerCase().includes("greeting"));
 check("buildSystemPrompt includes the topic-restriction instruction", prompt.includes("You only help with scholarships"));
+check("buildSystemPrompt includes the builder-question exception with a working markdown link", prompt.includes("QScout was built by Henrique") && prompt.includes("[Henrique's LinkedIn](https://www.linkedin.com/in/henrique-sponchiado/)"));
 
 // Defense-in-depth: even if a caller mistakenly passes sensitive fields through
 // (bypassing buildSafeProfileSubset), buildSystemPrompt itself must never surface them.
