@@ -57,8 +57,26 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
     if (!active) return;
     const step = steps[stepIndex];
     let retryTimeout: ReturnType<typeof setTimeout> | undefined;
-    let settleTimeout: ReturnType<typeof setTimeout> | undefined;
-    let updateRect: (() => void) | undefined;
+    let rafId: number | undefined;
+    let lastRect: DOMRect | null = null;
+
+    const rectsEqual = (a: DOMRect, b: DOMRect) => a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
+
+    // Poll every frame instead of only on resize/scroll: content elsewhere on the page (e.g. an
+    // async banner appearing above the target) can shift the target's position with no resize or
+    // scroll event to catch it. Cheap (one getBoundingClientRect per frame) and only runs while a
+    // tour step is on screen; only calls setRect when the measurement actually changed.
+    const trackPosition = () => {
+      const current = document.querySelector<HTMLElement>(`[data-tour-step="${step.target}"]`);
+      if (current) {
+        const nextRect = current.getBoundingClientRect();
+        if (!lastRect || !rectsEqual(lastRect, nextRect)) {
+          lastRect = nextRect;
+          setRect(nextRect);
+        }
+      }
+      rafId = requestAnimationFrame(trackPosition);
+    };
 
     const attempt = (retriesLeft: number) => {
       const target = document.querySelector<HTMLElement>(`[data-tour-step="${step.target}"]`);
@@ -77,28 +95,13 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
 
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
-
-      // Re-query rather than closing over `target`: on /scholarships the card list can re-sort or
-      // re-filter while the tour is open, leaving the captured node relocated or detached (a detached
-      // node measures all-zero) with no scroll event -- scroll is locked -- to correct it.
-      updateRect = () => {
-        const current = document.querySelector<HTMLElement>(`[data-tour-step="${step.target}"]`);
-        if (current) setRect(current.getBoundingClientRect());
-      };
-      updateRect();
-      settleTimeout = setTimeout(updateRect, prefersReducedMotion ? 0 : 400);
-
-      window.addEventListener("resize", updateRect);
-      window.addEventListener("scroll", updateRect, true);
+      trackPosition();
     };
     attempt(TARGET_RETRIES);
 
     return () => {
       clearTimeout(retryTimeout);
-      clearTimeout(settleTimeout);
-      if (!updateRect) return;
-      window.removeEventListener("resize", updateRect);
-      window.removeEventListener("scroll", updateRect, true);
+      if (rafId !== undefined) cancelAnimationFrame(rafId);
     };
     // Depend on primitives, not the `steps` array identity: an inline array literal from a future
     // caller would otherwise re-run this (and re-fire scrollIntoView) on every parent re-render.
