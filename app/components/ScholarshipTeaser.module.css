@@ -11,7 +11,7 @@
 .arrow{align-items:center;background:var(--qc-179);border:1px solid var(--qc-180);border-radius:999px;color:var(--qc-72);cursor:pointer;display:flex;flex:0 0 auto;height:38px;justify-content:center;width:38px}
 .arrow:hover:not(:disabled){background:var(--qc-199)}
 .arrow:disabled{color:var(--qc-190);cursor:not-allowed;opacity:.5}
-.cardFace{background:var(--qc-179);border:1px solid var(--qc-180);border-radius:16px;display:grid;flex:1 1 auto;gap:10px;min-height:180px;padding:22px;touch-action:pan-y}
+.cardFace{background:var(--qc-179);border:1px solid var(--qc-180);border-radius:16px;display:grid;flex:1 1 auto;gap:10px;min-height:180px;padding:22px;touch-action:pan-y;user-select:none}
 .cardBadge{align-items:center;color:var(--qc-175);display:inline-flex;font-size:10px;font-weight:700;gap:6px;letter-spacing:.08em;text-transform:uppercase}
 .cardFace h2{color:var(--qc-176);font-family:Newsreader,serif;font-size:21px;letter-spacing:-.3px;margin:0}
 .cardFace p{color:var(--qc-177);font-size:13px;line-height:1.5;margin:0}

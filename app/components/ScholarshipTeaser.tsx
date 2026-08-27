@@ -106,9 +106,10 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
           </button>
           <div
             className={styles.cardFace}
+            aria-live="polite"
             style={prefersReducedMotion ? undefined : { transform: `translateX(${dragOffset}px)`, transition: isDragging ? "none" : "transform 0.2s ease" }}
           >
-            <span className={styles.cardBadge}><Sparkles size={14} />Published by Queen’s</span>
+            <span className={styles.cardBadge}><Sparkles size={14} />Queen’s financial aid listing</span>
             <h2>{card.title}</h2>
             <p>{card.blurb}</p>
             {card.value && <span className={styles.cardValue}>{card.value}</span>}

@@ -11,7 +11,7 @@ export function buildTeaserCards(staticAwards: ScholarshipDefinition[], liveAwar
   const fromStatic: TeaserCard[] = staticAwards.map((award) => ({
     title: award.title,
     blurb: award.summary,
-    value: award.value,
+    value: /^\$|\d/.test(award.value) ? award.value : undefined,
   }));
   const fromLive: TeaserCard[] = liveAwards.map((award) => ({
     title: award.title,

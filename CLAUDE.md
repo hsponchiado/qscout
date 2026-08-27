@@ -355,6 +355,7 @@ For UI or matching changes, also manually verify the relevant flows:
 15. For match-score/checklist changes: open a catalogue award whose card shows an "unknown" (?) checklist item, open its eligibility check, answer that specific question, return to `/scholarships`, and confirm the checklist item now shows met/flagged and the score/confidence recalculated.
 16. For chat-link changes: ask the chat assistant about a specific award, click the resulting link, and confirm it navigates in the same tab to `/scholarships`, switches to "All routes," and the correct card scrolls into view with a fading glow — for both a catalogue-sourced award and one of the 6 static scholarships.
 17. For changes to `supabase/schema.sql`, RLS policies, or an API route's auth check: run `node scripts/check-schema-rls-coverage.mts` and `npx tsx scripts/check-api-route-auth-guards.mts`. Both are offline regression checks (see "Known limitations" for what they do and don't cover) — they don't replace re-running the live verification (unauthenticated requests, forged tokens, and ideally a real cross-account test with disposable accounts) against the actual deployed Supabase project before considering an auth-related change done.
+18. For changes to `app/lib/teaser-cards.ts`: run `npx tsx scripts/check-teaser-cards.mts`.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 
