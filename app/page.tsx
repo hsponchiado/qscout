@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { Sparkles } from "lucide-react";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
-import { ProductTour } from "./components/ProductTour";
+import { ProductTour, type TourStep } from "./components/ProductTour";
 import { getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "./lib/profile";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
@@ -38,6 +38,14 @@ const scholarshipRequirements = [
     detail: "When requested, prepare statements, references, proof of enrollment, transcripts, and any financial or identity documentation before the award’s deadline.",
   },
 ] as const;
+
+const HOME_TOUR_STEPS: TourStep[] = [
+  { target: "nav", title: "Get around QScout", body: "This is your navigation — jump to any part of QScout from here." },
+  { target: "profile-card", title: "Your scholarship profile", body: "Your saved program, year, and funding preferences live here." },
+  { target: "view-scholarships", title: "See your matches", body: "This takes you to your personalized matches, ranked and filterable." },
+  { target: "checklist", title: "Prep checklist", body: "A quick-reference checklist of what most Queen's awards ask for." },
+  { target: "chat-launcher", title: "Ask a question", body: "Have a question? Ask the QScout assistant anytime." },
+];
 
 function getKingstonGreeting() {
   const hour = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hour: "numeric", hour12: false }).format(new Date()));
@@ -110,7 +118,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div><ProductTour /></div>
+        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" /></div>
 
         <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
           <div className="scholarship-matcher" data-tour-step="profile-card">

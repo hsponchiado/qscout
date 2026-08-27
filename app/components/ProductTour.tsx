@@ -5,30 +5,22 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import styles from "./ProductTour.module.css";
 
-type TourStep = { target: string; title: string; body: string };
+export type TourStep = { target: string; title: string; body: string };
+type ProductTourProps = { steps: TourStep[]; storageKey: string };
 
-const TOUR_STEPS: TourStep[] = [
-  { target: "nav", title: "Get around QScout", body: "This is your navigation — jump to any part of QScout from here." },
-  { target: "profile-card", title: "Your scholarship profile", body: "Your saved program, year, and funding preferences live here." },
-  { target: "view-scholarships", title: "See your matches", body: "This takes you to your personalized matches, ranked and filterable." },
-  { target: "checklist", title: "Prep checklist", body: "A quick-reference checklist of what most Queen's awards ask for." },
-  { target: "chat-launcher", title: "Ask a question", body: "Have a question? Ask the QScout assistant anytime." },
-];
-
-const STORAGE_KEY = "qscout-tour-seen";
 const SPOTLIGHT_PADDING = 6;
 const TOOLTIP_GAP = 12;
 // First-paint guess only -- replaced by the real measured size in useLayoutEffect below.
 const TOOLTIP_INITIAL_SIZE = { width: 320, height: 200 };
 const VIEWPORT_MARGIN = 16;
-// CardNav is a dynamic({ssr:false}) import, so its chunk can still be resolving on a first load.
+// Some targets (e.g. CardNav, a dynamic({ssr:false}) import) can still be resolving on a first load.
 const TARGET_RETRIES = 3;
 const TARGET_RETRY_DELAY = 200;
 const TITLE_ID = "qscout-tour-title";
 const BODY_ID = "qscout-tour-body";
 const STEP_COUNT_ID = "qscout-tour-step-count";
 
-export function ProductTour() {
+export function ProductTour({ steps, storageKey }: ProductTourProps) {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -39,17 +31,17 @@ export function ProductTour() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(STORAGE_KEY)) setActive(true);
+      if (!localStorage.getItem(storageKey)) setActive(true);
     } catch {
       // localStorage unavailable (e.g. private browsing) -- skip auto-start, "Show me around" still works
     }
-  }, []);
+  }, [storageKey]);
 
   const finish = () => {
     setActive(false);
     setStepIndex(0);
     setRect(null);
-    try { localStorage.setItem(STORAGE_KEY, "true"); } catch { /* best-effort */ }
+    try { localStorage.setItem(storageKey, "true"); } catch { /* best-effort */ }
     triggerButtonRef.current?.focus();
   };
 
@@ -60,7 +52,7 @@ export function ProductTour() {
 
   useEffect(() => {
     if (!active) return;
-    const step = TOUR_STEPS[stepIndex];
+    const step = steps[stepIndex];
     let retryTimeout: ReturnType<typeof setTimeout> | undefined;
     let settleTimeout: ReturnType<typeof setTimeout> | undefined;
     let updateRect: (() => void) | undefined;
@@ -73,7 +65,7 @@ export function ProductTour() {
           retryTimeout = setTimeout(() => attempt(retriesLeft - 1), TARGET_RETRY_DELAY);
           return;
         }
-        if (stepIndex < TOUR_STEPS.length - 1) {
+        if (stepIndex < steps.length - 1) {
           setStepIndex((current) => current + 1);
           setRect(null);
         } else finish();
@@ -99,7 +91,7 @@ export function ProductTour() {
       window.removeEventListener("resize", updateRect);
       window.removeEventListener("scroll", updateRect, true);
     };
-  }, [active, stepIndex]);
+  }, [active, stepIndex, steps]);
 
   useEffect(() => {
     if (!active) return;
@@ -150,8 +142,8 @@ export function ProductTour() {
     setTooltipSize((current) => (current.width === width && current.height === height ? current : { width, height }));
   }, [active, rect]);
 
-  const step = TOUR_STEPS[stepIndex];
-  const isLastStep = stepIndex === TOUR_STEPS.length - 1;
+  const step = steps[stepIndex];
+  const isLastStep = stepIndex === steps.length - 1;
 
   const tooltipStyle = (() => {
     if (!rect) return undefined;
@@ -174,7 +166,7 @@ export function ProductTour() {
         <div className={styles.spotlight} style={{ top: rect.top - SPOTLIGHT_PADDING, left: rect.left - SPOTLIGHT_PADDING, width: rect.width + SPOTLIGHT_PADDING * 2, height: rect.height + SPOTLIGHT_PADDING * 2 }} />
         <div className={styles.tooltip} ref={tooltipRef} style={tooltipStyle}>
           <div className={styles.tooltipHeader}>
-            <span className={styles.stepCount} id={STEP_COUNT_ID}>Step {stepIndex + 1} of {TOUR_STEPS.length}</span>
+            <span className={styles.stepCount} id={STEP_COUNT_ID}>Step {stepIndex + 1} of {steps.length}</span>
             <button type="button" className={styles.close} onClick={finish} aria-label="Close tour"><X size={16} /></button>
           </div>
           <p className={styles.tooltipTitle} id={TITLE_ID}>{step.title}</p>
