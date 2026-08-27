@@ -1,5 +1,5 @@
-import { catalogueRequirementSentences, type CatalogueAward } from "./catalogue-matching.ts";
-import type { ScholarshipDefinition } from "./scholarships-data.ts";
+import { catalogueRequirementSentences, type CatalogueAward } from "./catalogue-matching";
+import type { ScholarshipDefinition } from "./scholarships-data";
 
 export type TeaserCard = {
   title: string;

@@ -1,3 +1,4 @@
+// Run with: npx tsx scripts/check-teaser-cards.mts (plain "node" can't resolve teaser-cards.ts's extensionless import of ./catalogue-matching)
 import { buildTeaserCards, pickRandomTeaserCards } from "../app/lib/teaser-cards.ts";
 import type { ScholarshipDefinition } from "../app/lib/scholarships-data.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
