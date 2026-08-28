@@ -2,7 +2,7 @@
 .depthCarousel:active{cursor:grabbing}
 .depthCarousel:focus-visible{outline:2px solid var(--qc-72);outline-offset:4px;border-radius:12px}
 .stage{position:absolute;inset:0;transform-style:preserve-3d}
-.card{position:absolute;top:50%;left:50%;transform-origin:center center;overflow:hidden;background:var(--qc-179);border:1px solid var(--qc-180);box-shadow:0 30px 60px -20px var(--qc-174),0 8px 20px -10px var(--qc-174);will-change:transform,opacity,filter;cursor:pointer;transform:translate(-50%,-50%)}
+.card{position:absolute;top:50%;left:50%;transform-origin:center center;overflow:hidden;background:var(--qc-173);border:1px solid var(--qc-180);box-shadow:0 30px 60px -20px var(--qc-174),0 8px 20px -10px var(--qc-174);will-change:transform,opacity,filter;cursor:pointer;transform:translate(-50%,-50%)}
 .cardContent{display:grid;gap:10px;height:100%;padding:22px}
 .tint{position:absolute;inset:0;opacity:0;pointer-events:none;mix-blend-mode:multiply;background:var(--qc-157)}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3000;width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--qc-180);border-radius:999px;background:var(--qc-179);color:var(--qc-72);cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}
