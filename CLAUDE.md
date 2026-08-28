@@ -35,7 +35,7 @@ QScout is not affiliated with, endorsed by, or operated by Queen's University. P
 - Supabase PostgreSQL and Supabase Auth
 - Resend for transactional email (deadline reminders, sign-up confirmation codes), called via plain `fetch` rather than the `resend` SDK
 - Google Gemini API for the grounded chat assistant, called via plain `fetch` rather than an SDK
-- GSAP for navigation animation
+- GSAP for navigation and carousel animation
 - Lucide React for icons
 - Three.js and React Three Fiber for animated Silk backgrounds
 - CSS in `app/globals.css` and component-level class names

@@ -51,6 +51,7 @@ type Config = {
   ease: string;
   loop: boolean;
   cardWidth: number;
+  cardHeight: number;
 };
 
 type DragState = { x: number; startPos: number; lastX: number; lastT: number; v: number; moved: boolean; id: number };
@@ -87,7 +88,7 @@ export function DepthCarousel<T>({
   const focusRef = useRef(0);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const scaleRef = useRef(1);
-  const cfgRef = useRef<Config>({ count, depth, spread, tilt, tiltDirection, visibleCards, falloff, blur, duration, ease, loop, cardWidth });
+  const cfgRef = useRef<Config>({ count, depth, spread, tilt, tiltDirection, visibleCards, falloff, blur, duration, ease, loop, cardWidth, cardHeight });
   const onChangeRef = useRef(onChange);
 
   const dragRef = useRef<DragState | null>(null);
@@ -97,7 +98,7 @@ export function DepthCarousel<T>({
   const [active, setActive] = useState(0);
 
   onChangeRef.current = onChange;
-  cfgRef.current = { count, depth, spread, tilt, tiltDirection, visibleCards, falloff, blur, duration, ease, loop, cardWidth };
+  cfgRef.current = { count, depth, spread, tilt, tiltDirection, visibleCards, falloff, blur, duration, ease, loop, cardWidth, cardHeight };
 
   const layout = useCallback((pos: number) => {
     const cfg = cfgRef.current;
@@ -202,8 +203,11 @@ export function DepthCarousel<T>({
     const ro = new ResizeObserver((entries) => {
       const w = entries[0].contentRect.width;
       const cfg = cfgRef.current;
-      const needed = cfg.cardWidth + Math.abs(cfg.spread) * 2 + 120;
-      scaleRef.current = clamp(w / needed, 0.4, 1);
+      const needed = cfg.cardWidth + Math.abs(cfg.spread) + 48;
+      scaleRef.current = clamp(w / needed, 0.75, 1);
+      if (rootRef.current) {
+        rootRef.current.style.minHeight = `${cfg.cardHeight * scaleRef.current + 60}px`;
+      }
       layout(posRef.current);
     });
     ro.observe(root);
@@ -216,6 +220,7 @@ export function DepthCarousel<T>({
     const onWheel = (e: WheelEvent) => {
       const cfg = cfgRef.current;
       if (cfg.count < 2) return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
       tweenRef.current?.kill();
       const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;

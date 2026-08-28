@@ -7,7 +7,7 @@
 .intro{color:var(--qc-177);font-size:14px;line-height:1.5;margin:12px 0 24px}
 
 .cardBadge{align-items:center;color:var(--qc-175);display:inline-flex;font-size:10px;font-weight:700;gap:6px;letter-spacing:.08em;text-transform:uppercase}
-.cardTitle{color:var(--qc-176);font-family:Newsreader,serif;font-size:21px;letter-spacing:-.3px;margin:0}
+.cardTitle{color:var(--qc-176);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-family:Newsreader,serif;font-size:21px;letter-spacing:-.3px;margin:0;overflow:hidden}
 .cardBlurb{color:var(--qc-177);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:13px;line-height:1.5;margin:0;overflow:hidden}
 .cardValue{color:var(--qc-72);font-size:13px;font-weight:700}
 
