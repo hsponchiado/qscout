@@ -92,7 +92,8 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | --- | --- |
 | `app/page.tsx` | Main authentication, onboarding, and scholarship dashboard flow |
 | `app/components/AuthScreen.tsx` | Sign-up and sign-in; sign-up confirmation is an 8-digit code (Supabase OTP, not a magic link — see Authentication below) |
-| `app/components/ScholarshipTeaser.tsx` | Signed-out landing screen shown before `AuthScreen`: a swipeable carousel of real, live/static scholarship samples (no personalization, no eligibility claims) ending in "Create an account to continue" / "Sign in" |
+| `app/components/DepthCarousel.tsx` | Generic, reusable 3D-stacked carousel (gsap-driven; drag/wheel/keyboard/dot/arrow navigation), ported from reactbits.dev's Depth Carousel with a `renderItem` render-prop replacing its image-only content model. Scholarship-agnostic by design — `ScholarshipTeaser.tsx` is its only current consumer but nothing in this file references scholarships |
+| `app/components/ScholarshipTeaser.tsx` | Signed-out landing screen shown before `AuthScreen`: a `DepthCarousel` of real, live/static scholarship samples (no personalization, no eligibility claims) ending in "Create an account to continue" / "Sign in" |
 | `app/lib/teaser-cards.ts` | Pure helpers that normalize static + live catalogue awards into the teaser's stripped-down card shape and pick a random subset; self-checked by `scripts/check-teaser-cards.mts` |
 | `app/components/Onboarding.tsx` | Four-step scholarship-focused onboarding form |
 | `app/components/CardNav.tsx` | Animated QScout navigation |
