@@ -201,7 +201,7 @@ export default function ScholarshipCheckPage() {
       <div className="scholarship-check-questions">{award.questions.map((question) => { const unanswered = checkAttempted && !answers[question.id]; return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>; })}</div>
       <button className="scholarship-check-button" type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}<Sparkles size={15} /></button>
       {resultRevealed && <div className={`scholarship-check-result ${evaluation.status}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>}
-      {resultRevealed && award.kind === "catalogue" && evaluation.status !== "not-eligible" && (
+      {resultRevealed && award.kind === "catalogue" && evaluation.status !== "not-eligible" && catalogueAward?.applicationRequired && (
         <div className="scholarship-check-materials">
           <h3>What you’ll need to apply</h3>
           {materials.length > 0

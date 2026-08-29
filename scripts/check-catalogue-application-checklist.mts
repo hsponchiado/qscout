@@ -61,6 +61,30 @@ check("separate-application rule fires", catalogueApplicationChecklist(separateA
 const interviewAward = award("Shortlisted candidates will be invited to an interview.");
 check("interview rule fires", catalogueApplicationChecklist(interviewAward).some((item) => item.id === "interview"));
 
+// Plural forms: several rules previously anchored a singular-only phrase.
+const pluralInterviewAward = award("Shortlisted applicants will be invited to an interview.");
+check("interview rule fires on 'invited to an interview' (singular, sanity check)", catalogueApplicationChecklist(pluralInterviewAward).some((item) => item.id === "interview"));
+const pluralInterviewsAward = award("Two interviews will be scheduled with shortlisted applicants.");
+check("interview rule fires on plural 'interviews'", catalogueApplicationChecklist(pluralInterviewsAward).some((item) => item.id === "interview"));
+const pluralFormsAward = award("Application forms are available online through the department office.");
+check("separate-application rule fires on plural 'application forms'", catalogueApplicationChecklist(pluralFormsAward).some((item) => item.id === "separate-application"));
+
+// recipients-of-a-perk sentences must not fire the interview rule.
+const recipientInterviewAward = award("Recipients will be invited to an interview for a summer position.");
+check(
+  "interview rule does NOT fire on a sentence describing a post-award perk for recipients",
+  !catalogueApplicationChecklist(recipientInterviewAward).some((item) => item.id === "interview")
+);
+const applicantInterviewAward = award("Shortlisted applicants will be invited to an interview.");
+check(
+  "interview rule still fires when the sentence describes applicants, not recipients",
+  catalogueApplicationChecklist(applicantInterviewAward).some((item) => item.id === "interview")
+);
+
+// New application-letter rule.
+const applicationLetterAward = award("Submit a letter of application by the deadline.");
+check("application-letter rule fires on 'letter of application'", catalogueApplicationChecklist(applicationLetterAward).some((item) => item.id === "application-letter"));
+
 // Word-boundary anchoring: must not fire on a substring match inside an unrelated word.
 const substringTrapAward = award("This award was established by the Interviewski family foundation.");
 check(

@@ -373,6 +373,7 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 ## Known limitations and technical debt
 
 - Scholarship matching is rules-based and depends on the completeness and wording of published descriptions; incidental keyword matches (e.g. a word matching inside an unrelated larger word, or a sentence describing someone other than the applicant) are found and fixed as they surface rather than exhaustively solved up front.
+- The application materials checklist (`catalogueApplicationChecklist`, `app/lib/catalogue-matching.ts`) is keyword-presence-only, like the eligibility `signalRules` it sits alongside: it can't distinguish a sentence describing what recipients (not applicants) get, or a negated statement ("no separate application is required"), from a genuine requirement. The `interview` rule's `exclude: /\brecipients?\b/i` closes the one live false-positive found so far; other categories don't yet have an equivalent guard and are fixed reactively as real false positives surface, matching how `signalRules`' false positives have historically been handled.
 - The Queen's HTML parser may require maintenance when the source page changes.
 - Static featured routes and live parsed awards may need more consistent identifiers and deduplication.
 - Scholarship-specific answers are primarily device-local rather than synchronized across devices.
