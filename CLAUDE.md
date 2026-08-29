@@ -115,6 +115,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/lib/reminder-email.ts` | Reminder email content and Resend send call |
 | `app/lib/saved-scholarships.ts` | Supabase-backed saved-scholarship persistence |
 | `app/lib/deadline.ts` | Best-effort deadline extraction, sort-key, and date-resolution helpers |
+| `app/lib/ics.ts` | Pure builder for a single RFC 5545 `.ics` all-day calendar event from a saved award's resolved deadline — never invents a time-of-day, discloses in the event description that the deadline is QScout's best-effort extraction, not an official confirmation. Self-checked by `scripts/check-ics.mts` |
 | `app/lib/profile.ts` | Supabase profile loading and saving, including legacy-schema fallback |
 | `app/lib/scholarship-profile.ts` | Shared scholarship profile options and types |
 | `app/lib/supabase-admin.ts` | Server-only Supabase client using the service-role key; never import from client code |
@@ -246,6 +247,7 @@ The catalogue currently provides:
 - search across scholarship names and available descriptions;
 - Recommended, All routes, Strong matches, Needs review, and Saved filters;
 - a Saved tab sorted by match status then best-effort deadline;
+- an "Add to calendar" action on each saved award's card (Saved tab only), downloading a single `.ics` file for the award's resolved deadline as an all-day event — shown only when the deadline text resolves to an actual parseable date (`app/lib/deadline.ts`'s `resolveDeadlineDate`), never for a deadline mention QScout couldn't confidently parse; and
 - six scholarships per page;
 - a three-column desktop grid with responsive smaller layouts;
 - strong matches sorted before review items;
@@ -367,6 +369,7 @@ For UI or matching changes, also manually verify the relevant flows:
 18. For changes to `app/lib/teaser-cards.ts`: run `npx tsx scripts/check-teaser-cards.mts`.
 19. For changes to `app/lib/auth-throttle.ts` or its limits/window: run `npx tsx scripts/check-auth-throttle.mts`. For changes to the `check_auth_throttle` RPC or `auth_throttle` table itself, also run `node scripts/check-schema-rls-coverage.mts` and manually re-apply the migration to a live Supabase project to confirm the SQL still runs and the throttle actually rejects a request past the limit — neither committed script executes SQL against a live database.
 20. For changes to the application materials checklist (`applicationMaterialRules`/`catalogueApplicationChecklist` in `app/lib/catalogue-matching.ts`): run `node scripts/check-catalogue-application-checklist.mts`.
+21. For changes to `app/lib/ics.ts`: run `node scripts/check-ics.mts`. For changes to the "Add to calendar" button itself, manually download a file from a saved award with a real deadline and open it in a text editor to confirm the `DTSTART`/`DTEND`/`SUMMARY`/`DESCRIPTION` fields are still correct.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 
