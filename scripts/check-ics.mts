@@ -15,6 +15,7 @@ const ics = buildIcsEvent(input);
 
 check("starts with BEGIN:VCALENDAR", ics.startsWith("BEGIN:VCALENDAR"));
 check("ends with END:VCALENDAR", ics.trim().endsWith("END:VCALENDAR"));
+check("output has a trailing CRLF after END:VCALENDAR (untrimmed)", ics.endsWith("END:VCALENDAR\r\n"));
 check("contains a VEVENT block", ics.includes("BEGIN:VEVENT") && ics.includes("END:VEVENT"));
 check("has a VERSION field", ics.includes("VERSION:2.0"));
 check("has a PRODID field", ics.includes("PRODID:"));

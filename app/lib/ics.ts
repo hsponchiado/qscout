@@ -16,10 +16,12 @@ function formatIcsTimestamp(date: Date): string {
 
 // Escapes text per RFC 5545 section 3.3.11 (commas, semicolons, backslashes, newlines).
 function escapeIcsText(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
+  return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\r\n|\r|\n/g, "\\n");
 }
 
-export function buildIcsEvent(input: { id: string; title: string; date: Date; sourceUrl: string }): string {
+export type IcsEventInput = { id: string; title: string; date: Date; sourceUrl: string };
+
+export function buildIcsEvent(input: IcsEventInput): string {
   const { id, title, date, sourceUrl } = input;
   const start = formatIcsDate(date);
   const end = formatIcsDate(addDays(date, 1));
@@ -31,7 +33,7 @@ export function buildIcsEvent(input: { id: string; title: string; date: Date; so
     "VERSION:2.0",
     "PRODID:-//QScout//Deadline Export//EN",
     "BEGIN:VEVENT",
-    `UID:${id}@qscout.app`,
+    `UID:${escapeIcsText(id)}@qscout.app`,
     `DTSTAMP:${formatIcsTimestamp(new Date())}`,
     `DTSTART;VALUE=DATE:${start}`,
     `DTEND;VALUE=DATE:${end}`,
@@ -40,5 +42,5 @@ export function buildIcsEvent(input: { id: string; title: string; date: Date; so
     "END:VEVENT",
     "END:VCALENDAR",
   ];
-  return lines.join("\r\n");
+  return lines.join("\r\n") + "\r\n";
 }

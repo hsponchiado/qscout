@@ -9,7 +9,7 @@ import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward, setApplicationStatus, APPLICATION_STATUS_OPTIONS, type ApplicationStatus } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline, resolveDeadlineDate } from "../lib/deadline";
-import { buildIcsEvent } from "../lib/ics";
+import { buildIcsEvent, type IcsEventInput } from "../lib/ics";
 import { scholarships, statusText, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
   catalogueChecklist,
@@ -52,15 +52,17 @@ function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
 }
 
-function downloadDeadlineIcs(input: { id: string; title: string; date: Date; sourceUrl: string }) {
+function downloadDeadlineIcs(input: IcsEventInput) {
   const ics = buildIcsEvent(input);
   const blob = new Blob([ics], { type: "text/calendar" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = `${input.id.replace(/[^a-z0-9]+/gi, "-")}-deadline.ics`;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
@@ -123,6 +125,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
     {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
     <div className="scholarship-match-meta"><span><b>Value:</b> {scholarship.value}</span><span><b>Application:</b> {scholarship.application}</span></div>
+    {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
     {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}{deadlineDate && <button type="button" className="scholarship-add-to-calendar" onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: officialScholarshipsUrl })}><CalendarPlus size={13} />Add to calendar</button>}</p>}
     {applicationStatus && onStatusChange && <label className={`scholarship-application-status ${applicationStatus}`}>Application status<select value={applicationStatus} onChange={(event) => onStatusChange(event.target.value as ApplicationStatus)}>{APPLICATION_STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
@@ -159,6 +162,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
     <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
     {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
     {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
+    {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
     {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}{deadlineDate && <button type="button" className="scholarship-add-to-calendar" onClick={() => downloadDeadlineIcs({ id: savedKey("catalogue", award.id), title: award.title, date: deadlineDate, sourceUrl: award.sourceUrl })}><CalendarPlus size={13} />Add to calendar</button>}</p>}
     {applicationStatus && onStatusChange && <label className={`scholarship-application-status ${applicationStatus}`}>Application status<select value={applicationStatus} onChange={(event) => onStatusChange(event.target.value as ApplicationStatus)}>{APPLICATION_STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
