@@ -367,6 +367,44 @@ export function catalogueChecklist(
   return items;
 }
 
+export type ApplicationMaterial = {
+  id: string;
+  label: string;
+  evidence: string;
+};
+
+type ApplicationMaterialRule = {
+  id: string;
+  label: string;
+  keyword: RegExp;
+  exclude?: RegExp;
+};
+
+const applicationMaterialRules: ApplicationMaterialRule[] = [
+  { id: "transcript", label: "Academic transcript", keyword: /\btranscripts?\b/i },
+  { id: "reference", label: "Reference or recommendation letter", keyword: /\breference letters?\b|\bletters? of reference\b|\bletters? of recommendation\b|\brecommendation letters?\b/i },
+  { id: "statement", label: "Personal statement or essay", keyword: /\bpersonal statements?\b|\bstatement of intent\b|\bletter of intent\b|\bessays?\b|\bwritten submission\b|\bcover letters?\b/i },
+  { id: "application-letter", label: "Letter of application", keyword: /\bletters? of application\b|\bapplication is by letter\b|\bapply by letter\b/i },
+  { id: "resume", label: "Resume or CV", keyword: /\bresumes?\b|\bcurriculum vitae\b|\bcv\b/i },
+  { id: "proof-of-enrollment", label: "Proof of enrolment or registration", keyword: /\bproof of (?:enrolment|enrollment|registration)\b|\bconfirmation of enrolment\b/i },
+  { id: "financial-aid-profile", label: "SOLUS Financial Aid & Awards Profile", keyword: /\bfinancial aid and awards profile\b|\bsolus\b/i },
+  { id: "nomination", label: "Faculty or department nomination", keyword: /\bnominat(?:e|ed|es|ing|ion|ions)\b|\bnominees?\b/i },
+  { id: "portfolio", label: "Portfolio or work samples", keyword: /\bportfolios?\b/i },
+  { id: "separate-application", label: "Separate application form", keyword: /\bseparate application\b|\bapplication forms?\b/i },
+  { id: "interview", label: "Interview", keyword: /\binterviews?\b/i, exclude: /\brecipients?\b/i },
+];
+
+export function catalogueApplicationChecklist(award: CatalogueAward): ApplicationMaterial[] {
+  const sentences = catalogueRequirementSentences(award);
+  const items: ApplicationMaterial[] = [];
+  for (const rule of applicationMaterialRules) {
+    const evidence = sentences.find((sentence) => rule.keyword.test(sentence) && !rule.exclude?.test(sentence));
+    if (!evidence) continue;
+    items.push({ id: rule.id, label: rule.label, evidence });
+  }
+  return items;
+}
+
 export function catalogueMatchScore(checklist: ChecklistItem[]): number | null {
   const known = checklist.filter((item) => item.status !== "unknown");
   if (known.length === 0) return null;
