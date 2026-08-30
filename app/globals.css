@@ -60,6 +60,7 @@ body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(23
 .scholarship-quickwins-banner a{color:var(--qc-98);font-weight:700}
 .scholarship-quickwins-banner button{background:transparent;border:0;color:var(--qc-98);cursor:pointer;font-size:11px;font-weight:700;margin-top:10px;padding:0;text-decoration:underline}
 .feedback-form{gap:14px}
+.feedback-message{color:var(--qc-89);font-size:12px;margin:0}
 .feedback-field{color:var(--qc-113);display:grid;font-size:11px;font-weight:700;gap:6px}
 .feedback-field em{color:var(--qc-89);font-weight:500;text-transform:none}
 .feedback-field input,.feedback-field textarea{background:var(--qc-91);border:1px solid var(--qc-114);border-radius:8px;color:var(--qc-93);font:500 13px 'DM Sans';padding:10px 11px;width:100%}

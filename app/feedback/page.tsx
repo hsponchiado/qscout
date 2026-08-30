@@ -4,11 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MessageSquarePlus, ThumbsUp, Trash2 } from "lucide-react";
 import { getSupabaseClient, loadProfile } from "../lib/profile";
-import { deleteFeedbackPost, loadFeedbackPosts, submitFeedbackPost, toggleFeedbackVote, type FeedbackPost } from "../lib/feedback";
+import { compareFeedbackPosts, deleteFeedbackPost, loadFeedbackPosts, submitFeedbackPost, toggleFeedbackVote, type FeedbackPost } from "../lib/feedback";
 import Logo from "../components/Logo";
-
-const sortPosts = (posts: FeedbackPost[]) =>
-  [...posts].sort((a, b) => b.upvoteCount - a.upvoteCount || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
 export default function FeedbackPage() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -31,7 +28,7 @@ export default function FeedbackPage() {
       if (profile?.name) setAuthorName(profile.name);
       setPosts(await loadFeedbackPosts(data.user.id));
       setLoading(false);
-    });
+    }).catch(() => { setMessage("We couldn't load the feedback board. Please try again."); setLoading(false); });
   }, []);
 
   const submit = async () => {
@@ -48,11 +45,11 @@ export default function FeedbackPage() {
   const vote = async (post: FeedbackPost) => {
     if (!userId) return;
     const wasVoted = post.hasVoted;
-    setPosts((current) => sortPosts(current.map((item) => item.id === post.id ? { ...item, hasVoted: !wasVoted, upvoteCount: item.upvoteCount + (wasVoted ? -1 : 1) } : item)));
+    setPosts((current) => [...current.map((item) => item.id === post.id ? { ...item, hasVoted: !wasVoted, upvoteCount: item.upvoteCount + (wasVoted ? -1 : 1) } : item)].sort(compareFeedbackPosts));
     try {
       await toggleFeedbackVote(userId, post.id, wasVoted);
     } catch {
-      setPosts((current) => sortPosts(current.map((item) => item.id === post.id ? { ...item, hasVoted: wasVoted, upvoteCount: item.upvoteCount + (wasVoted ? 1 : -1) } : item)));
+      setPosts((current) => [...current.map((item) => item.id === post.id ? { ...item, hasVoted: wasVoted, upvoteCount: item.upvoteCount + (wasVoted ? 1 : -1) } : item)].sort(compareFeedbackPosts));
     }
   };
 
@@ -74,6 +71,7 @@ export default function FeedbackPage() {
     <form className="settings-card feedback-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <label className="feedback-field">Title<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Add dark mode" maxLength={120} required /></label>
       <label className="feedback-field">Description <em>optional</em><textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Any more detail that would help us understand this idea" rows={3} maxLength={2000} /></label>
+      {message && <p className="feedback-message">{message}</p>}
       <button className="settings-save" type="submit" disabled={submitting || !title.trim()}><MessageSquarePlus size={16} />{submitting ? "Submitting…" : "Submit feedback"}</button>
     </form>
 

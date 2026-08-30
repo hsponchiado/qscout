@@ -23,9 +23,12 @@ export type FeedbackPostRow = {
   created_at: string;
 };
 
+export function compareFeedbackPosts(a: FeedbackPost, b: FeedbackPost): number {
+  return b.upvoteCount - a.upvoteCount || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+}
+
 export function mergeFeedbackPosts(rows: FeedbackPostRow[], votedPostIds: Set<string>, currentUserId: string): FeedbackPost[] {
-  return [...rows]
-    .sort((a, b) => b.upvote_count - a.upvote_count || new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  return rows
     .map((row) => ({
       id: row.id,
       authorName: row.author_name,
@@ -35,7 +38,8 @@ export function mergeFeedbackPosts(rows: FeedbackPostRow[], votedPostIds: Set<st
       createdAt: row.created_at,
       hasVoted: votedPostIds.has(row.id),
       isOwnPost: row.user_id === currentUserId,
-    }));
+    }))
+    .sort(compareFeedbackPosts);
 }
 
 export async function loadFeedbackPosts(userId: string): Promise<FeedbackPost[]> {

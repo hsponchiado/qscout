@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/check-feedback.mts (plain "node" can't resolve feedback.ts's extensionless import of ./profile)
-import { mergeFeedbackPosts, type FeedbackPostRow } from "../app/lib/feedback.ts";
+import { compareFeedbackPosts, mergeFeedbackPosts, type FeedbackPostRow } from "../app/lib/feedback.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -26,6 +26,7 @@ check("hasVoted is false for posts not in the voted set", result.find((post) => 
 check("isOwnPost is true when user_id matches currentUserId", result.find((post) => post.id === "a")!.isOwnPost === true && result.find((post) => post.id === "c")!.isOwnPost === true);
 check("isOwnPost is false when user_id doesn't match currentUserId", result.find((post) => post.id === "b")!.isOwnPost === false);
 check("field mapping: snake_case row becomes camelCase post", result.find((post) => post.id === "b")!.upvoteCount === 5 && result.find((post) => post.id === "b")!.authorName === "Bea");
+check("compareFeedbackPosts matches mergeFeedbackPosts's own sort order", [...result].sort(compareFeedbackPosts).map((p) => p.id).join(",") === result.map((p) => p.id).join(","));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
