@@ -246,7 +246,7 @@ The catalogue currently provides:
 - static featured funding routes where useful;
 - search across scholarship names and available descriptions;
 - Recommended, All routes, Strong matches, Needs review, and Saved filters;
-- a Saved tab sorted by match status then best-effort deadline;
+- a Saved tab sorted by best-effort deadline, then match status;
 - an "Add to calendar" action on each saved award's card (Saved tab only), downloading a single `.ics` file for the award's resolved deadline as an all-day event — shown only when the deadline text resolves to an actual parseable date (`app/lib/deadline.ts`'s `resolveDeadlineDate`), never for a deadline mention QScout couldn't confidently parse;
 - six scholarships per page;
 - a three-column desktop grid with responsive smaller layouts;
@@ -392,6 +392,7 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 - The current source coverage is focused on the published Queen's current-student catalogue and is not guaranteed to include every faculty-, department-, external-, or privately administered award.
 - Accessibility and source freshness reporting should be expanded. `scripts/check-catalogue-question-relevance.mts` self-checks the catalogue question-matching rules and `scripts/check-catalogue-checklist.mts` self-checks checklist/score/confidence/quick-wins resolution (run either directly with `node scripts/check-catalogue-<name>.mts` — no `tsx`/`ts-node` needed, this Node version strips TypeScript natively); `scripts/check-teaser-cards.mts` self-checks the teaser's data-shaping helpers (run with `npx tsx scripts/check-teaser-cards.mts` — see its header comment for why plain `node` can't resolve its runtime import of `catalogue-matching.ts`). Automated parser fixtures and broader matching-rule test coverage are still limited.
 - The `.ics` files this app generates (`app/lib/ics.ts`) don't implement RFC 5545's 75-octet line-folding — every generated file's `DESCRIPTION` line alone is well over that limit. Google/Apple/Outlook calendar imports are all lenient about this in practice, so it's left as-is rather than adding folding logic for a SHOULD-level spec recommendation with no observed real-world impact.
+- **Removed by request:** the visible "Application status" dropdown, its per-card UI, and its Saved-tab sort tier were removed from `app/scholarships/page.tsx` — the student found the manual status picker added nothing. `app/lib/saved-scholarships.ts`'s `ApplicationStatus` type, `APPLICATION_STATUS_OPTIONS`, and `setApplicationStatus` are intentionally kept: `app/lib/deadline-reminders.ts`'s `DONE_STATUSES` skip-logic and `app/api/cron/deadline-reminders/route.ts` still read `application_status` so a saved award already marked done in the database doesn't keep generating reminder emails. There is currently no UI path that writes a non-default status, so this column exists purely for a future write path or manual database edits — don't delete it as apparently-dead code.
 - A saved award's `.ics` file uses a deterministic `UID` with no year component, so re-downloading the same award's deadline after `resolveDeadlineDate`'s year-rollover logic has advanced it to next year produces the same `UID` with a new `DTSTART` — a calendar app honoring `UID` will move the existing calendar event forward a year rather than create a second one. This is arguably the right behavior for an annually-recurring deadline, but it's an emergent consequence of using a deterministic UID, not a deliberately designed feature.
 - Once a deadline has passed, the Saved tab still shows the original month/day text (e.g. "February 1"), but clicking "Add to calendar" at that point silently exports February 1 of *next* year (`resolveDeadlineDate`'s existing year-rollover logic, also used by the email reminder flow). The reminder flow never surfaces this to the student since a rolled-forward date just means no email fires; the calendar export makes the same rollover visible by putting a different year's date directly into the student's calendar. Accepted as-is, matching the reminder flow's existing behavior, but worth knowing if this ever causes confusion.
 
@@ -404,9 +405,8 @@ When choosing future work, prioritize:
 1. source accuracy, freshness, and change detection;
 2. better evidence-backed requirement extraction;
 3. synchronization of scholarship answers across devices;
-4. an application-status tracker (deadline reminder emails and saved-scholarship deadline sorting already exist — see `app/api/cron/deadline-reminders/route.ts`, `app/lib/saved-scholarships.ts`, and the Saved tab on `/scholarships`);
-5. automated tests for matching and parser behavior;
-6. clearer explanations of why an award matched or needs review; and
-7. broader official scholarship coverage without sacrificing provenance.
+4. automated tests for matching and parser behavior;
+5. clearer explanations of why an award matched or needs review; and
+6. broader official scholarship coverage without sacrificing provenance.
 
 The core measure of quality is not how many awards QScout displays. It is whether a Queen's student can quickly understand which funding routes are worth investigating, why they may qualify, what remains uncertain, and what to do next.
