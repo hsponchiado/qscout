@@ -174,6 +174,21 @@ create policy "users insert own feedback posts" on feedback_posts for insert wit
 create policy "users soft-delete own feedback posts" on feedback_posts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "signed-in users read non-deleted feedback posts" on feedback_posts for select using (auth.uid() is not null and deleted_at is null);
 
+create or replace function public.lock_feedback_post_upvote_count()
+returns trigger as $$
+begin
+  if pg_trigger_depth() = 1 and new.upvote_count is distinct from old.upvote_count then
+    new.upvote_count := old.upvote_count;
+  end if;
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists lock_feedback_post_upvote_count_trigger on feedback_posts;
+create trigger lock_feedback_post_upvote_count_trigger
+  before update on feedback_posts
+  for each row execute function public.lock_feedback_post_upvote_count();
+
 create table feedback_votes (
   id uuid primary key default uuid_generate_v4(),
   post_id uuid not null references feedback_posts(id) on delete cascade,
@@ -182,7 +197,9 @@ create table feedback_votes (
   unique(post_id, user_id)
 );
 alter table feedback_votes enable row level security;
-create policy "users manage own feedback votes" on feedback_votes for all using (auth.uid() = user_id);
+create policy "users view own feedback votes" on feedback_votes for select using (auth.uid() = user_id);
+create policy "users cast own feedback votes" on feedback_votes for insert with check (auth.uid() = user_id);
+create policy "users retract own feedback votes" on feedback_votes for delete using (auth.uid() = user_id);
 
 create or replace function public.sync_feedback_post_upvote_count()
 returns trigger as $$
