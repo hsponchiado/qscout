@@ -158,3 +158,77 @@ begin
   end if;
 end;
 $$ language plpgsql;
+
+create table feedback_posts (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null,
+  title text not null check (char_length(title) between 1 and 200),
+  description text check (description is null or char_length(description) <= 4000),
+  upvote_count integer not null default 0,
+  created_at timestamptz default now(),
+  deleted_at timestamptz
+);
+alter table feedback_posts enable row level security;
+create policy "users insert own feedback posts" on feedback_posts for insert with check (auth.uid() = user_id);
+create policy "users soft-delete own feedback posts" on feedback_posts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "signed-in users read non-deleted feedback posts" on feedback_posts for select using (auth.uid() is not null and deleted_at is null);
+
+create or replace function public.set_feedback_post_author_name()
+returns trigger as $$
+begin
+  new.author_name := coalesce(nullif(initcap((select display_name from profiles where id = new.user_id)), ''), 'A QScout student');
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists set_feedback_post_author_name_trigger on feedback_posts;
+create trigger set_feedback_post_author_name_trigger
+  before insert on feedback_posts
+  for each row execute function public.set_feedback_post_author_name();
+
+create or replace function public.lock_feedback_post_upvote_count()
+returns trigger as $$
+begin
+  if pg_trigger_depth() = 1 and new.upvote_count is distinct from old.upvote_count then
+    new.upvote_count := old.upvote_count;
+  end if;
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists lock_feedback_post_upvote_count_trigger on feedback_posts;
+create trigger lock_feedback_post_upvote_count_trigger
+  before update on feedback_posts
+  for each row execute function public.lock_feedback_post_upvote_count();
+
+create table feedback_votes (
+  id uuid primary key default uuid_generate_v4(),
+  post_id uuid not null references feedback_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz default now(),
+  unique(post_id, user_id)
+);
+alter table feedback_votes enable row level security;
+create policy "users view own feedback votes" on feedback_votes for select using (auth.uid() = user_id);
+create policy "users cast own feedback votes" on feedback_votes for insert with check (auth.uid() = user_id);
+create policy "users retract own feedback votes" on feedback_votes for delete using (auth.uid() = user_id);
+
+create or replace function public.sync_feedback_post_upvote_count()
+returns trigger as $$
+begin
+  if (tg_op = 'INSERT') then
+    update feedback_posts set upvote_count = upvote_count + 1 where id = new.post_id;
+    return new;
+  elsif (tg_op = 'DELETE') then
+    update feedback_posts set upvote_count = upvote_count - 1 where id = old.post_id;
+    return old;
+  end if;
+  return null;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists sync_feedback_post_upvote_count_trigger on feedback_votes;
+create trigger sync_feedback_post_upvote_count_trigger
+  after insert or delete on feedback_votes
+  for each row execute function public.sync_feedback_post_upvote_count();

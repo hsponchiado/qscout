@@ -75,9 +75,10 @@ Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or 
 | `/scholarships` | Searchable, ranked scholarship catalogue and match workspace, including a Saved tab |
 | `/eligibility` | Scholarship-specific eligibility questions and results |
 | `/settings` | Update profile and scholarship matching answers; sign out |
+| `/feedback` | Feedback board: submit and upvote feature requests, signed-in users only |
 | `/why-qscout` | Explains what QScout is, how matching works, and that it is not an official Queen's product |
 | `/legal` | Terms of Service and Privacy Policy |
-| `/sitemap.xml` | Next.js-generated sitemap (`app/sitemap.ts`) listing only public, indexable pages — `/`, `/scholarships`, `/why-qscout`, `/legal`. Deliberately excludes `/settings` (account-only), `/scholarship` (a redirect), and `/eligibility`/`/scholarship-check` (empty without query params) |
+| `/sitemap.xml` | Next.js-generated sitemap (`app/sitemap.ts`) listing only public, indexable pages — `/`, `/scholarships`, `/why-qscout`, `/legal`. Deliberately excludes `/settings` and `/feedback` (account-only), `/scholarship` (a redirect), and `/eligibility`/`/scholarship-check` (empty without query params) |
 | `/api/scholarships` | Fetch and parse the public Queen's current-student scholarship catalogue |
 | `/api/chat` | Signed-in-only chat assistant endpoint, grounded in the live catalogue via Gemini |
 | `/api/auth/check-otp-throttle` | Public, unauthenticated (necessarily — called before an account exists) pre-flight check `AuthScreen.tsx` calls before every `signUp()`/`resend()`, backing an app-level cap on top of Supabase's own per-identifier cooldown |
@@ -106,6 +107,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/scholarship-check/page.tsx` | Eligibility questionnaire, validation, persistence, and match result |
 | `app/eligibility/page.tsx` | Public eligibility route entry point |
 | `app/settings/page.tsx` | Editable scholarship profile settings and account sign-out |
+| `app/feedback/page.tsx` | Feedback board page: submit an idea, upvote/retract, delete your own post |
 | `app/why-qscout/page.tsx` | Static "what is QScout" explainer page |
 | `app/api/scholarships/route.ts` | Server-side Queen's catalogue fetcher and HTML parser |
 | `app/api/chat/route.ts` | Chat assistant API route: verifies the caller's Supabase session, fetches the live catalogue, calls Gemini |
@@ -115,6 +117,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/lib/deadline-reminders.ts` | Pure decision function for which saved awards currently qualify for a reminder |
 | `app/lib/reminder-email.ts` | Reminder email content and Resend send call |
 | `app/lib/saved-scholarships.ts` | Supabase-backed saved-scholarship persistence |
+| `app/lib/feedback.ts` | Supabase-backed feedback post/vote persistence and the shared upvote-then-recency sort comparator |
 | `app/lib/deadline.ts` | Best-effort deadline extraction, sort-key, and date-resolution helpers |
 | `app/lib/ics.ts` | Pure builder for a single RFC 5545 `.ics` all-day calendar event from a saved award's resolved deadline — never invents a time-of-day, discloses in the event description that the deadline is QScout's best-effort extraction, not an official confirmation. Self-checked by `scripts/check-ics.mts` |
 | `app/lib/profile.ts` | Supabase profile loading and saving, including legacy-schema fallback |
@@ -371,6 +374,7 @@ For UI or matching changes, also manually verify the relevant flows:
 19. For changes to `app/lib/auth-throttle.ts` or its limits/window: run `npx tsx scripts/check-auth-throttle.mts`. For changes to the `check_auth_throttle` RPC or `auth_throttle` table itself, also run `node scripts/check-schema-rls-coverage.mts` and manually re-apply the migration to a live Supabase project to confirm the SQL still runs and the throttle actually rejects a request past the limit — neither committed script executes SQL against a live database.
 20. For changes to the application materials checklist (`applicationMaterialRules`/`catalogueApplicationChecklist` in `app/lib/catalogue-matching.ts`): run `node scripts/check-catalogue-application-checklist.mts`.
 21. For changes to `app/lib/ics.ts`: run `node scripts/check-ics.mts`. For changes to the "Add to calendar" button itself, manually download a file from a saved award with a real deadline and open it in a text editor to confirm the `DTSTART`/`DTEND`/`SUMMARY`/`DESCRIPTION` fields are still correct.
+22. For changes to `app/lib/feedback.ts`: run `npx tsx scripts/check-feedback.mts`.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 
@@ -397,6 +401,7 @@ Do not claim a feature works solely because TypeScript compiles. Test the user-v
 - A saved award's `.ics` file uses a deterministic `UID` with no year component, so re-downloading the same award's deadline after `resolveDeadlineDate`'s year-rollover logic has advanced it to next year produces the same `UID` with a new `DTSTART` — a calendar app honoring `UID` will move the existing calendar event forward a year rather than create a second one. This is arguably the right behavior for an annually-recurring deadline, but it's an emergent consequence of using a deterministic UID, not a deliberately designed feature.
 - Once a deadline has passed, the Saved tab still shows the original month/day text (e.g. "February 1"), but clicking "Add to calendar" at that point silently exports February 1 of *next* year (`resolveDeadlineDate`'s existing year-rollover logic, also used by the email reminder flow). The reminder flow never surfaces this to the student since a rolled-forward date just means no email fires; the calendar export makes the same rollover visible by putting a different year's date directly into the student's calendar. Accepted as-is, matching the reminder flow's existing behavior, but worth knowing if this ever causes confusion.
 - PostHog autocapture (`app/components/PostHogProvider.tsx`) records the visible text of clicked buttons/links/form controls by default. The eligibility-group pill buttons in `Onboarding.tsx` and `settings/page.tsx` render self-disclosed identity labels (Indigenous, Black/racialized, first-generation, disability, dependant status) as their visible text, so their container elements carry a `ph-no-capture` class specifically to exclude them from autocapture — any future UI that surfaces sensitive self-disclosed data as visible clickable text must get the same treatment (or PostHog's text-masking config) rather than assuming autocapture is safe by default. Separately, `posthog.identify()` is not called anywhere in this integration (deliberately out of scope — see `docs/superpowers/specs/2026-08-30-posthog-analytics-design.md`); if a future round adds it, note that PostHog retroactively links a browser's prior anonymous events to the newly-identified person, so this exclusion needs to hold even after identification, not just before it.
+- The feedback board (`app/feedback/page.tsx`, `app/lib/feedback.ts`) has several accepted, deliberately-not-fixed gaps from its final review: no rate limiting or pagination on `feedback_posts` (a determined user could post unboundedly within the length/emptiness constraints now enforced by the schema); a rapid double-click on the same upvote button can desync the optimistic UI from the database until the next page load (the unique `(post_id, user_id)` constraint rejects the second insert, but the current code doesn't guard against firing it); vote counts and sort order don't live-update across browser tabs/other users without a page reload; a vote can technically be cast on a post that was soft-deleted moments earlier (foreign key checks bypass RLS), leaving its `upvote_count` briefly inconsistent with what the "no one can see it" guarantee implies; and every signed-in user can see every other post's raw `user_id` (needed client-side to compute `isOwnPost`), which isn't sensitive today but is the first place in this app where one user's opaque ID is exposed to another authenticated user.
 
 Technical debt may be removed incrementally, but do not combine a focused feature request with a large cleanup unless the cleanup is necessary for correctness.
 
