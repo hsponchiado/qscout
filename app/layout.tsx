@@ -3,6 +3,7 @@ import "./globals.css";
 import "./navigation-layout.css";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { ChatAssistant } from "./components/ChatAssistant";
+import { PostHogProvider } from "./components/PostHogProvider";
 
 export const metadata: Metadata = {
   title: "QScout",
@@ -16,9 +17,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return <html lang="en" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
     <body>
-      {children}
-      <ThemeToggle />
-      <ChatAssistant />
+      <PostHogProvider>
+        {children}
+        <ThemeToggle />
+        <ChatAssistant />
+      </PostHogProvider>
     </body>
   </html>;
 }

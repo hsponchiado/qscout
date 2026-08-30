@@ -58,13 +58,14 @@ NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-key
 ```
 
-The base app runs with just those two. Additional features need their own variables, all server-only (see `.env.example` for the full list):
+The base app runs with just those two. Additional features need their own variables (see `.env.example` for the full list):
 
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase client (`app/lib/supabase-admin.ts`), used by the reminder cron and the chat route's session verification. Bypasses Row Level Security; never expose it as `NEXT_PUBLIC_`.
 - `RESEND_API_KEY`, `REMINDER_EMAIL_FROM`, `CRON_SECRET`, `SITE_URL` — deadline reminder emails (`app/api/cron/deadline-reminders/route.ts`).
 - `GEMINI_API_KEY`, `GEMINI_MODEL` — the chat assistant (`app/api/chat/route.ts`); `GEMINI_MODEL` defaults to `gemini-3-flash-preview` if unset.
+- `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` — PostHog product analytics (`app/components/PostHogProvider.tsx`), mounted globally in `app/layout.tsx`. Both are safe as `NEXT_PUBLIC_` — a PostHog project API key is a write-only ingestion key, meant to be public in client bundles. `NEXT_PUBLIC_POSTHOG_HOST` defaults to `https://us.i.posthog.com` in code if unset. If `NEXT_PUBLIC_POSTHOG_KEY` is not set, analytics silently no-ops — no init call, no network request.
 
-Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or passwords. Only the browser-safe Supabase publishable/anon key belongs in a `NEXT_PUBLIC_` variable.
+Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or passwords. Only browser-safe keys — the Supabase publishable/anon key and the PostHog project API key — belong in a `NEXT_PUBLIC_` variable.
 
 ## Important routes
 
