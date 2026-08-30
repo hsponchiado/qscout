@@ -24,7 +24,7 @@ export default function LegalPage() {
         </div>
         <div className="why-qscout-section">
           <h3>What stays on your device</h3>
-          <p>Your individual answers to scholarship-specific eligibility questions are stored only on your own device (browser local storage), never sent to QScout&apos;s servers, and are cleared automatically when you sign out. They are not synchronized across devices. QScout also keeps a temporary local cache of your profile so pages load without re-fetching it — this cache is cleared on sign-out the same way.</p>
+          <p>Your individual answers to scholarship-specific eligibility questions are stored only on your own device (browser local storage), never sent to QScout&apos;s servers, and are cleared automatically when you sign out. They are not synchronized across devices. QScout also keeps a temporary local cache of your profile so pages load without re-fetching it — this cache is cleared on sign-out the same way. PostHog, QScout&apos;s analytics provider, also sets its own cookie and local storage entry on your device to recognize repeat visits anonymously — this is separate from QScout&apos;s own storage described above and is not cleared when you sign out.</p>
         </div>
         <div className="why-qscout-section">
           <h3>Who QScout shares data with</h3>
