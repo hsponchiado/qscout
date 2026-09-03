@@ -106,6 +106,30 @@ function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record
       varsity: isVarsityAthlete ? "yes" : "unsure",
       academic: "unsure",
     },
+    "ontario-indigenous-bursary": {
+      identify: context.eligibilityGroups?.includes("Indigenous student") ? "yes" : "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+    "ontario-first-generation-bursary": {
+      firstGen: context.eligibilityGroups?.includes("First-generation university student") ? "yes" : "unsure",
+      firstEntry: "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+    "bill-7-award": {
+      identify: context.eligibilityGroups?.includes("2SLGBTQ+ student") ? "yes" : "unsure",
+      firstProgram: "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+    "telus-student-bursary": {
+      enrolled: knownStage ? "yes" : "unsure",
+      criticalNeed: context.financialNeed ?? "unsure",
+    },
+    "cnf-nursing-bursary": {
+      nursing: "unsure",
+      citizenship: context.residency === "international" ? "other" : context.residency === "canadian" || context.residency === "permanent-resident" ? context.residency : "unsure",
+      progress: "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
   };
 }
 
