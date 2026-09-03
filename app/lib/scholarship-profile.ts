@@ -79,6 +79,7 @@ export const eligibilityGroups = [
   "Student with a disability",
   "Varsity athlete",
   "Student with dependants",
+  "2SLGBTQ+ student",
 ] as const;
 
 export const fundingAmounts = [
