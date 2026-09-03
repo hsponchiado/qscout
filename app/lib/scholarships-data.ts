@@ -218,7 +218,7 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "A need-based bursary administered through OSAP for self-identified Indigenous students attending a publicly-assisted Ontario college, university, or Indigenous Institute.",
     value: "$1,000 to $3,500 (set by the institution)",
     application: "Ask your institution’s financial aid office for their Ontario Indigenous Student Bursary application. You do not need to have applied for OSAP first — this is always a separate application, whether or not you also apply for OSAP.",
-    sourceUrl: "https://osap.gov.on.ca/OSAPPortal/en/A-ZListofAid/PRDR019231.html",
+    sourceUrl: "https://osap.gov.on.ca/OSAPPortal/en/A-ZListofAid/POCONT1_090874",
     sourceLabel: "View official OSAP bursary page",
     requirements: [
       "Self-identify as First Nations, Métis, or Inuit.",
