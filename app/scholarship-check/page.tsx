@@ -32,6 +32,8 @@ type ResolvedAward = {
   requirements: string[];
   questions: ScholarshipQuestion[];
   evaluate: (answers: Record<string, AnswerValue>) => Evaluation;
+  sourceUrl?: string;
+  sourceLabel?: string;
 };
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
@@ -118,6 +120,8 @@ export default function ScholarshipCheckPage() {
         requirements: staticScholarship.requirements,
         questions: staticScholarship.questions,
         evaluate: staticScholarship.evaluate,
+        sourceUrl: staticScholarship.sourceUrl,
+        sourceLabel: staticScholarship.sourceLabel,
       };
     }
     if (catalogueAward) {
@@ -210,7 +214,7 @@ export default function ScholarshipCheckPage() {
         </div>
       )}
       <details className="scholarship-check-requirements"><summary>Requirements shown in QScout</summary><ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></details>
-      <div className="scholarship-check-actions"><a className="scholarship-official-link" href={officialScholarshipsUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a><Link className="scholarship-check-return" href="/scholarships">Return to my matches <ArrowLeft size={14} /></Link></div>
+      <div className="scholarship-check-actions"><a className="scholarship-official-link" href={award.sourceUrl ?? officialScholarshipsUrl} target="_blank" rel="noreferrer">{award.sourceLabel ?? "View official Queen’s scholarship page"} <ExternalLink size={14} /></a><Link className="scholarship-check-return" href="/scholarships">Return to my matches <ArrowLeft size={14} /></Link></div>
       <p className="scholarship-check-note"><Check size={14} />Your answers are saved automatically on this device.</p>
     </section>
   </main>;

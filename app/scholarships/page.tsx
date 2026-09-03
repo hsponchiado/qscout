@@ -121,7 +121,10 @@ function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record
       need: context.financialNeed ?? "unsure",
     },
     "telus-student-bursary": {
-      enrolled: knownStage ? "yes" : "unsure",
+      age: "unsure",
+      firstDegree: "unsure",
+      programLength: "unsure",
+      socialImpact: "unsure",
       criticalNeed: context.financialNeed ?? "unsure",
     },
     "cnf-nursing-bursary": {
@@ -153,7 +156,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
     {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     {deadlineDate && <button type="button" className="scholarship-add-to-calendar" onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: officialScholarshipsUrl })}><CalendarPlus size={13} />Add to calendar</button>}
     <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
-    {evaluation.status === "match" && <a className="scholarship-official-link" href={officialScholarshipsUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
+    {evaluation.status === "match" && <a className="scholarship-official-link" href={scholarship.sourceUrl ?? officialScholarshipsUrl} target="_blank" rel="noreferrer">{scholarship.sourceLabel ?? "View official Queen’s scholarship page"} <ExternalLink size={14} /></a>}
     {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
     <details className="scholarship-details">
       <summary>Requirements shown in QScout <ChevronDown size={15} /></summary>

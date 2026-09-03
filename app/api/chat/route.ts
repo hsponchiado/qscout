@@ -18,8 +18,8 @@ const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholars
   section: scholarship.label,
   title: scholarship.title,
   details: `${scholarship.summary} ${scholarship.application} ${scholarship.requirements.join(" ")}`,
-  sourceUrl: STATIC_AWARDS_URL,
-  sourceLabel: "Queen's financial aid — featured funding routes",
+  sourceUrl: scholarship.sourceUrl ?? STATIC_AWARDS_URL,
+  sourceLabel: scholarship.sourceLabel ?? "Queen's financial aid — featured funding routes",
   applicationRequired: true,
 }));
 
