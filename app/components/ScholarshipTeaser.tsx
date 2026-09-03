@@ -63,7 +63,7 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
           ariaLabel="Sample scholarships"
           renderItem={(card) => (
             <>
-              <span className={styles.cardBadge}><Sparkles size={14} />Queen’s financial aid listing</span>
+              <span className={styles.cardBadge}><Sparkles size={14} />Scholarship listing</span>
               <h2 className={styles.cardTitle}>{card.title}</h2>
               <p className={styles.cardBlurb}>{card.blurb}</p>
               {card.value && <span className={styles.cardValue}>{card.value}</span>}

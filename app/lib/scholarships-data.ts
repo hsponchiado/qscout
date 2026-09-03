@@ -24,6 +24,8 @@ export type ScholarshipDefinition = {
   requirements: string[];
   questions: ScholarshipQuestion[];
   evaluate: (answers: Record<string, AnswerValue>) => Evaluation;
+  sourceUrl?: string;
+  sourceLabel?: string;
 };
 
 export function statusText(status: EvaluationStatus) {
@@ -39,6 +41,11 @@ export function staticLooksEligible(scholarship: ScholarshipDefinition, answers:
   if (scholarship.id === "automatic-awards") return answers.stage !== "graduate" && answers.registered !== "no";
   if (scholarship.id === "ogs") return answers.graduate !== "no" && answers.year !== "not-graduate" && answers.academic !== "no";
   if (scholarship.id === "athletic-awards") return answers.student !== "no" && answers.varsity !== "no";
+  if (scholarship.id === "ontario-indigenous-bursary") return answers.identify !== "no" && answers.need !== "no";
+  if (scholarship.id === "ontario-first-generation-bursary") return answers.firstGen !== "no" && answers.firstEntry !== "no" && answers.need !== "no";
+  if (scholarship.id === "bill-7-award") return answers.identify !== "no" && answers.firstProgram !== "no" && answers.need !== "no";
+  if (scholarship.id === "telus-student-bursary") return answers.age !== "no" && answers.firstDegree !== "no" && answers.programLength !== "no" && answers.socialImpact !== "no" && answers.criticalNeed !== "no";
+  if (scholarship.id === "cnf-nursing-bursary") return answers.nursing !== "no" && answers.need !== "no" && answers.citizenship !== "other";
   return true;
 }
 
@@ -202,6 +209,141 @@ export const scholarships: ScholarshipDefinition[] = [
       if (answers.student === "no" || answers.varsity === "no") return { status: "not-eligible", reason: "These awards are connected to current Queen’s inter-university varsity participation." };
       if (answers.student === "yes" && answers.varsity === "yes" && answers.academic === "yes") return { status: "match", reason: "Your answers fit the main student-athlete pathway for these awards." };
       return { status: "review", reason: "Confirm your current enrollment, varsity participation, and academic standing with the team process." };
+    },
+  },
+  {
+    id: "ontario-indigenous-bursary",
+    title: "Ontario Indigenous Student Bursary",
+    label: "Indigenous students",
+    summary: "A need-based bursary administered through OSAP for self-identified Indigenous students attending a publicly-assisted Ontario college, university, or Indigenous Institute.",
+    value: "$1,000 to $3,500 (set by the institution)",
+    application: "Ask your institution’s financial aid office for their Ontario Indigenous Student Bursary application. You do not need to have applied for OSAP first — this is always a separate application, whether or not you also apply for OSAP.",
+    sourceUrl: "https://osap.gov.on.ca/OSAPPortal/en/A-ZListofAid/POCONT1_090874",
+    sourceLabel: "View official OSAP bursary page",
+    requirements: [
+      "Self-identify as First Nations, Métis, or Inuit.",
+      "Demonstrate financial need.",
+      "Attend a publicly-assisted Ontario college, university, or Indigenous Institute; Queen’s qualifies.",
+      "Submit a separate application through your institution’s financial aid office — applying for OSAP first is not required.",
+    ],
+    questions: [
+      { id: "identify", label: "Do you self-identify as First Nations, Métis, or Inuit?", helper: "Only share what you are comfortable sharing. QScout uses this answer to narrow the match.", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "prefer-not", label: "Prefer not to say" }, { value: "unsure", label: "I’m not sure" }] },
+      { id: "need", label: "Do you expect to demonstrate financial need?", options: yesNoUnsure },
+    ],
+    evaluate: (answers) => {
+      if (answers.identify === "no" || answers.need === "no") return { status: "not-eligible", reason: "This bursary requires self-identifying as First Nations, Métis, or Inuit, and demonstrating financial need." };
+      if (answers.identify === "yes" && answers.need === "yes") return { status: "match", reason: "Your answers fit the main self-identification and financial-need requirements." };
+      return { status: "review", reason: "Confirm your self-identification and financial need before applying through your institution." };
+    },
+  },
+  {
+    id: "ontario-first-generation-bursary",
+    title: "Ontario First Generation Bursary",
+    label: "First-generation students",
+    summary: "A need-based bursary administered through OSAP for students whose parent(s) have never attended a postsecondary program.",
+    value: "$1,000 to $3,500 (set by the institution)",
+    application: "Ask your institution’s financial aid office for their Ontario First Generation Bursary application. You do not need to have applied for OSAP first — this is always a separate application, whether or not you also apply for OSAP.",
+    sourceUrl: "https://osap.gov.on.ca/OSAPPortal/en/A-ZListofAid/POCONT1_066879",
+    sourceLabel: "View official OSAP bursary page",
+    requirements: [
+      "Your parent(s) have never participated in postsecondary studies, full-time or part-time, anywhere.",
+      "Enrolled in a first-entry undergraduate program; second-entry programs such as law or medicine, and graduate programs, are not eligible.",
+      "Do not already hold a postsecondary degree, diploma, or certificate.",
+      "Demonstrate financial need.",
+      "Attend a publicly-assisted Ontario college or university; Queen’s qualifies.",
+    ],
+    questions: [
+      { id: "firstGen", label: "Are you the first in your family to attend a postsecondary program?", options: yesNoUnsure },
+      { id: "firstEntry", label: "Are you enrolled in a first-entry undergraduate program (not law, medicine, or graduate studies)?", options: yesNoUnsure },
+      { id: "need", label: "Do you expect to demonstrate financial need?", options: yesNoUnsure },
+    ],
+    evaluate: (answers) => {
+      if (answers.firstGen === "no" || answers.firstEntry === "no" || answers.need === "no") return { status: "not-eligible", reason: "This bursary requires being the first in your family to attend a postsecondary program, enrollment in a first-entry undergraduate program, and demonstrated financial need." };
+      if (answers.firstGen === "yes" && answers.firstEntry === "yes" && answers.need === "yes") return { status: "match", reason: "Your answers fit the main first-generation, first-entry-program, and financial-need requirements." };
+      return { status: "review", reason: "Confirm your first-generation status, program type, and financial need before applying through your institution." };
+    },
+  },
+  {
+    id: "bill-7-award",
+    title: "Bill 7 Award",
+    label: "2SLGBTQ+ students",
+    summary: "A one-time award for 2SLGBTQ+ students with financial need attending their first postsecondary program at an Ontario institution.",
+    value: "$4,000 one-time",
+    application: "Apply directly online at bill7award.ca (the Bill 7 Award Trust — an independent scholarship, not administered by your institution). You’ll need an OSAP estimate (or other provincial support estimate), proof of registration or acceptance, and a personal statement of 250 words or fewer.",
+    sourceUrl: "https://bill7award.ca/",
+    sourceLabel: "View official Bill 7 Award page",
+    requirements: [
+      "Self-identify as 2SLGBTQ+.",
+      "Demonstrate financial need.",
+      "Attending your first postsecondary program at an Ontario institution.",
+      "Have an OSAP estimate (or other provincial support estimate) ready as a required supporting document — you’ll generally need to have already applied for available public financial support.",
+    ],
+    questions: [
+      { id: "identify", label: "Do you self-identify as 2SLGBTQ+?", helper: "Only share what you are comfortable sharing. QScout uses this answer to narrow the match.", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "prefer-not", label: "Prefer not to say" }, { value: "unsure", label: "I’m not sure" }] },
+      { id: "firstProgram", label: "Is this your first postsecondary program?", options: yesNoUnsure },
+      { id: "need", label: "Do you expect to demonstrate financial need?", options: yesNoUnsure },
+    ],
+    evaluate: (answers) => {
+      if (answers.identify === "no" || answers.firstProgram === "no" || answers.need === "no") return { status: "not-eligible", reason: "This award requires self-identifying as 2SLGBTQ+, being in your first postsecondary program, and demonstrating financial need." };
+      if (answers.identify === "yes" && answers.firstProgram === "yes" && answers.need === "yes") return { status: "match", reason: "Your answers fit the main self-identification, program, and financial-need requirements." };
+      return { status: "review", reason: "Confirm your self-identification, program status, and financial need before applying through your institution." };
+    },
+  },
+  {
+    id: "telus-student-bursary",
+    title: "TELUS Student Bursaries",
+    label: "Critical financial need",
+    summary: "A national bursary for students aged 17–29 with critical financial need who commit to leading a social impact initiative during their first undergraduate degree or diploma.",
+    value: "$5,000 for university students or $3,000 for college students, applied directly to tuition",
+    application: "Apply directly through the TELUS Friendly Future Foundation via Scholarship Partners Canada during the annual application window — historically a few weeks starting in early March, closing early once 700 applications are received. Check the official page for the current cycle’s dates.",
+    sourceUrl: "https://www.friendlyfuture.com/en/foundation/social-impact-bursary",
+    sourceLabel: "View official TELUS Friendly Future Foundation page",
+    requirements: [
+      "Be between 17 and 29 years old.",
+      "Pursuing your first undergraduate degree or diploma, at least 2 years in length, with at least 1 year remaining at the time of application.",
+      "Demonstrate critical financial need, beyond typical need-based aid.",
+      "Commit to leading a social impact initiative with a positive social or environmental impact in your community during your studies.",
+      "Apply within the annual application window; the competition closes early once 700 applications are received.",
+    ],
+    questions: [
+      { id: "age", label: "Are you between 17 and 29 years old?", options: yesNoUnsure },
+      { id: "firstDegree", label: "Would this be your first undergraduate degree or diploma?", options: yesNoUnsure },
+      { id: "programLength", label: "Is your program at least 2 years long, with at least 1 year remaining?", options: yesNoUnsure },
+      { id: "socialImpact", label: "Are you willing to commit to leading a social impact initiative in your community during your studies?", options: yesNoUnsure },
+      { id: "criticalNeed", label: "Would you describe your financial situation as critical, beyond typical financial need?", options: yesNoUnsure },
+    ],
+    evaluate: (answers) => {
+      if (answers.age === "no" || answers.firstDegree === "no" || answers.programLength === "no" || answers.socialImpact === "no" || answers.criticalNeed === "no") return { status: "not-eligible", reason: "This bursary requires being 17–29, in your first undergraduate degree or diploma with the right program length remaining, willing to lead a social impact initiative, and facing critical financial need." };
+      if (answers.age === "yes" && answers.firstDegree === "yes" && answers.programLength === "yes" && answers.socialImpact === "yes" && answers.criticalNeed === "yes") return { status: "match", reason: "Your answers fit all five core requirements for this bursary." };
+      return { status: "review", reason: "Confirm your age, program status, program length remaining, willingness to lead a social impact initiative, and financial need before applying." };
+    },
+  },
+  {
+    id: "cnf-nursing-bursary",
+    title: "Canadian Nurses Foundation Bursaries",
+    label: "Nursing students",
+    summary: "Need-based bursaries for nursing students across Canada; one application considers you for every award you qualify for.",
+    value: "Varies by award (CNF distributes over $400,000 annually across all its scholarships and bursaries)",
+    application: "One online application through the Canadian Nurses Foundation’s portal considers you for every scholarship and bursary you’re eligible for.",
+    sourceUrl: "https://cnf-fiic.ca/scholarships/",
+    sourceLabel: "View official Canadian Nurses Foundation page",
+    requirements: [
+      "Canadian citizen or permanent resident.",
+      "Enrolled in a nursing program in Canada (a Bachelor of Nursing Science or equivalent RN-track program qualifies).",
+      "Have completed at least 4 courses in your program, with at least 2 semesters remaining after you apply.",
+      "Currently enrolled and actively studying in the program you’re applying for.",
+      "Demonstrate financial need for bursary consideration, separate from CNF’s merit-based scholarships.",
+    ],
+    questions: [
+      { id: "nursing", label: "Are you enrolled in a nursing program (e.g. a Bachelor of Nursing Science) in Canada?", options: yesNoUnsure },
+      { id: "citizenship", label: "What is your citizenship or residency status?", options: [{ value: "canadian", label: "Canadian citizen" }, { value: "permanent-resident", label: "Permanent resident" }, { value: "other", label: "Another status" }, { value: "unsure", label: "I’m not sure" }] },
+      { id: "progress", label: "Have you completed at least 4 courses, with at least 2 semesters left in your program?", options: yesNoUnsure },
+      { id: "need", label: "Do you expect to demonstrate financial need?", options: yesNoUnsure },
+    ],
+    evaluate: (answers) => {
+      if (answers.nursing === "no" || answers.need === "no" || answers.citizenship === "other") return { status: "not-eligible", reason: "These bursaries require enrollment in a Canadian nursing program, Canadian citizenship or permanent residency, and demonstrated financial need." };
+      if (answers.nursing === "yes" && answers.need === "yes" && answers.progress === "yes" && ["canadian", "permanent-resident"].includes(answers.citizenship)) return { status: "match", reason: "Your answers fit the main program, citizenship, progress, and financial-need requirements." };
+      return { status: "review", reason: "Confirm your program enrollment, citizenship status, program progress, and financial need before applying." };
     },
   },
 ];
