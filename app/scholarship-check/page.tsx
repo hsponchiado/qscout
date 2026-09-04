@@ -6,11 +6,12 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
 import Logo from "../components/Logo";
 import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
-import { scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
+import { deriveStaticAnswers, isResolvedFromProfile, scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
 import {
   catalogueApplicationChecklist,
   catalogueApplicationHint,
   catalogueEvaluation,
+  catalogueProfileDefaults,
   catalogueQuestions,
   catalogueRequirementSentences,
   emptyContext,
@@ -70,6 +71,7 @@ export default function ScholarshipCheckPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checkAttempted, setCheckAttempted] = useState(false);
   const [resultRevealed, setResultRevealed] = useState(false);
+  const [revealedQuestionIds, setRevealedQuestionIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -143,6 +145,13 @@ export default function ScholarshipCheckPage() {
     return null;
   }, [staticScholarship, catalogueAward, context]);
 
+  const profileDefaults: Record<string, AnswerValue> = useMemo(() => {
+    if (!award) return {};
+    if (award.kind === "static" && staticScholarship) return deriveStaticAnswers(context)[staticScholarship.id] ?? {};
+    if (catalogueAward) return catalogueProfileDefaults(catalogueAward, context);
+    return {};
+  }, [award, staticScholarship, catalogueAward, context]);
+
   const materials = useMemo(
     () => (catalogueAward ? catalogueApplicationChecklist(catalogueAward) : []),
     [catalogueAward]
@@ -153,8 +162,8 @@ export default function ScholarshipCheckPage() {
   useEffect(() => {
     if (!award) return;
     const saved = readJson<Record<string, Record<string, string>>>(window.localStorage.getItem(storageKey) ?? window.sessionStorage.getItem(storageKey), {});
-    setAnswers(saved[award.id] ?? {});
-  }, [award?.id, storageKey]);
+    setAnswers({ ...profileDefaults, ...(saved[award.id] ?? {}) });
+  }, [award?.id, storageKey, profileDefaults]);
 
   useEffect(() => {
     if (!award) return;
@@ -202,7 +211,7 @@ export default function ScholarshipCheckPage() {
       <div className="scholarship-check-heading"><div><span className="scholarship-page-label">{award.label}</span><h2 id="check-title">{award.title}</h2><p>{award.summary}</p></div><span className="scholarship-check-count">{answeredCount}/{award.questions.length} answered</span></div>
       <div className="scholarship-check-meta"><span><b>Value:</b> {award.value}</span><span><b>Application:</b> {award.application}</span></div>
       <div className={`scholarship-check-status ${statusClass}`}><Sparkles size={16} /><span>{statusMessage}</span></div>
-      <div className="scholarship-check-questions">{award.questions.map((question) => { const unanswered = checkAttempted && !answers[question.id]; return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>; })}</div>
+      <div className="scholarship-check-questions">{award.questions.map((question) => { const resolved = isResolvedFromProfile(answers[question.id], profileDefaults[question.id]) && !revealedQuestionIds.has(question.id); if (resolved) { const resolvedLabel = question.options.find((option) => option.value === answers[question.id])?.label ?? answers[question.id]; return <div className="scholarship-check-resolved" data-question-id={question.id} key={question.id}><span className="scholarship-check-resolved-question">{question.label}</span><span className="scholarship-check-resolved-answer">{resolvedLabel}</span><span className="scholarship-check-resolved-source">From your profile</span><button type="button" className="scholarship-check-resolved-edit" onClick={() => setRevealedQuestionIds((current) => new Set(current).add(question.id))}>Edit</button></div>; } const unanswered = checkAttempted && !answers[question.id]; return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>; })}</div>
       <button className="scholarship-check-button" type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}<Sparkles size={15} /></button>
       {resultRevealed && <div className={`scholarship-check-result ${evaluation.status}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>}
       {resultRevealed && award.kind === "catalogue" && evaluation.status !== "not-eligible" && catalogueAward?.applicationRequired && (
