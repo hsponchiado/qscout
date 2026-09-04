@@ -59,3 +59,10 @@ body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(23
 .scholarship-quickwins-banner li{font-size:11px;line-height:1.6}
 .scholarship-quickwins-banner a{color:var(--qc-98);font-weight:700}
 .scholarship-quickwins-banner button{background:transparent;border:0;color:var(--qc-98);cursor:pointer;font-size:11px;font-weight:700;margin-top:10px;padding:0;text-decoration:underline}
+.scholarship-check-resolved{align-items:baseline;background:var(--qc-91);border:1px solid var(--qc-114);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px}
+.scholarship-check-resolved-question{color:var(--qc-113);flex:1 1 100%;font-size:12px;font-weight:700}
+.scholarship-check-resolved-answer{color:var(--qc-93);font-size:12px;font-weight:600}
+.scholarship-check-resolved-source{color:var(--qc-58);font-size:10px}
+.scholarship-check-resolved-edit{background:none;border:0;color:var(--qc-32);cursor:pointer;font-size:11px;font-weight:700;margin-left:auto;padding:0;text-decoration:underline}
+.scholarship-check-resolved-helper{color:var(--qc-58);flex:1 1 100%;font-size:10px;line-height:1.4}
+.scholarship-check-resolved-source a{color:var(--qc-32);text-decoration:underline}

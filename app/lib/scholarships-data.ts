@@ -1,3 +1,5 @@
+import type { ScholarshipContext } from "./catalogue-matching";
+
 export type AnswerValue = string;
 
 export type ScholarshipQuestion = {
@@ -347,3 +349,79 @@ export const scholarships: ScholarshipDefinition[] = [
     },
   },
 ];
+
+export function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
+  const stage = context.studyStage;
+  const knownStage = stage === "current-undergrad" || stage === "entering-undergrad" || stage === "graduate";
+  const hasEligibilityGroup = (context.eligibilityGroups?.length ?? 0) > 0;
+  const isVarsityAthlete = context.eligibilityGroups?.includes("Varsity athlete") ?? false;
+  return {
+    "general-bursary": {
+      enrolled: stage === "current-undergrad" ? "yes" : "unsure",
+      need: context.financialNeed ?? "unsure",
+      aid: "unsure",
+      residency: context.residency,
+      fullTime: "unsure",
+    },
+    "admission-bursaries": {
+      firstPostsecondary: stage === "entering-undergrad" ? "yes" : knownStage ? "no" : "unsure",
+      enteringFirstYear: stage === "entering-undergrad" ? "yes" : knownStage ? "no" : "unsure",
+      need: context.financialNeed ?? "unsure",
+      residency: context.residency,
+    },
+    "commitment-bursary": {
+      enteringFirstYear: stage === "entering-undergrad" ? "yes" : knownStage ? "no" : "unsure",
+      need: context.financialNeed ?? "unsure",
+      group: hasEligibilityGroup ? "yes" : "unsure",
+      residency: "unsure",
+    },
+    "automatic-awards": {
+      stage: stage === "graduate" ? "graduate" : stage === "entering-undergrad" ? "entering" : stage === "current-undergrad" ? "current" : "unsure",
+      academic: context.academicStanding === "strong" ? "strong" : "unsure",
+      registered: "unsure",
+    },
+    "ogs": {
+      graduate: stage === "graduate" ? "yes" : knownStage ? "no" : "unsure",
+      year: "unsure",
+      academic: context.academicStanding === "strong" ? "yes" : "unsure",
+      residency: context.residency === "international" ? "visa" : context.residency === "canadian" || context.residency === "permanent-resident" ? "canadian-pr" : "unsure",
+    },
+    "athletic-awards": {
+      student: stage === "current-undergrad" ? "yes" : "unsure",
+      varsity: isVarsityAthlete ? "yes" : "unsure",
+      academic: "unsure",
+    },
+    "ontario-indigenous-bursary": {
+      identify: context.eligibilityGroups?.includes("Indigenous student") ? "yes" : "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+    "ontario-first-generation-bursary": {
+      firstGen: context.eligibilityGroups?.includes("First-generation university student") ? "yes" : "unsure",
+      firstEntry: "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+    "bill-7-award": {
+      identify: context.eligibilityGroups?.includes("2SLGBTQ+ student") ? "yes" : "unsure",
+      firstProgram: "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+    "telus-student-bursary": {
+      age: "unsure",
+      firstDegree: "unsure",
+      programLength: "unsure",
+      socialImpact: "unsure",
+      criticalNeed: context.financialNeed ?? "unsure",
+    },
+    "cnf-nursing-bursary": {
+      nursing: "unsure",
+      citizenship: context.residency === "international" ? "other" : context.residency === "canadian" || context.residency === "permanent-resident" ? context.residency : "unsure",
+      progress: "unsure",
+      need: context.financialNeed ?? "unsure",
+    },
+  };
+}
+
+export function isResolvedFromProfile(currentValue: AnswerValue | undefined, profileDefault: AnswerValue | undefined): boolean {
+  if (profileDefault === undefined || profileDefault === "unsure") return false;
+  return currentValue === profileDefault;
+}
