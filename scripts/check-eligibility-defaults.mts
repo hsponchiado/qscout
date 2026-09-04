@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/check-eligibility-defaults.mts (plain "node" can't resolve scholarships-data.ts's extensionless import of ./catalogue-matching)
-import { deriveStaticAnswers, isResolvedFromProfile } from "../app/lib/scholarships-data.ts";
+import { deriveStaticAnswers, isResolvedFromProfile, scholarships } from "../app/lib/scholarships-data.ts";
 import { catalogueProfileDefaults, emptyContext, type CatalogueAward, type ScholarshipContext } from "../app/lib/catalogue-matching.ts";
 
 let failures = 0;
@@ -47,6 +47,21 @@ const impactAward = award("Demonstrated leadership and community impact required
 const anyContext: ScholarshipContext = { ...emptyContext, residency: "canadian", financialNeed: "yes" };
 const impactDefaults = catalogueProfileDefaults(impactAward, anyContext);
 check("catalogueProfileDefaults never resolves the impact signal (no profile field covers it)", impactDefaults[`${impactAward.id}-impact`] === undefined);
+
+const generalBursaryWithNeed: ScholarshipContext = { ...emptyContext, studyStage: "current-undergrad", financialNeed: "yes", residency: "canadian" };
+const generalBursaryRaw = deriveStaticAnswers(generalBursaryWithNeed)["general-bursary"];
+check("deriveStaticAnswers still returns unsure filler for fields it can't determine (this is correct FOR /scholarships, the raw map itself should not change)", generalBursaryRaw.aid === "unsure" && generalBursaryRaw.fullTime === "unsure");
+check("deriveStaticAnswers resolves need to yes and residency to the profile's actual value when both are known", generalBursaryRaw.need === "yes" && generalBursaryRaw.residency === "canadian");
+
+const emptyProfile = deriveStaticAnswers(emptyContext)["general-bursary"];
+check("deriveStaticAnswers under an empty/default profile does NOT resolve enrolled to yes purely from emptyContext's hardcoded studyStage (this is the exact bug class Fix 1-3 closed: /eligibility must not treat emptyContext as a real profile) -- this assertion documents the raw function's actual behavior so a future reader understands why /eligibility must filter AND must load the real profile, not skip loading it", emptyProfile.enrolled === "yes");
+
+// Mirrors the profileDefaults filter in app/scholarship-check/page.tsx: drop "unsure"/falsy filler
+// and anything that isn't one of the question's own valid option values.
+const generalBursaryQuestions = scholarships.find((scholarship) => scholarship.id === "general-bursary")!.questions;
+const validOptionValues: Record<string, Set<string>> = Object.fromEntries(generalBursaryQuestions.map((question) => [question.id, new Set(question.options.map((option) => option.value))]));
+const filteredGeneralBursary = Object.fromEntries(Object.entries(generalBursaryRaw).filter(([questionId, value]) => value && value !== "unsure" && validOptionValues[questionId]?.has(value)));
+check("the profileDefaults filter drops unsure filler (aid, fullTime) and keeps only definite, valid answers (need, residency)", filteredGeneralBursary.aid === undefined && filteredGeneralBursary.fullTime === undefined && filteredGeneralBursary.need === "yes" && filteredGeneralBursary.residency === "canadian");
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

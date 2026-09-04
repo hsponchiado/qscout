@@ -64,3 +64,5 @@ body::after{background:radial-gradient(ellipse at center,transparent 78%,rgba(23
 .scholarship-check-resolved-answer{color:var(--qc-93);font-size:12px;font-weight:600}
 .scholarship-check-resolved-source{color:var(--qc-58);font-size:10px}
 .scholarship-check-resolved-edit{background:none;border:0;color:var(--qc-32);cursor:pointer;font-size:11px;font-weight:700;margin-left:auto;padding:0;text-decoration:underline}
+.scholarship-check-resolved-helper{color:var(--qc-58);flex:1 1 100%;font-size:10px;line-height:1.4}
+.scholarship-check-resolved-source a{color:var(--qc-32);text-decoration:underline}
