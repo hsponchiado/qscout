@@ -54,7 +54,7 @@ check("deriveStaticAnswers still returns unsure filler for fields it can't deter
 check("deriveStaticAnswers resolves need to yes and residency to the profile's actual value when both are known", generalBursaryRaw.need === "yes" && generalBursaryRaw.residency === "canadian");
 
 const emptyProfile = deriveStaticAnswers(emptyContext)["general-bursary"];
-check("deriveStaticAnswers under an empty/default profile does NOT resolve enrolled to yes purely from emptyContext's hardcoded studyStage (this is the exact bug class Fix 1-3 closed: /eligibility must not treat emptyContext as a real profile) -- this assertion documents the raw function's actual behavior so a future reader understands why /eligibility must filter AND must load the real profile, not skip loading it", emptyProfile.enrolled === "yes");
+check("deriveStaticAnswers DOES resolve enrolled to yes purely from emptyContext's hardcoded studyStage, with no real profile involved (this is the exact bug class Fix 1-3 closed: /eligibility must not treat emptyContext as a real profile) -- this assertion documents the raw function's actual behavior so a future reader understands why /eligibility must both load the real profile AND filter its output, not just one or the other", emptyProfile.enrolled === "yes");
 
 // Mirrors the profileDefaults filter in app/scholarship-check/page.tsx: drop "unsure"/falsy filler
 // and anything that isn't one of the question's own valid option values.
