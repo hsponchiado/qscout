@@ -63,6 +63,15 @@ const validOptionValues: Record<string, Set<string>> = Object.fromEntries(genera
 const filteredGeneralBursary = Object.fromEntries(Object.entries(generalBursaryRaw).filter(([questionId, value]) => value && value !== "unsure" && validOptionValues[questionId]?.has(value)));
 check("the profileDefaults filter drops unsure filler (aid, fullTime) and keeps only definite, valid answers (need, residency)", filteredGeneralBursary.aid === undefined && filteredGeneralBursary.fullTime === undefined && filteredGeneralBursary.need === "yes" && filteredGeneralBursary.residency === "canadian");
 
+const nonNursingProgram: ScholarshipContext = { ...emptyContext, program: "Biology" };
+check("cnf-nursing-bursary auto-disqualifies a student in any concrete non-nursing program (Queen's onboarding has no Nursing option, so any real choice other than Other means they're not a nursing student)", deriveStaticAnswers(nonNursingProgram)["cnf-nursing-bursary"].nursing === "no");
+
+const otherProgram: ScholarshipContext = { ...emptyContext, program: "Other" };
+check("cnf-nursing-bursary stays unsure for \"Other\", since a real Queen's nursing student would have to pick Other (Nursing isn't in the onboarding list)", deriveStaticAnswers(otherProgram)["cnf-nursing-bursary"].nursing === "unsure");
+
+const noProgram: ScholarshipContext = { ...emptyContext, program: "" };
+check("cnf-nursing-bursary stays unsure when no program is set at all", deriveStaticAnswers(noProgram)["cnf-nursing-bursary"].nursing === "unsure");
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

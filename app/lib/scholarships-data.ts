@@ -413,7 +413,7 @@ export function deriveStaticAnswers(context: ScholarshipContext): Record<string,
       criticalNeed: context.financialNeed ?? "unsure",
     },
     "cnf-nursing-bursary": {
-      nursing: "unsure",
+      nursing: context.program && context.program !== "Other" ? "no" : "unsure",
       citizenship: context.residency === "international" ? "other" : context.residency === "canadian" || context.residency === "permanent-resident" ? context.residency : "unsure",
       progress: "unsure",
       need: context.financialNeed ?? "unsure",
