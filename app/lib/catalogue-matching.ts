@@ -246,6 +246,20 @@ export function catalogueQuestions(award: CatalogueAward): CatalogueQuestion[] {
   return questions;
 }
 
+export function catalogueProfileDefaults(award: CatalogueAward, context: ScholarshipContext): Record<string, AnswerValue> {
+  const text = catalogueText(award);
+  const sentences = catalogueRequirementSentences(award);
+  const defaults: Record<string, AnswerValue> = {};
+  for (const rule of signalRules) {
+    const evidence = sentences.find((sentence) => rule.keyword.test(sentence) && !rule.exclude?.test(sentence));
+    if (!evidence) continue;
+    if (resolveSignal(rule.signal, context, undefined, evidence, text) === "met") {
+      defaults[`${award.id}-${rule.signal}`] = "yes";
+    }
+  }
+  return defaults;
+}
+
 export type ChecklistItemStatus = "met" | "flagged" | "unknown";
 
 export type ChecklistItem = {
