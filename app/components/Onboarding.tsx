@@ -71,9 +71,13 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i/><i/><i/><i/></div>
     <section className={styles.panel}>
-      <div className={styles.brand}><Logo /></div>
-      <div className={styles.progress} aria-label={`Onboarding step ${step} of 4`}>
-        {[1, 2, 3, 4].map((value) => <span className={step >= value ? styles.done : ""} key={value} />)}
+      <div className={styles.topbar}>
+        {step > 1
+          ? <button type="button" className={styles.back} aria-label="Back" onClick={() => { setDirection(-1); setStep(step - 1); }}><ArrowLeft size={17} /></button>
+          : <span className={styles.backSpacer} />}
+        <div className={styles.brandMark}><Logo /></div>
+        <div className={styles.track} aria-label={`Onboarding step ${step} of 4`}><b style={{ width: `${(step / 4) * 100}%` }} /></div>
+        <span className={styles.stepCount}>STEP {step}/4</span>
       </div>
       <form onSubmit={submit}>
         {step === 1 && <div className={styles.step} style={stepStyle}>
@@ -128,7 +132,6 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
 
         {error && <p className={styles.message}>{error}</p>}
         <div className={styles.actions}>
-          {step > 1 ? <button className={styles.back} type="button" onClick={() => { setDirection(-1); setStep(step - 1); }}><ArrowLeft size={17} /> Back</button> : <span />}
           {step < 4 ? <button className={styles.next} type="button" disabled={!valid} onClick={() => { setDirection(1); setStep(step + 1); }}>Continue <ArrowRight size={17} /></button> : <button className={styles.next} disabled={!valid || saving} type="submit">{saving ? "Building your matches…" : "Find my scholarships"} <Sparkles size={16} /></button>}
         </div>
       </form>
