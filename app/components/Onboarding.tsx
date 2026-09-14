@@ -21,7 +21,7 @@ const toggle = (items: string[], item: string) =>
   items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
 
 function SingleSelectRows({ options, value, onChange }: {
-  options: { value: string; label: string }[];
+  options: readonly { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -113,14 +113,14 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <p className={styles.eyebrow}>ELIGIBILITY SIGNALS</p>
           <h1>Help us narrow the right awards.</h1>
           <p className={styles.intro}>These answers help QScout hide scholarships that clearly do not apply. “I’m not sure” is always okay.</p>
-          <div className={styles.fields}>
-            <label>What best describes your study stage?<select value={profile.studyStage} onChange={(event) => set("studyStage", event.target.value)}><option value="">Choose an answer</option>{studyStages.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
-            <div className={styles.two}>
-              <label>Academic standing<select value={profile.academicStanding} onChange={(event) => set("academicStanding", event.target.value)}><option value="">Choose an answer</option>{academicStandings.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
-              <label>Do you expect financial need?<select value={profile.financialNeed} onChange={(event) => set("financialNeed", event.target.value)}><option value="">Choose an answer</option>{financialNeedOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
-            </div>
-            <label>Citizenship or residency<select value={profile.residency} onChange={(event) => set("residency", event.target.value)}><option value="">Choose an answer</option>{residencyOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
-          </div>
+          <p className={styles.label}>What best describes your study stage?</p>
+          <SingleSelectRows options={studyStages} value={profile.studyStage ?? ""} onChange={(value) => set("studyStage", value)} />
+          <p className={styles.label}>Academic standing</p>
+          <SingleSelectRows options={academicStandings} value={profile.academicStanding ?? ""} onChange={(value) => set("academicStanding", value)} />
+          <p className={styles.label}>Do you expect financial need?</p>
+          <SingleSelectRows options={financialNeedOptions} value={profile.financialNeed ?? ""} onChange={(value) => set("financialNeed", value)} />
+          <p className={styles.label}>Citizenship or residency</p>
+          <SingleSelectRows options={residencyOptions} value={profile.residency ?? ""} onChange={(value) => set("residency", value)} />
         </div>}
 
         {step === 3 && <div className={styles.step} style={stepStyle}>
