@@ -20,6 +20,19 @@ import styles from "./Onboarding.module.css";
 const toggle = (items: string[], item: string) =>
   items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
 
+function SingleSelectRows({ options, value, onChange }: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return <div className={styles.rowList}>
+    {options.map((option) => <button type="button" key={option.value} className={`${styles.row} ${value === option.value ? styles.selected : ""}`} onClick={() => onChange(option.value)}>
+      <span>{option.label}</span>
+      {value === option.value && <Check size={15} />}
+    </button>)}
+  </div>;
+}
+
 const emptyProfile: StudentProfile = {
   name: "",
   university: "Queen's University",
@@ -86,11 +99,14 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <p className={styles.intro}>We’ll use your program and year to remove scholarships that clearly do not fit.</p>
           <div className={styles.fields}>
             <label>Your name<input autoFocus value={profile.name} onChange={(event) => set("name", event.target.value)} placeholder="e.g. John" /></label>
-            <div className={styles.two}>
-              <label>Program<select value={profile.program} onChange={(event) => set("program", event.target.value)}><option value="">Choose your program</option>{programs.map((program) => <option value={program} key={program}>{program}</option>)}</select></label>
-              <label>Year<select value={profile.year} onChange={(event) => set("year", event.target.value)}><option value="">Choose</option><option value="1">First year</option><option value="2">Second year</option><option value="3">Third year</option><option value="4">Fourth year+</option></select></label>
-            </div>
+            <label>Program<select value={profile.program} onChange={(event) => set("program", event.target.value)}><option value="">Choose your program</option>{programs.map((program) => <option value={program} key={program}>{program}</option>)}</select></label>
           </div>
+          <p className={styles.label}>Year</p>
+          <SingleSelectRows
+            options={[{ value: "1", label: "First year" }, { value: "2", label: "Second year" }, { value: "3", label: "Third year" }, { value: "4", label: "Fourth year+" }]}
+            value={profile.year}
+            onChange={(value) => set("year", value)}
+          />
         </div>}
 
         {step === 2 && <div className={styles.step} style={stepStyle}>
