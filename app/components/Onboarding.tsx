@@ -20,13 +20,14 @@ import styles from "./Onboarding.module.css";
 const toggle = (items: string[], item: string) =>
   items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
 
-function SingleSelectRows({ options, value, onChange }: {
+function SingleSelectRows({ options, value, onChange, label }: {
   options: readonly { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
+  label: string;
 }) {
-  return <div className={styles.rowList}>
-    {options.map((option) => <button type="button" key={option.value} className={`${styles.row} ${value === option.value ? styles.selected : ""}`} onClick={() => onChange(option.value)}>
+  return <div className={styles.rowList} role="group" aria-label={label}>
+    {options.map((option) => <button type="button" key={option.value} className={`${styles.row} ${value === option.value ? styles.selected : ""}`} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
       <span>{option.label}</span>
       {value === option.value && <Check size={15} />}
     </button>)}
@@ -89,7 +90,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           ? <button type="button" className={styles.back} aria-label="Back" onClick={() => { setDirection(-1); setStep(step - 1); }}><ArrowLeft size={17} /></button>
           : <span className={styles.backSpacer} />}
         <div className={styles.brandMark}><Logo /></div>
-        <div className={styles.track} aria-label={`Onboarding step ${step} of 4`}><b style={{ width: `${(step / 4) * 100}%` }} /></div>
+        <div className={styles.track} role="progressbar" aria-label={`Onboarding step ${step} of 4`} aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><b style={{ width: `${(step / 4) * 100}%` }} /></div>
         <span className={styles.stepCount}>STEP {step}/4</span>
       </div>
       <form onSubmit={submit}>
@@ -106,6 +107,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
             options={[{ value: "1", label: "First year" }, { value: "2", label: "Second year" }, { value: "3", label: "Third year" }, { value: "4", label: "Fourth year+" }]}
             value={profile.year}
             onChange={(value) => set("year", value)}
+            label="Year"
           />
         </div>}
 
@@ -114,13 +116,13 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <h1>Help us narrow the right awards.</h1>
           <p className={styles.intro}>These answers help QScout hide scholarships that clearly do not apply. “I’m not sure” is always okay.</p>
           <p className={styles.label}>What best describes your study stage?</p>
-          <SingleSelectRows options={studyStages} value={profile.studyStage ?? ""} onChange={(value) => set("studyStage", value)} />
+          <SingleSelectRows options={studyStages} value={profile.studyStage ?? ""} onChange={(value) => set("studyStage", value)} label="What best describes your study stage?" />
           <p className={styles.label}>Academic standing</p>
-          <SingleSelectRows options={academicStandings} value={profile.academicStanding ?? ""} onChange={(value) => set("academicStanding", value)} />
+          <SingleSelectRows options={academicStandings} value={profile.academicStanding ?? ""} onChange={(value) => set("academicStanding", value)} label="Academic standing" />
           <p className={styles.label}>Do you expect financial need?</p>
-          <SingleSelectRows options={financialNeedOptions} value={profile.financialNeed ?? ""} onChange={(value) => set("financialNeed", value)} />
+          <SingleSelectRows options={financialNeedOptions} value={profile.financialNeed ?? ""} onChange={(value) => set("financialNeed", value)} label="Do you expect financial need?" />
           <p className={styles.label}>Citizenship or residency</p>
-          <SingleSelectRows options={residencyOptions} value={profile.residency ?? ""} onChange={(value) => set("residency", value)} />
+          <SingleSelectRows options={residencyOptions} value={profile.residency ?? ""} onChange={(value) => set("residency", value)} label="Citizenship or residency" />
         </div>}
 
         {step === 3 && <div className={styles.step} style={stepStyle}>
@@ -128,7 +130,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <h1>Anything else we should consider?</h1>
           <p className={styles.intro}>Select only what you’re comfortable sharing. These answers are optional and help QScout find awards that fit you better.</p>
           <p className={styles.label}>Eligibility groups <em>optional</em></p>
-          <div className={`${styles.rowList} ph-no-capture`}>{eligibilityGroups.map((group) => <button type="button" key={group} className={`${styles.row} ${profile.eligibilityGroups?.includes(group) ? styles.selected : ""}`} onClick={() => set("eligibilityGroups", toggle(profile.eligibilityGroups ?? [], group))}><span>{group}</span>{profile.eligibilityGroups?.includes(group) && <Check size={15} />}</button>)}</div>
+          <div className={`${styles.rowList} ph-no-capture`} role="group" aria-label="Eligibility groups optional">{eligibilityGroups.map((group) => <button type="button" key={group} className={`${styles.row} ${profile.eligibilityGroups?.includes(group) ? styles.selected : ""}`} aria-pressed={profile.eligibilityGroups?.includes(group) ?? false} onClick={() => set("eligibilityGroups", toggle(profile.eligibilityGroups ?? [], group))}><span>{group}</span>{profile.eligibilityGroups?.includes(group) && <Check size={15} />}</button>)}</div>
           <p className={styles.helper}>Prefer not to say? Leave these unselected. QScout will still find broad scholarship matches.</p>
         </div>}
 
@@ -137,11 +139,11 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <h1>What kind of funding should we find?</h1>
           <p className={styles.intro}>Choose the routes and application styles you want QScout to compare.</p>
           <p className={styles.label}>Funding routes</p>
-          <div className={styles.rowList}>{scholarshipTypes.map((type) => <button type="button" key={type} className={`${styles.row} ${profile.opportunityTypes.includes(type) ? styles.selected : ""}`} onClick={() => set("opportunityTypes", toggle(profile.opportunityTypes, type))}><span>{type}</span>{profile.opportunityTypes.includes(type) && <Check size={15} />}</button>)}</div>
+          <div className={styles.rowList} role="group" aria-label="Funding routes">{scholarshipTypes.map((type) => <button type="button" key={type} className={`${styles.row} ${profile.opportunityTypes.includes(type) ? styles.selected : ""}`} aria-pressed={profile.opportunityTypes.includes(type)} onClick={() => set("opportunityTypes", toggle(profile.opportunityTypes, type))}><span>{type}</span>{profile.opportunityTypes.includes(type) && <Check size={15} />}</button>)}</div>
           <p className={styles.label}>Preferred award size</p>
-          <SingleSelectRows options={fundingAmounts} value={profile.fundingAmount ?? ""} onChange={(value) => set("fundingAmount", value)} />
+          <SingleSelectRows options={fundingAmounts} value={profile.fundingAmount ?? ""} onChange={(value) => set("fundingAmount", value)} label="Preferred award size" />
           <p className={styles.label}>Application effort</p>
-          <SingleSelectRows options={applicationEfforts} value={profile.applicationEffort ?? ""} onChange={(value) => set("applicationEffort", value)} />
+          <SingleSelectRows options={applicationEfforts} value={profile.applicationEffort ?? ""} onChange={(value) => set("applicationEffort", value)} label="Application effort" />
         </div>}
 
         {error && <p className={styles.message}>{error}</p>}

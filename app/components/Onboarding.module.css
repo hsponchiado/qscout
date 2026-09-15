@@ -25,8 +25,10 @@
 .rowList .row:hover{border-color:var(--qc-72)}
 .rowList .row:active{transform:scale(.98)}
 .rowList .row.selected{background:var(--qc-72);border-color:var(--qc-72);color:var(--qc-11)}
+.rowList .row svg{flex-shrink:0}
 .message{background:var(--qc-186);border:1px solid var(--qc-187);border-radius:8px;color:var(--qc-188);font-size:12px;line-height:1.4;margin:16px 0 0;padding:10px}
 .label{font-size:12px;font-weight:700;color:var(--qc-178);margin:0 0 9px}
+.fields + .label{margin-top:18px}
 .label em{font-style:normal;font-weight:400;color:var(--qc-204)}
 .actions{display:flex;justify-content:flex-end;align-items:center;margin-top:20px}
 .actions button{border:0;border-radius:9px;display:flex;align-items:center;gap:7px;font:600 13px 'DM Sans',sans-serif;height:45px;padding:0 15px;cursor:pointer;transition:background-color .15s ease,transform .1s ease}
@@ -36,7 +38,7 @@
 .next:disabled{background:var(--qc-205);cursor:not-allowed}
 .footer{font-size:10px;color:var(--qc-190);text-align:center;margin:23px 0 0}
 .helper{color:var(--qc-208);font-size:12px;line-height:1.45;margin:2px 0 0}
-@media(prefers-reduced-motion:reduce){.step{animation:none}}
+@media(prefers-reduced-motion:reduce){.step{animation:none}.track b{transition:none}}
 @media(max-width:560px){
   .panel{padding:26px 22px 22px;width:100%}
   .step h1{font-size:34px}
