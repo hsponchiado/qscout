@@ -128,7 +128,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <h1>Anything else we should consider?</h1>
           <p className={styles.intro}>Select only what you’re comfortable sharing. These answers are optional and help QScout find awards that fit you better.</p>
           <p className={styles.label}>Eligibility groups <em>optional</em></p>
-          <div className={`${styles.choices} ph-no-capture`}>{eligibilityGroups.map((group) => <button type="button" className={profile.eligibilityGroups?.includes(group) ? styles.selected : ""} onClick={() => set("eligibilityGroups", toggle(profile.eligibilityGroups ?? [], group))} key={group}>{profile.eligibilityGroups?.includes(group) && <Check size={15} />}{group}</button>)}</div>
+          <div className={`${styles.rowList} ph-no-capture`}>{eligibilityGroups.map((group) => <button type="button" key={group} className={`${styles.row} ${profile.eligibilityGroups?.includes(group) ? styles.selected : ""}`} onClick={() => set("eligibilityGroups", toggle(profile.eligibilityGroups ?? [], group))}><span>{group}</span>{profile.eligibilityGroups?.includes(group) && <Check size={15} />}</button>)}</div>
           <p className={styles.helper}>Prefer not to say? Leave these unselected. QScout will still find broad scholarship matches.</p>
         </div>}
 
@@ -137,13 +137,11 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
           <h1>What kind of funding should we find?</h1>
           <p className={styles.intro}>Choose the routes and application styles you want QScout to compare.</p>
           <p className={styles.label}>Funding routes</p>
-          <div className={styles.choices}>{scholarshipTypes.map((type) => <button type="button" className={profile.opportunityTypes.includes(type) ? styles.selected : ""} onClick={() => set("opportunityTypes", toggle(profile.opportunityTypes, type))} key={type}>{profile.opportunityTypes.includes(type) && <Check size={15} />}{type}</button>)}</div>
-          <div className={styles.fields}>
-            <div className={styles.two}>
-              <label>Preferred award size<select value={profile.fundingAmount} onChange={(event) => set("fundingAmount", event.target.value)}><option value="">Choose an answer</option>{fundingAmounts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
-              <label>Application effort<select value={profile.applicationEffort} onChange={(event) => set("applicationEffort", event.target.value)}><option value="">Choose an answer</option>{applicationEfforts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
-            </div>
-          </div>
+          <div className={styles.rowList}>{scholarshipTypes.map((type) => <button type="button" key={type} className={`${styles.row} ${profile.opportunityTypes.includes(type) ? styles.selected : ""}`} onClick={() => set("opportunityTypes", toggle(profile.opportunityTypes, type))}><span>{type}</span>{profile.opportunityTypes.includes(type) && <Check size={15} />}</button>)}</div>
+          <p className={styles.label}>Preferred award size</p>
+          <SingleSelectRows options={fundingAmounts} value={profile.fundingAmount ?? ""} onChange={(value) => set("fundingAmount", value)} />
+          <p className={styles.label}>Application effort</p>
+          <SingleSelectRows options={applicationEfforts} value={profile.applicationEffort ?? ""} onChange={(value) => set("applicationEffort", value)} />
         </div>}
 
         {error && <p className={styles.message}>{error}</p>}
