@@ -9,7 +9,8 @@
       @media (max-width: 480px) {
         .qs-wrap { padding: 28px 16px !important; }
         .qs-card { padding: 28px 22px !important; }
-        .qs-code { font-size: 30px !important; letter-spacing: 6px !important; }
+        .qs-code { font-size: 30px !important; }
+        .qs-code span { margin: 0 3px !important; }
       }
       .x-apple-data-detectors {
         color: inherit !important;
@@ -37,7 +38,7 @@
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:rgba(47,111,214,.10);border:1px solid rgba(47,111,214,.35);border-radius:14px;">
                     <tr>
                       <td align="center" style="padding:22px 12px;">
-                        <span class="qs-code" x-apple-data-detectors="false" style="font-family:'Courier New',Courier,monospace;font-weight:700;font-size:34px;letter-spacing:10px;color:#eebd31;">{{ .Token }}</span>
+                        <span class="qs-code" style="font-family:'Courier New',Courier,monospace;font-weight:700;font-size:34px;color:#eebd31;white-space:nowrap;">{{ range $i, $c := .Token }}{{ if $i }}&#8203;{{ end }}<span style="display:inline-block;margin:0 5px;">{{ printf "%c" $c }}</span>{{ end }}</span>
                       </td>
                     </tr>
                   </table>
