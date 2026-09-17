@@ -131,7 +131,7 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
     <section className={styles.card}>
       <div className={styles.brand}><Logo /></div>
       <p className={styles.eyebrow}>BUILT FOR QUEEN’S STUDENTS</p>
-      {step === "credentials" ? <><h1>{mode === "sign-up" ? "Your scholarships, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send an 8-digit code to your inbox." : "Sign in with your email and password to see your personal scholarship matches."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Enter your code.</h1><p className={styles.intro}>We sent an 8-digit code to <b>{activeEmail}</b>. Enter it below to confirm your account.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
+      {step === "credentials" ? <><h1>{mode === "sign-up" ? "Your scholarships, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a 6-digit code to your inbox." : "Sign in with your email and password to see your personal scholarship matches."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Enter your code.</h1><p className={styles.intro}>We sent a 6-digit code to <b>{activeEmail}</b>. Enter it below to confirm your account.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
       {!configured ? <div className={styles.setup}><b>Supabase needs to be connected first.</b><p>Add your project URL and publishable key to <code>.env.local</code>, then restart the app.</p></div> : step === "credentials" ? <form onSubmit={submitCredentials}>
         {mode === "sign-up"
           ? <label>Queen’s email address<div className={styles.input}><Mail size={17}/><input value={signUpLocalPart} onChange={(e) => setSignUpLocalPart(e.target.value.replace(/@/g, ""))} type="text" autoComplete="email" required placeholder="Enter your email"/><span className={styles.suffix}>{QUEENSU_SUFFIX}</span></div></label>
@@ -141,9 +141,9 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
         {message && <p className={styles.message}>{message}</p>}
         <button className={styles.submit} disabled={loading}>{loading ? "Please wait…" : mode === "sign-up" ? "Create account" : "Sign in"} <ArrowRight size={17}/></button>
       </form> : <form onSubmit={submitCode}>
-        <label>8-digit code<div className={styles.input}><input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={8} required placeholder="00000000"/></div></label>
+        <label>6-digit code<div className={styles.input}><input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} required placeholder="000000"/></div></label>
         {message && <p className={styles.message}>{message}</p>}
-        <button className={styles.submit} disabled={verifying || code.length !== 8}>{verifying ? "Verifying…" : "Confirm"} <ArrowRight size={17}/></button>
+        <button className={styles.submit} disabled={verifying || code.length !== 6}>{verifying ? "Verifying…" : "Confirm"} <ArrowRight size={17}/></button>
         <div className={styles.codeActions}>
           <button type="button" onClick={changeEmail}><ArrowLeft size={15}/> Use a different email</button>
           <button type="button" onClick={resendCode} disabled={loading}>{loading ? "Sending…" : "Resend code"}</button>
