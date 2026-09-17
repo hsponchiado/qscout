@@ -125,7 +125,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => markTourSeen(user.id, "home")} /></div>
+        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} /></div>
 
         <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
           <div className="scholarship-matcher" data-tour-step="profile-card">
