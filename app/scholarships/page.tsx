@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles, TriangleAlert } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
-import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
+import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline, resolveDeadlineDate } from "../lib/deadline";
 import { buildIcsEvent, type IcsEventInput } from "../lib/ics";
@@ -155,6 +155,8 @@ export default function ScholarshipMatchesPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [userId, setUserId] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [tourSeenScholarships, setTourSeenScholarships] = useState<boolean | null>(null); // null = signed out, or account flag not yet loaded
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [actionHint, setActionHint] = useState<{ key: string; type: "signin" | "error" } | null>(null);
   const [highlightTarget, setHighlightTarget] = useState<{ id: string; kind: "static" | "catalogue" } | null>(null);
@@ -220,8 +222,8 @@ export default function ScholarshipMatchesPage() {
 
   useEffect(() => {
     const supabase = getSupabaseClient();
-    if (!supabase) return;
-    supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    if (!supabase) { setAuthChecked(true); return; }
+    supabase.auth.getUser().then(({ data }) => { setUserId(data.user?.id ?? null); setAuthChecked(true); });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user?.id ?? null));
     return () => subscription.unsubscribe();
   }, []);
@@ -234,10 +236,11 @@ export default function ScholarshipMatchesPage() {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) { setTourSeenScholarships(null); return; }
     loadProfile(userId).then((profile) => {
       if (!profile) return;
       setContext((current) => ({ ...current, ...profile, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes }));
+      setTourSeenScholarships(profile.tourSeenScholarships ?? false);
       try { window.sessionStorage.setItem("qscout-scholarship-profile", JSON.stringify(profile)); } catch { /* keep in-memory context only */ }
     });
   }, [userId]);
@@ -353,13 +356,14 @@ export default function ScholarshipMatchesPage() {
   };
 
   const quickWins = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
+  const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
 
   return <main className="scholarship-page">
     <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
     <div className="scholarship-page-top"><Link className="scholarship-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="scholarship-page-hero"><p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p><h1>Find funding that fits<span>✦</span></h1><p>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p></section>
     <section className="scholarship-page-card" aria-labelledby="matches-title">
-      <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p><ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam} /></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
+      <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p><ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} /></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
       {userId && quickWins.length > 0 && !nudgeDismissed && <div className="scholarship-quickwins-banner"><div><Sparkles size={16} /><span>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open eligibility check to find out.</span></div><details><summary>Show best matches <ChevronDown size={15} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details><button type="button" onClick={() => setNudgeDismissed(true)}>Dismiss</button></div>}
       <div className="scholarship-summary" data-tour-step="summary"><div><strong>{totalMatches}</strong><span>strong matches</span></div><div><strong>{totalReviews}</strong><span>to review</span></div><div><strong>{totalRoutes}</strong><span>funding routes</span></div></div>
       <div className="scholarship-tabs" data-tour-step="tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button><button className={view === "saved" ? "active" : ""} type="button" onClick={() => setView("saved")}>Saved <span>{savedKeys.size}</span></button></div>

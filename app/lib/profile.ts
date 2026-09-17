@@ -18,6 +18,8 @@ export type StudentProfile = {
   fundingAmount?: string;
   deadlineRemindersEnabled?: boolean;
   profileNudgeEmailsEnabled?: boolean;
+  tourSeenHome?: boolean;
+  tourSeenScholarships?: boolean;
 };
 
 let client: SupabaseClient | null | undefined;
@@ -51,6 +53,8 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
     fundingAmount: data.funding_amount ?? undefined,
     deadlineRemindersEnabled: data.deadline_reminders_enabled ?? true,
     profileNudgeEmailsEnabled: data.profile_nudge_emails_enabled ?? true,
+    tourSeenHome: data.tour_seen_home ?? false,
+    tourSeenScholarships: data.tour_seen_scholarships ?? false,
   };
 }
 
@@ -128,4 +132,15 @@ export async function saveProfile(profile: StudentProfile, userId: string) {
   });
   if (legacy.error) throw legacy.error;
   window.dispatchEvent(new Event("qscout-profile-saved"));
+}
+
+// Fire-and-forget: called from a UI transition (the tour closing) with no error-display
+// path. Worst case on failure is the tour auto-showing once more than ideal on a later
+// visit, which is harmless -- so this logs rather than throwing.
+export async function markTourSeen(userId: string, tour: "home" | "scholarships"): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  const column = tour === "home" ? "tour_seen_home" : "tour_seen_scholarships";
+  const { error } = await supabase.from("profiles").update({ [column]: true }).eq("id", userId);
+  if (error) console.error("Failed to persist tour-seen state", error);
 }

@@ -8,7 +8,13 @@ import styles from "./ProductTour.module.css";
 export type TourStep = { target: string; title: string; body: string };
 // `autoStart` defaults to true; pass false to suppress the first-visit auto-open (e.g. when the page
 // was deep-linked into and is already doing its own scroll/highlight work) without disabling the tour.
-type ProductTourProps = { steps: TourStep[]; storageKey: string; autoStart?: boolean };
+// `seenOverride`, when defined, is the authoritative "has this account seen the tour" signal and
+// replaces the localStorage read for the auto-start decision (true skips auto-start; false forces it
+// even if a stale localStorage entry from a previous account in this browser says "seen"). Leave it
+// undefined for today's browser-only localStorage behavior (e.g. a signed-out visitor).
+// `onSeenChange`, when provided, fires alongside the existing localStorage write in `finish()` --
+// i.e. only when the tour is actually being marked seen -- so a caller can persist that to an account.
+type ProductTourProps = { steps: TourStep[]; storageKey: string; autoStart?: boolean; seenOverride?: boolean; onSeenChange?: () => void };
 
 const SPOTLIGHT_PADDING = 6;
 const TOOLTIP_GAP = 12;
@@ -22,7 +28,7 @@ const TITLE_ID = "qscout-tour-title";
 const BODY_ID = "qscout-tour-body";
 const STEP_COUNT_ID = "qscout-tour-step-count";
 
-export function ProductTour({ steps, storageKey, autoStart = true }: ProductTourProps) {
+export function ProductTour({ steps, storageKey, autoStart = true, seenOverride, onSeenChange }: ProductTourProps) {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -37,12 +43,14 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
 
   useEffect(() => {
     if (!autoStart) return;
+    if (seenOverride === true) return;
+    if (seenOverride === false) { setActive(true); return; }
     try {
       if (!localStorage.getItem(storageKey)) setActive(true);
     } catch {
       // localStorage unavailable (e.g. private browsing) -- skip auto-start, "Show me around" still works
     }
-  }, [storageKey, autoStart]);
+  }, [storageKey, autoStart, seenOverride]);
 
   const finish = (markSeen = true) => {
     setActive(false);
@@ -50,6 +58,7 @@ export function ProductTour({ steps, storageKey, autoStart = true }: ProductTour
     setRect(null);
     if (markSeen) {
       try { localStorage.setItem(storageKey, "true"); } catch { /* best-effort */ }
+      onSeenChange?.();
     }
     triggerButtonRef.current?.focus();
   };
