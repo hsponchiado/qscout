@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const { data: profileRows, error: queryError } = await supabase
     .from("profiles")
-    .select("id, program, year_of_study, career_interests, skills, study_stage, academic_standing, financial_need, residency, eligibility_groups, funding_amount, application_effort")
+    .select("id, program, year_of_study, career_interests, skills, study_stage, academic_standing, financial_need, residency, eligibility_groups, funding_amount")
     .eq("profile_nudge_emails_enabled", true);
 
   if (queryError || !profileRows) {
@@ -57,7 +57,6 @@ export async function GET(request: Request) {
       financialNeed: row.financial_need ?? emptyContext.financialNeed,
       eligibilityGroups: row.eligibility_groups ?? [],
       fundingAmount: row.funding_amount ?? emptyContext.fundingAmount,
-      applicationEffort: row.application_effort ?? emptyContext.applicationEffort,
     };
     const quickWins = findQuickWins(catalogueData.scholarships, context);
     if (quickWins.length === 0) continue;

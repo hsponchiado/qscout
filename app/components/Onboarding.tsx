@@ -6,7 +6,6 @@ import type { StudentProfile } from "../lib/profile";
 import Logo from "./Logo";
 import {
   academicStandings,
-  applicationEfforts,
   eligibilityGroups,
   financialNeedOptions,
   fundingAmounts,
@@ -48,7 +47,6 @@ const emptyProfile: StudentProfile = {
   residency: "",
   eligibilityGroups: [],
   fundingAmount: "",
-  applicationEffort: "",
 };
 
 export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfile) => Promise<void> }) {
@@ -69,7 +67,7 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
         ? Boolean(profile.financialNeed && profile.residency)
         : step === 4
           ? true
-          : Boolean(profile.opportunityTypes.length && profile.fundingAmount && profile.applicationEffort);
+          : Boolean(profile.opportunityTypes.length && profile.fundingAmount);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -145,13 +143,11 @@ export function Onboarding({ onComplete }: { onComplete: (profile: StudentProfil
         {step === 5 && <div className={styles.step} style={stepStyle}>
           <p className={styles.eyebrow}>YOUR FUNDING SEARCH</p>
           <h1>What kind of funding should we find?</h1>
-          <p className={styles.intro}>Choose the routes and application styles you want QScout to compare.</p>
+          <p className={styles.intro}>Choose the routes you want QScout to compare.</p>
           <p className={styles.label}>Funding routes</p>
           <div className={styles.rowList} role="group" aria-label="Funding routes">{scholarshipTypes.map((type) => <button type="button" key={type} className={`${styles.row} ${profile.opportunityTypes.includes(type) ? styles.selected : ""}`} aria-pressed={profile.opportunityTypes.includes(type)} onClick={() => set("opportunityTypes", toggle(profile.opportunityTypes, type))}><span>{type}</span>{profile.opportunityTypes.includes(type) && <Check size={15} />}</button>)}</div>
           <p className={styles.label}>Preferred award size</p>
           <SingleSelectRows options={fundingAmounts} value={profile.fundingAmount ?? ""} onChange={(value) => set("fundingAmount", value)} label="Preferred award size" />
-          <p className={styles.label}>Application effort</p>
-          <SingleSelectRows options={applicationEfforts} value={profile.applicationEffort ?? ""} onChange={(value) => set("applicationEffort", value)} label="Application effort" />
         </div>}
 
         {error && <p className={styles.message}>{error}</p>}

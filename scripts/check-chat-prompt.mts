@@ -25,7 +25,6 @@ const fullProfile: StudentProfile = {
   residency: "canadian",
   eligibilityGroups: ["Indigenous student"],
   fundingAmount: "over-5000",
-  applicationEffort: "automatic",
 };
 
 // If this whitelist changes, update the Gemini disclosure in app/legal/page.tsx too.
@@ -40,7 +39,6 @@ check("buildSafeProfileSubset keeps year", safe.year === "2");
 check("buildSafeProfileSubset keeps studyStage", safe.studyStage === "current-undergrad");
 check("buildSafeProfileSubset keeps academicStanding", safe.academicStanding === "strong");
 check("buildSafeProfileSubset keeps fundingAmount", safe.fundingAmount === "over-5000");
-check("buildSafeProfileSubset keeps applicationEffort", safe.applicationEffort === "automatic");
 
 const award: CatalogueAwardWithQScoutUrl = {
   id: "test-award",

@@ -88,10 +88,3 @@ export const fundingAmounts = [
   { value: "1000-5000", label: "$1,000 to $5,000" },
   { value: "over-5000", label: "More than $5,000" },
 ] as const;
-
-export const applicationEfforts = [
-  { value: "automatic", label: "Automatic consideration only" },
-  { value: "short", label: "Short application" },
-  { value: "essay", label: "Essay or reference required" },
-  { value: "any", label: "Any application" },
-] as const;

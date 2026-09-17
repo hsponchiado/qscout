@@ -19,7 +19,6 @@ alter table profiles add column if not exists financial_need text;
 alter table profiles add column if not exists residency text;
 alter table profiles add column if not exists eligibility_groups text[] default '{}';
 alter table profiles add column if not exists funding_amount text;
-alter table profiles add column if not exists application_effort text;
 alter table profiles add column if not exists deadline_reminders_enabled boolean not null default true;
 alter table profiles add column if not exists profile_nudge_emails_enabled boolean not null default true;
 

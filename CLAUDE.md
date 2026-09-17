@@ -162,8 +162,7 @@ Matching is currently deterministic and rules-based, not AI-generated. It uses a
 - financial need;
 - citizenship or residency;
 - optional eligibility groups;
-- preferred funding amount; and
-- acceptable application effort.
+- preferred funding amount.
 
 The catalogue should present strong matches before items needing review. A result must not be labelled a strong match merely because it contains generic scholarship wording. Hard requirements should be supported by published evidence.
 
@@ -190,15 +189,16 @@ Authentication and durable user profiles use Supabase. The profile currently sup
 - `residency`
 - `eligibility_groups`
 - `funding_amount`
-- `application_effort`
 - `deadline_reminders_enabled` (defaults to `true`; a Settings toggle for deadline reminder emails)
 - `profile_nudge_emails_enabled` (defaults to `true`; a Settings toggle for the weekly quick-wins nudge email)
+
+**Removed:** `application_effort` (and its onboarding/settings question, `ScholarshipContext.applicationEffort`, its two scoring rules in `catalogueRelevance`, and its entry in the chat assistant's safe-profile whitelist) was removed by request — the question added onboarding friction without meaningfully narrowing matches. `supabase/schema.sql` no longer adds this column for fresh projects, but an already-deployed project's `profiles` table still has it with real student answers in it; nothing in the app reads or writes it anymore, so it's a harmless unused column unless you also want to drop it by hand.
 
 Run the relevant statements in `supabase/schema.sql` when connecting an older Supabase project that does not yet have these columns. `app/lib/profile.ts`'s upsert falls back to a legacy-column-only save when Supabase reports a missing column — check for both Postgres's native `42703` and PostgREST's `PGRST204` (the actual code Supabase's REST API returns for this case; a fallback that only checks `42703` will miss it in production).
 
 `app/lib/profile.ts` performs a full upsert and includes a fallback for older database schemas. Keep that compatibility path until all active environments have migrated.
 
-The chat assistant (`app/lib/chat.ts`) only ever sends a deliberately narrow subset of this profile to Gemini — `name`, `program`, `year`, `studyStage`, `academicStanding`, `fundingAmount`, `applicationEffort`, `opportunityTypes`, `interests`, `skills`. `financialNeed`, `residency`, and `eligibilityGroups` are never sent, enforced by an explicit field whitelist (not `Object.entries`) so a caller can't accidentally leak them by passing the full profile object. `scripts/check-chat-prompt.mts` asserts this holds even when a caller tries to smuggle the excluded fields in directly. If a future change needs to send more profile data to Gemini, update that whitelist and its self-check together — don't add a field to `StudentProfile` and assume it's automatically excluded.
+The chat assistant (`app/lib/chat.ts`) only ever sends a deliberately narrow subset of this profile to Gemini — `name`, `program`, `year`, `studyStage`, `academicStanding`, `fundingAmount`, `opportunityTypes`, `interests`, `skills`. `financialNeed`, `residency`, and `eligibilityGroups` are never sent, enforced by an explicit field whitelist (not `Object.entries`) so a caller can't accidentally leak them by passing the full profile object. `scripts/check-chat-prompt.mts` asserts this holds even when a caller tries to smuggle the excluded fields in directly. If a future change needs to send more profile data to Gemini, update that whitelist and its self-check together — don't add a field to `StudentProfile` and assume it's automatically excluded.
 
 Individual scholarship answers are currently saved on the user's device. When changing their storage format:
 
@@ -238,11 +238,11 @@ The current onboarding is scholarship-focused and has five stages:
 2. Study stage and academic standing.
 3. Financial need and residency.
 4. Optional eligibility groups (multi-select — students may select more than one; both onboarding and Settings use a shared toggle-membership pattern, not single-select replacement).
-5. Scholarship preferences, preferred funding amount, and acceptable application effort.
+5. Scholarship preferences and preferred funding amount.
 
 Do not restore broad career interests or general skills questions. Every onboarding field should improve scholarship filtering, ranking, or eligibility checking. Settings should mirror these answers so students can update them later.
 
-Visually, onboarding follows a resumax.ai-inspired layout (`app/components/Onboarding.tsx`, `app/components/Onboarding.module.css`): a full-width top bar (back arrow + logo + continuous fill progress bar + `STEP N/5` counter) instead of a dot-segment indicator, and full-width single/multi-select row buttons with a right-aligned checkmark instead of most `<select>` dropdowns — `program` stays a native `<select>` (too many options for rows) and `name` stays a text input. The `SingleSelectRows` helper in `Onboarding.tsx` renders the single-select fields (year, study stage, academic standing, financial need, residency, funding amount, application effort); the two multi-select fields (eligibility groups, funding routes) keep their own toggle-based rendering but share the same `.rowList`/`.row` CSS. The page itself has no bounding card — `.page`'s background (the same near-opaque `--qc-78` tone the previous card used) now covers the full viewport, and the question content sits in a borderless, centered `.content` column directly on that background plus the animated `grainient`; this was a deliberate choice over matching resumax's flat black canvas, since `--qc-78` is already near-opaque in both themes and a truly transparent scrim would fail contrast against the grainient's blob colors, which are the full saturated Queen's tricolor in light mode.
+Visually, onboarding follows a resumax.ai-inspired layout (`app/components/Onboarding.tsx`, `app/components/Onboarding.module.css`): a full-width top bar (back arrow + logo + continuous fill progress bar + `STEP N/5` counter) instead of a dot-segment indicator, and full-width single/multi-select row buttons with a right-aligned checkmark instead of most `<select>` dropdowns — `program` stays a native `<select>` (too many options for rows) and `name` stays a text input. The `SingleSelectRows` helper in `Onboarding.tsx` renders the single-select fields (year, study stage, academic standing, financial need, residency, funding amount); the two multi-select fields (eligibility groups, funding routes) keep their own toggle-based rendering but share the same `.rowList`/`.row` CSS. The page itself has no bounding card — `.page`'s background (the same near-opaque `--qc-78` tone the previous card used) now covers the full viewport, and the question content sits in a borderless, centered `.content` column directly on that background plus the animated `grainient`; this was a deliberate choice over matching resumax's flat black canvas, since `--qc-78` is already near-opaque in both themes and a truly transparent scrim would fail contrast against the grainient's blob colors, which are the full saturated Queen's tricolor in light mode.
 
 ## Scholarship workspace behavior
 

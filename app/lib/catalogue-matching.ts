@@ -23,12 +23,11 @@ export type ScholarshipContext = {
   financialNeed?: string;
   eligibilityGroups?: string[];
   fundingAmount?: string;
-  applicationEffort?: string;
 };
 
 export type CatalogueQuestion = ScholarshipQuestion & { signal: string };
 
-export const emptyContext: ScholarshipContext = { studyStage: "current-undergrad", residency: "unsure", academicStanding: "unsure", program: "", year: "", interests: [], skills: [], opportunityTypes: [], financialNeed: "unsure", eligibilityGroups: [], fundingAmount: "any", applicationEffort: "any" };
+export const emptyContext: ScholarshipContext = { studyStage: "current-undergrad", residency: "unsure", academicStanding: "unsure", program: "", year: "", interests: [], skills: [], opportunityTypes: [], financialNeed: "unsure", eligibilityGroups: [], fundingAmount: "any" };
 
 const programSignals: Record<string, string[]> = {
   "Art History and Art Conservation": ["art history", "art conservation", "visual art"],
@@ -163,8 +162,6 @@ export function catalogueRelevance(award: CatalogueAward, context: ScholarshipCo
   if (context.opportunityTypes.some((type) => /scholar|fund|bursar/i.test(type))) score += 2;
   if (context.financialNeed === "yes" && /bursary|financial need|need-based/.test(text)) score += 3;
   if (context.academicStanding === "strong" && /merit|academic|gpa|average|standing/.test(text)) score += 2;
-  if (context.applicationEffort === "automatic" && /automatic|no separate application/.test(text)) score += 3;
-  if (context.applicationEffort === "essay" && /essay|reference|statement|proposal/.test(text)) score += 2;
   if (context.fundingAmount && context.fundingAmount !== "any") {
     const amount = extractAwardAmount(text);
     if (amount !== null && amountBucket(amount) === context.fundingAmount) score += 2;
