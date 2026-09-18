@@ -431,8 +431,13 @@ export function catalogueConfidence(checklist: ChecklistItem[]): "high" | "mediu
   return "low";
 }
 
-export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipContext, answers: Record<string, AnswerValue>): Evaluation {
+export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipContext, studentAnswers: Record<string, AnswerValue>): Evaluation {
   if (!initiallyLooksEligible(award, context)) return { status: "not-eligible", reason: "Based on your program, year, study stage, or residency, this award does not look like a likely fit, so QScout is not asking the extra questions." };
+  // A question the profile already answers counts as answered here, exactly as it does on
+  // /eligibility -- otherwise an award whose every condition the profile satisfies would sit in
+  // "Needs review" forever, waiting on questions the student is never shown. The student's own
+  // answers always win over a derived default.
+  const answers: Record<string, AnswerValue> = { ...catalogueProfileDefaults(award, context), ...studentAnswers };
   const questions = catalogueQuestions(award);
   const answered = questions.filter((question) => answers[question.id]);
   if (answered.some((question) => answers[question.id] === "no")) return { status: "not-eligible", reason: "One of the award’s key conditions does not appear to match your answers." };
