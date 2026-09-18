@@ -105,7 +105,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/scholarships/page.tsx` | Catalogue loading, filtering, ranking, search, pagination, saved-tab deadline sorting, and scholarship cards |
 | `app/scholarship-check/page.tsx` | Eligibility questionnaire, validation, persistence, and match result |
 | `app/eligibility/page.tsx` | Public eligibility route entry point |
-| `app/settings/page.tsx` | Editable scholarship profile settings and account sign-out |
+| `app/settings/page.tsx` | Editable scholarship profile settings and account sign-out; styled by `app/settings/settings.module.css` (one card per concern on a full-width 1240px grid, over the same `grainient` canvas the home page renders, with a sticky save bar) — it no longer uses the `settings-*` rules in `app/globals.css`, which are now dead |
 | `app/why-qscout/page.tsx` | Static "what is QScout" explainer page |
 | `app/api/scholarships/route.ts` | Server-side Queen's catalogue fetcher and HTML parser |
 | `app/api/chat/route.ts` | Chat assistant API route: verifies the caller's Supabase session, fetches the live catalogue, calls Gemini |

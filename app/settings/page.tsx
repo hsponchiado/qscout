@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check, LogOut, Save, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, LogOut, Save } from "lucide-react";
 import { clearLocalScholarshipData, getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "../lib/profile";
 import Logo from "../components/Logo";
+import styles from "./settings.module.css";
 import {
   academicStandings,
   eligibilityGroups,
@@ -70,27 +71,95 @@ export default function SettingsPage() {
     router.push("/");
   };
 
-  if (loading) return <main className="settings-page"><div className="settings-loading"><Sparkles size={24} /><p>Loading your settings…</p></div></main>;
-  if (!profile) return <main className="settings-page"><div className="settings-loading"><h1>Profile settings</h1><p>{message}</p><Link className="settings-back" href="/">Back to QScout</Link></div></main>;
+  const grainient = <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>;
 
-  return <main className="settings-page">
-    <div className="settings-top"><Link className="settings-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
-    <section className="settings-hero"><p className="eyebrow">YOUR PROFILE • SETTINGS</p><h1>Shape your scholarship matches<span>✦</span></h1><p>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you.</p></section>
-    <form className="settings-card" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">YOUR BASICS</p><h2>Where you are headed</h2></div><Sparkles size={18} /></div><div className="settings-grid"><label>Name<input value={profile.name} onChange={(event) => update("name", event.target.value)} /></label><label>Program<select value={profile.program} onChange={(event) => update("program", event.target.value)}><option value="">Choose your program</option>{programs.map((program) => <option value={program} key={program}>{program}</option>)}</select></label><label>Year<select value={profile.year} onChange={(event) => update("year", event.target.value)}><option value="">Choose</option><option value="1">First year</option><option value="2">Second year</option><option value="3">Third year</option><option value="4">Fourth year+</option></select></label></div></section>
+  if (loading) return <main className={styles.page}>{grainient}<div className={styles.loading}><p>Loading your settings…</p></div></main>;
+  if (!profile) return <main className={styles.page}>{grainient}<div className={styles.loading}><h1>Profile settings</h1><p>{message}</p><Link className={styles.backLink} href="/"><ArrowLeft size={16} />Back to QScout</Link></div></main>;
 
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">ELIGIBILITY SIGNALS</p><h2>Answers that narrow your matches</h2><p>“I’m not sure” keeps awards in your review list instead of hiding them.</p></div></div><div className="settings-grid settings-grid-two"><label>Study stage<select value={profile.studyStage ?? ""} onChange={(event) => update("studyStage", event.target.value)}><option value="">Choose an answer</option>{studyStages.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label><label>Academic standing<select value={profile.academicStanding ?? ""} onChange={(event) => update("academicStanding", event.target.value)}><option value="">Choose an answer</option>{academicStandings.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label><label>Financial need<select value={profile.financialNeed ?? ""} onChange={(event) => update("financialNeed", event.target.value)}><option value="">Choose an answer</option>{financialNeedOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label><label>Citizenship or residency<select value={profile.residency ?? ""} onChange={(event) => update("residency", event.target.value)}><option value="">Choose an answer</option>{residencyOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label></div></section>
+  return <main className={styles.page}>
+    {grainient}
+    <div className={styles.topBar}>
+      <Link className={styles.backLink} href="/"><ArrowLeft size={16} />Back to QScout</Link>
+      <Link className={styles.mark} href="/" aria-label="QScout home"><Logo /></Link>
+    </div>
 
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">OPTIONAL FILTERS</p><h2>Eligibility groups</h2><p>Select only what you’re comfortable sharing.</p></div></div><div className="settings-chips ph-no-capture">{eligibilityGroups.map((group) => <button type="button" className={profile.eligibilityGroups?.includes(group) ? "selected" : ""} onClick={() => update("eligibilityGroups", toggle(profile.eligibilityGroups ?? [], group))} key={group}>{profile.eligibilityGroups?.includes(group) && <Check size={14} />}{group}</button>)}</div></section>
+    <header className={styles.masthead}>
+      <h1 className={styles.title}>Shape your scholarship matches</h1>
+      <p className={styles.lede}>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you.</p>
+    </header>
 
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">YOUR FUNDING SEARCH</p><h2>Scholarship routes</h2><p>Choose the kinds of funding you want QScout to compare.</p></div></div><div className="settings-chips">{scholarshipTypes.map((type) => <button type="button" className={profile.opportunityTypes.includes(type) ? "selected" : ""} onClick={() => update("opportunityTypes", toggle(profile.opportunityTypes, type))} key={type}>{profile.opportunityTypes.includes(type) && <Check size={14} />}{type}</button>)}</div><div className="settings-grid settings-search-preferences"><label>Preferred award size<select value={profile.fundingAmount ?? ""} onChange={(event) => update("fundingAmount", event.target.value)}><option value="">Choose an answer</option>{fundingAmounts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label></div></section>
+    <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <div className={styles.grid}>
+        <section className={`${styles.card} ${styles.cardWide}`}>
+          <p className={styles.cardLabel}>Your basics</p>
+          <h2 className={styles.cardTitle}>Where you are headed</h2>
+          <div className={`${styles.fields} ${styles.fields3}`}>
+            <label className={styles.field}>Name<input value={profile.name} onChange={(event) => update("name", event.target.value)} /></label>
+            <label className={styles.field}>Program<select value={profile.program} onChange={(event) => update("program", event.target.value)}><option value="">Choose your program</option>{programs.map((program) => <option value={program} key={program}>{program}</option>)}</select></label>
+            <label className={styles.field}>Year<select value={profile.year} onChange={(event) => update("year", event.target.value)}><option value="">Choose</option><option value="1">First year</option><option value="2">Second year</option><option value="3">Third year</option><option value="4">Fourth year+</option></select></label>
+          </div>
+        </section>
 
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">NOTIFICATIONS</p><h2>Deadline reminders</h2><p>A one-time email about 7 days before a saved scholarship&apos;s deadline.</p></div></div><div className="settings-chips"><button type="button" className={profile.deadlineRemindersEnabled ? "selected" : ""} onClick={() => update("deadlineRemindersEnabled", !profile.deadlineRemindersEnabled)}>{profile.deadlineRemindersEnabled && <Check size={14} />}Email me before a saved deadline</button></div></section>
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">NOTIFICATIONS</p><h2>Profile nudges</h2><p>A weekly email when scholarships are close to becoming a match.</p></div></div><div className="settings-chips"><button type="button" className={profile.profileNudgeEmailsEnabled ? "selected" : ""} onClick={() => update("profileNudgeEmailsEnabled", !profile.profileNudgeEmailsEnabled)}>{profile.profileNudgeEmailsEnabled && <Check size={14} />}Email me weekly quick-win scholarships</button></div></section>
+        <section className={`${styles.card} ${styles.cardWide}`}>
+          <p className={styles.cardLabel}>Eligibility signals</p>
+          <h2 className={styles.cardTitle}>Answers that narrow your matches</h2>
+          <p className={styles.cardHint}>“I’m not sure” keeps awards in your review list instead of hiding them.</p>
+          <div className={`${styles.fields} ${styles.fields4}`}>
+            <label className={styles.field}>Study stage<select value={profile.studyStage ?? ""} onChange={(event) => update("studyStage", event.target.value)}><option value="">Choose an answer</option>{studyStages.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+            <label className={styles.field}>Academic standing<select value={profile.academicStanding ?? ""} onChange={(event) => update("academicStanding", event.target.value)}><option value="">Choose an answer</option>{academicStandings.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+            <label className={styles.field}>Financial need<select value={profile.financialNeed ?? ""} onChange={(event) => update("financialNeed", event.target.value)}><option value="">Choose an answer</option>{financialNeedOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+            <label className={styles.field}>Citizenship or residency<select value={profile.residency ?? ""} onChange={(event) => update("residency", event.target.value)}><option value="">Choose an answer</option>{residencyOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+          </div>
+        </section>
 
-      <section className="settings-section"><div className="settings-section-heading"><div><p className="type">ACCOUNT</p><h2>Session</h2></div></div><button className="settings-signout" type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button></section>
+        <section className={styles.card}>
+          <p className={styles.cardLabel}>Optional filters</p>
+          <h2 className={styles.cardTitle}>Eligibility groups</h2>
+          <p className={styles.cardHint}>Select only what you’re comfortable sharing.</p>
+          <div className={`${styles.chips} ph-no-capture`}>{eligibilityGroups.map((group) => <button type="button" className={`${styles.chip}${profile.eligibilityGroups?.includes(group) ? ` ${styles.chipOn}` : ""}`} onClick={() => update("eligibilityGroups", toggle(profile.eligibilityGroups ?? [], group))} key={group}>{profile.eligibilityGroups?.includes(group) && <Check size={14} />}{group}</button>)}</div>
+        </section>
 
-      <div className="settings-footer"><p className={message.includes("updated") ? "success" : ""}>{message}</p><button className="settings-save" type="submit" disabled={saving}><Save size={16} />{saving ? "Saving…" : "Save changes"}</button></div>
+        <section className={styles.card}>
+          <p className={styles.cardLabel}>Your funding search</p>
+          <h2 className={styles.cardTitle}>Scholarship routes</h2>
+          <p className={styles.cardHint}>Choose the kinds of funding you want QScout to compare.</p>
+          <div className={styles.chips}>{scholarshipTypes.map((type) => <button type="button" className={`${styles.chip}${profile.opportunityTypes.includes(type) ? ` ${styles.chipOn}` : ""}`} onClick={() => update("opportunityTypes", toggle(profile.opportunityTypes, type))} key={type}>{profile.opportunityTypes.includes(type) && <Check size={14} />}{type}</button>)}</div>
+          <div className={styles.fields}>
+            <label className={styles.field}>Preferred award size<select value={profile.fundingAmount ?? ""} onChange={(event) => update("fundingAmount", event.target.value)}><option value="">Choose an answer</option>{fundingAmounts.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <p className={styles.cardLabel}>Notifications</p>
+          <h2 className={styles.cardTitle}>Emails QScout can send you</h2>
+          <div className={styles.toggleRow}>
+            <div>
+              <p className={styles.toggleTitle}>Deadline reminders</p>
+              <p className={styles.toggleHint}>A one-time email about 7 days before a saved scholarship’s deadline.</p>
+            </div>
+            <button type="button" className={`${styles.chip}${profile.deadlineRemindersEnabled ? ` ${styles.chipOn}` : ""}`} aria-pressed={Boolean(profile.deadlineRemindersEnabled)} onClick={() => update("deadlineRemindersEnabled", !profile.deadlineRemindersEnabled)}>{profile.deadlineRemindersEnabled && <Check size={14} />}{profile.deadlineRemindersEnabled ? "On" : "Off"}</button>
+          </div>
+          <div className={styles.toggleRow}>
+            <div>
+              <p className={styles.toggleTitle}>Profile nudges</p>
+              <p className={styles.toggleHint}>A weekly email when scholarships are close to becoming a match.</p>
+            </div>
+            <button type="button" className={`${styles.chip}${profile.profileNudgeEmailsEnabled ? ` ${styles.chipOn}` : ""}`} aria-pressed={Boolean(profile.profileNudgeEmailsEnabled)} onClick={() => update("profileNudgeEmailsEnabled", !profile.profileNudgeEmailsEnabled)}>{profile.profileNudgeEmailsEnabled && <Check size={14} />}{profile.profileNudgeEmailsEnabled ? "On" : "Off"}</button>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <p className={styles.cardLabel}>Account</p>
+          <h2 className={styles.cardTitle}>Session</h2>
+          <p className={styles.cardHint}>Signing out clears the scholarship answers saved on this device.</p>
+          <button className={styles.signOut} type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button>
+        </section>
+      </div>
+
+      <div className={styles.saveBar}>
+        <p className={`${styles.saveMsg}${message.includes("updated") ? ` ${styles.saveMsgOk}` : ""}`}>{message}</p>
+        <button className={styles.saveBtn} type="submit" disabled={saving}><Save size={16} />{saving ? "Saving…" : "Save changes"}</button>
+      </div>
     </form>
   </main>;
 }
