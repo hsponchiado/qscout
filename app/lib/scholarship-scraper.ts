@@ -58,7 +58,7 @@ function clean(value: string) {
 function parseAwards(html: string, flatSectionTitle?: string) {
   const headingPattern = /<h([23])\b([^>]*)>([\s\S]*?)<\/h\1>/gi;
   const headings = [...html.matchAll(headingPattern)];
-  const awards: { id: string; section: string; title: string; details: string }[] = [];
+  const awards: { id: string; section: string; title: string; details: string; anchor?: string }[] = [];
   let section = "Open to all students";
 
   headings.forEach((heading, index) => {
@@ -84,7 +84,13 @@ function parseAwards(html: string, flatSectionTitle?: string) {
     const details = clean(html.slice(start, end));
     if (!details) return;
     const id = `${section}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    awards.push({ id, section, title, details });
+    // Queen's marks each award with an empty anchor inside its heading --
+    // `<h3><a id="minkler-f-w" name="minkler-f-w"></a>F. W. Minkler Award</h3>` -- and the page's
+    // own script expands the surrounding accordion when that fragment is in the URL. Capturing it
+    // turns "View official page" into a link to the award itself instead of the top of a 6,000px
+    // list. Awards whose heading carries no anchor simply keep the plain page URL.
+    const anchor = /<a\b[^>]*\bid="([^"]+)"/i.exec(heading[3])?.[1];
+    awards.push({ id, section, title, details, anchor });
   });
 
   const unique = new Map<string, (typeof awards)[number]>();
@@ -122,7 +128,7 @@ async function fetchSource(source: Source): Promise<TaggedAward[]> {
   if (filtered.length === 0) throw new Error(`No scholarship headings found for ${source.url}`);
   return filtered.map((award) => ({
     ...award,
-    sourceUrl: source.url,
+    sourceUrl: award.anchor ? `${source.url}#${award.anchor}` : source.url,
     sourceLabel: source.sourceLabel,
     applicationRequired: source.applicationRequired,
     audience: source.audience,

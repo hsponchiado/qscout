@@ -52,6 +52,18 @@ check(
   result5.length === 1 && result5[0] === "award-e"
 );
 
+// A stored source_url carries the award's own anchor fragment, while succeededUrls holds the plain
+// page URL. The two must still match, or a successful run would deactivate nothing at all.
+const rows6: ExistingScholarshipRow[] = [
+  { id: "award-g", sourceUrl: "https://g.example/page#award-g-anchor", isActive: true },
+  { id: "award-h", sourceUrl: "https://g.example/page#award-h-anchor", isActive: true },
+];
+const result6 = computeDeactivationIds(rows6, ["https://g.example/page"], new Set(["award-h"]));
+check(
+  "anchored source_url still matches its plain source page URL",
+  result6.length === 1 && result6[0] === "award-g"
+);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

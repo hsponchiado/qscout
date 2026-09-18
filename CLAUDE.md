@@ -152,6 +152,8 @@ The current primary catalogue source is:
 
 The API route is cached with a one-day revalidation period. The parser relies on the structure of the public HTML page, so changes to Queen's markup can break extraction. Parser changes should be tested against real representative headings and descriptions.
 
+A catalogue award's `sourceUrl` is a **deep link, not the plain page URL**: Queen's marks most awards with an empty anchor inside the heading (`<h3><a id="minkler-f-w" …></a>F. W. Minkler Award</h3>`), the parser captures that id, and `fetchSource` appends it as a fragment. The source page's own script expands the surrounding collapsed accordion when the fragment is present, so "View official Queen's scholarship page" lands on the award instead of the top of a ~6,000px list. 136 of 160 awards currently carry one; a heading with no anchor keeps the plain page URL. Because of this, **never compare a stored `source_url` to a source page URL with `===` or a `Set.has`** — `computeDeactivationIds` (`app/lib/scholarship-sync.ts`) strips the fragment from both sides first, and without that every row would look like it belonged to a source that did not run, so a scrape would silently stop deactivating removed awards. Self-checked by `scripts/check-scholarship-sync.mts`.
+
 ## Matching model
 
 Matching is currently deterministic and rules-based, not AI-generated. It uses available profile information such as:
