@@ -100,7 +100,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/components/CardNav.tsx` | Animated QScout navigation |
 | `app/components/ChatAssistant.tsx` | Floating, signed-in-and-onboarded-only chat assistant launcher and panel (see Chat assistant below) |
 | `app/components/ProductTour.tsx` | Reusable spotlight-style guided tour overlay, mounted once on the home page and once on `/scholarships` (see Guided product tour below) |
-| `app/components/SilkBackground.tsx` | Reusable React Three Fiber Silk shader background (blue, used on `/scholarships`) |
+| `app/components/SilkBackground.tsx` | Reusable React Three Fiber Silk shader background (blue). No route currently renders it — `/why-qscout` still carries the `.why-qscout-page > .silk-background` CSS hooks, and `/scholarships` used it until its background was switched to the shared `grainient` wash |
 | `app/components/AuroraBackground.tsx` | Reusable React Three Fiber "Aurora" shader background (ported from reactbits.dev's `ogl`-based Aurora onto this repo's existing three.js/R3F pipeline rather than adding the `ogl` dependency; used on `/eligibility`) |
 | `app/scholarships/page.tsx` | Catalogue loading, filtering, ranking, search, pagination, saved-tab deadline sorting, and scholarship cards |
 | `app/scholarship-check/page.tsx` | Eligibility questionnaire, validation, persistence, and match result |
@@ -336,7 +336,7 @@ Primary brand palette:
 - Yellow: `#EEBD31`
 - Red: `#9D1939`
 
-The scholarship catalogue uses the blue Silk background. Eligibility uses an Aurora background (`AuroraBackground.tsx`) colored with the exact three brand hexes above (`#EEBD31`, `#9D1939`, `#11335D`), fixed rather than theme-reactive — same as the other shader backgrounds, it doesn't change between light and dark mode. Preserve text contrast, readable card surfaces, and reduced-motion/accessibility behavior when changing animation.
+The home page, `/scholarships` and `/settings` all share the same animated `grainient` wash (a global class in `app/globals.css`, rendered as `<div className="grainient" aria-hidden><i /><i /><i /><i /></div>`, fixed at `z-index:-2`) so the signed-in surfaces read as one product; it is theme-reactive, so text over it uses the normal `--qc-2`/`--qc-89` pair rather than a theme-independent light ink. Eligibility uses an Aurora background (`AuroraBackground.tsx`) colored with the exact three brand hexes above (`#EEBD31`, `#9D1939`, `#11335D`), fixed rather than theme-reactive — same as the other shader backgrounds, it doesn't change between light and dark mode. Preserve text contrast, readable card surfaces, and reduced-motion/accessibility behavior when changing animation.
 
 Use the current QScout logo at `public/qscout-logo.png` for in-app branding (nav, cards) — it's a wide wordmark, too wide to work as a favicon. The browser-tab favicon is the separate square `public/qscout-icon.png` (a "qs" monogram with rounded corners baked into the PNG), set via `app/layout.tsx`'s metadata. Avoid Queen's trademarks or language that suggests official affiliation.
 

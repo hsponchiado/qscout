@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, CircleHelp, ExternalLink, TriangleAlert } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
@@ -27,8 +26,6 @@ import {
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
 import styles from "./scholarships.module.css";
-
-const SilkBackground = dynamic(() => import("../components/SilkBackground"), { ssr: false });
 
 function rowStatusClass(status: EvaluationStatus) {
   return status === "match" ? styles.rowMatch : status === "review" ? styles.rowReview : styles.rowNotEligible;
@@ -404,7 +401,7 @@ export default function ScholarshipMatchesPage() {
   const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
 
   return <main className={styles.page}>
-    <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
+    <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
     <div className={styles.topBar}>
       <Link className={styles.backLink} href="/"><ArrowLeft size={16} />Back to QScout</Link>
       <Link className={styles.mark} href="/" aria-label="QScout home"><Logo /></Link>

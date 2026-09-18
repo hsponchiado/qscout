@@ -1,55 +1,29 @@
-.page{--led-ink:var(--qc-2);--led-muted:var(--qc-15);--led-surface:var(--qc-78);--led-hairline:var(--qc-57);--led-violet:var(--qc-10);--led-violet-soft:var(--qc-13);--led-gold:var(--qc-25);--led-green:var(--qc-63);--led-rose:var(--qc-30);--led-shadow:var(--qc-76);--led-on-silk:var(--qc-11);--led-ground:var(--qc-157);--led-on-silk-muted:var(--qc-119);--led-hover:rgba(255,255,255,.045);--led-tint:rgba(255,255,255,.028);position:relative;isolation:isolate;min-height:100vh;padding:24px clamp(16px,4vw,48px) 80px;background:var(--led-ground);color:var(--led-ink)}
+.page{--led-ink:var(--qc-2);--led-muted:var(--qc-15);--led-surface:var(--qc-78);--led-hairline:var(--qc-57);--led-violet:var(--qc-10);--led-violet-soft:var(--qc-13);--led-gold:var(--qc-25);--led-green:var(--qc-63);--led-rose:var(--qc-30);--led-shadow:var(--qc-76);--led-hover:rgba(255,255,255,.045);--led-tint:rgba(255,255,255,.028);position:relative;min-height:100vh;padding:24px clamp(16px,4vw,48px) 80px;color:var(--led-ink)}
 :global(:root[data-theme="light"]) .page{--led-gold:var(--qc-59);--led-green:var(--qc-117);--led-rose:var(--qc-133);--led-hover:rgba(17,51,93,.05);--led-tint:rgba(17,51,93,.03);--led-muted:var(--qc-89);--led-hairline:var(--qc-165)}
 
-/* --led-ground is the opaque dark ground the Silk canvas paints on top of, matching what every other
-   shader-backed route already does (.scholarship-page / .scholarship-check-page / .why-qscout-page in
-   globals.css all set background:var(--qc-157)). It is theme-independent on purpose: everything above
-   .body uses the --led-on-silk pair, so without a ground of its own this page renders light-ink text
-   straight onto the light-theme body background whenever the shader hasn't painted (still initialising,
-   WebGL unavailable, lost context).
-   .page is full-bleed (no max-width) so SilkBackground's own inline position:absolute;inset:0;
-   width:100%;height:100% (SilkBackground.tsx) already covers the whole viewport - it must not be
-   overridden (a fixed full-viewport canvas broke resizing and hung the renderer). app/globals.css's
-   .silk-background rule that supplies pointer-events/z-index is scoped to .scholarship-page> and
-   .why-qscout-page> (neither matches this route's .page), so it never applies here - harmless, since
-   the shader's own computed z-index (auto) already paints below the z-index:1 blocks below without
-   it. Only the canvas sizing rule that scoped selector also provided is re-declared here, matching
-   the incumbent .scholarship-page > .silk-background canvas selector this page replaces. */
-.page>:global(.silk-background) canvas{display:block;width:100%;height:100%}
 
 /* The four top-level content blocks carry the column measure the old centred .page max-width used to
-   provide, and sit above the now full-bleed shader via z-index:1 (the shader itself has no explicit
-   z-index here - see the comment above - but z-index:auto still paints below an explicit positive
-   z-index, so no z-index is needed on the shader itself). */
+   provide. The page is full-bleed so the grainient wash behind it (rendered by page.tsx, fixed at
+   z-index:-2 like the home page's) covers the whole viewport. */
 .topBar,.masthead,.body,.disclaimer{position:relative;z-index:1;max-width:1180px;margin-left:auto;margin-right:auto}
 
-/* Everything from here to .body sits directly on the navy shader, which is dark in BOTH themes, so it
-   uses the theme-independent --led-on-silk pair instead of --led-ink / --led-muted. */
-.topBar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;color:var(--led-on-silk)}
-.backLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-on-silk-muted);text-decoration:none;transition:color .15s ease}
-.backLink:hover{color:var(--led-on-silk)}
+.topBar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;color:var(--led-ink)}
+.backLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none;transition:color .15s ease}
+.backLink:hover{color:var(--led-ink)}
 .mark{display:inline-flex;align-items:center}
 .mark img{display:block;height:26px;width:auto}
-/* The top bar always sits on the navy shader (dark in both themes), so force the light-ink
-   wordmark variant regardless of theme - the theme-driven default in globals.css assumes the
-   page background follows the theme, which isn't true here. globals.css's light-theme override is
-   `:root[data-theme="light"] .qscout-logo-*` - (0,3,0) and !important - and both declarations share
-   the same origin, so !important alone doesn't win here: these selectors are deliberately padded to
-   (0,4,0) to outrank it. Don't simplify them back down. */
-:global(:root) .page .mark :global(.qscout-logo-light){display:none!important}
-:global(:root) .page .mark :global(.qscout-logo-dark){display:inline-block!important}
 .masthead{display:block;margin-bottom:40px}
-.masthead>button{color:var(--led-on-silk-muted)}
+.masthead>button{color:var(--led-muted)}
 /* The 680px reading measure moved here from .masthead itself: .masthead now shares the same
    1180px/margin:auto box (and left edge) as .topBar/.body via the shared rule above, so a narrower
    max-width on .masthead directly would re-center a 680px box in the wrong containing block and pull
    the headline out of alignment with the rest of the page. .lede below carries its own 62ch measure
    the same way. */
-.title{max-width:680px;font-family:Newsreader,serif;font-size:clamp(32px,5vw,48px);font-weight:600;letter-spacing:-.02em;line-height:1.04;text-wrap:balance;margin:0;color:var(--led-on-silk)}
-.lede{font:400 15px/1.55 'DM Sans',sans-serif;color:var(--led-on-silk-muted);max-width:62ch;margin:14px 0 0}
-.tally{font:400 13.5px 'DM Sans',sans-serif;color:var(--led-on-silk-muted);margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
-.tallyNum{font-family:Newsreader,serif;font-size:22px;font-weight:600;color:var(--led-on-silk);font-variant-numeric:tabular-nums;margin-right:2px}
-.tallySep{color:var(--led-on-silk-muted);margin:0 6px}
+.title{max-width:680px;font-family:Newsreader,serif;font-size:clamp(32px,5vw,48px);font-weight:600;letter-spacing:-.02em;line-height:1.04;text-wrap:balance;margin:0;color:var(--led-ink)}
+.lede{font:400 15px/1.55 'DM Sans',sans-serif;color:var(--led-muted);max-width:62ch;margin:14px 0 0}
+.tally{font:400 13.5px 'DM Sans',sans-serif;color:var(--led-muted);margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.tallyNum{font-family:Newsreader,serif;font-size:22px;font-weight:600;color:var(--led-ink);font-variant-numeric:tabular-nums;margin-right:2px}
+.tallySep{color:var(--led-muted);margin:0 6px}
 
 .body{display:grid;grid-template-columns:232px minmax(0,1fr);gap:40px;align-items:start;background:var(--led-surface);backdrop-filter:blur(14px);border:1px solid var(--led-hairline);border-radius:var(--radius-xl);padding:28px;box-shadow:0 20px 48px var(--led-shadow)}
 .rail{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:22px;border-right:1px solid var(--led-hairline);padding-right:22px}
@@ -150,7 +124,7 @@
 .unresolved button{font:400 12px 'DM Sans',sans-serif;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:7px 14px;background:transparent;color:var(--led-ink);cursor:pointer;transition:background-color .15s ease}
 .unresolved button:hover{background:var(--led-hover)}
 .footer{margin-top:26px}
-.disclaimer{font:400 12px/1.6 'DM Sans',sans-serif;color:var(--led-on-silk-muted);max-width:78ch;margin:26px auto 0;text-align:center}
+.disclaimer{font:400 12px/1.6 'DM Sans',sans-serif;color:var(--led-muted);max-width:78ch;margin:26px auto 0;text-align:center}
 
 .page ::selection{background:var(--led-violet-soft);color:var(--led-ink)}
 .page{caret-color:var(--led-violet)}
