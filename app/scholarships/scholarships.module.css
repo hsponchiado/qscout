@@ -1,0 +1,194 @@
+.page{--led-ink:var(--qc-2);--led-muted:var(--qc-15);--led-surface:var(--qc-78);--led-hairline:var(--qc-57);--led-violet:var(--qc-10);--led-violet-soft:var(--qc-13);--led-gold:var(--qc-25);--led-green:var(--qc-63);--led-rose:var(--qc-30);--led-shadow:var(--qc-76);--led-on-silk:var(--qc-11);--led-ground:var(--qc-157);--led-on-silk-muted:var(--qc-119);--led-hover:rgba(255,255,255,.045);--led-tint:rgba(255,255,255,.028);position:relative;isolation:isolate;min-height:100vh;padding:24px clamp(16px,4vw,48px) 80px;background:var(--led-ground);color:var(--led-ink)}
+:global(:root[data-theme="light"]) .page{--led-gold:var(--qc-59);--led-green:var(--qc-117);--led-rose:var(--qc-133);--led-hover:rgba(17,51,93,.05);--led-tint:rgba(17,51,93,.03);--led-muted:var(--qc-89);--led-hairline:var(--qc-165)}
+
+/* --led-ground is the opaque dark ground the Silk canvas paints on top of, matching what every other
+   shader-backed route already does (.scholarship-page / .scholarship-check-page / .why-qscout-page in
+   globals.css all set background:var(--qc-157)). It is theme-independent on purpose: everything above
+   .body uses the --led-on-silk pair, so without a ground of its own this page renders light-ink text
+   straight onto the light-theme body background whenever the shader hasn't painted (still initialising,
+   WebGL unavailable, lost context).
+   .page is full-bleed (no max-width) so SilkBackground's own inline position:absolute;inset:0;
+   width:100%;height:100% (SilkBackground.tsx) already covers the whole viewport - it must not be
+   overridden (a fixed full-viewport canvas broke resizing and hung the renderer). app/globals.css's
+   .silk-background rule that supplies pointer-events/z-index is scoped to .scholarship-page> and
+   .why-qscout-page> (neither matches this route's .page), so it never applies here - harmless, since
+   the shader's own computed z-index (auto) already paints below the z-index:1 blocks below without
+   it. Only the canvas sizing rule that scoped selector also provided is re-declared here, matching
+   the incumbent .scholarship-page > .silk-background canvas selector this page replaces. */
+.page>:global(.silk-background) canvas{display:block;width:100%;height:100%}
+
+/* The four top-level content blocks carry the column measure the old centred .page max-width used to
+   provide, and sit above the now full-bleed shader via z-index:1 (the shader itself has no explicit
+   z-index here - see the comment above - but z-index:auto still paints below an explicit positive
+   z-index, so no z-index is needed on the shader itself). */
+.topBar,.masthead,.body,.disclaimer{position:relative;z-index:1;max-width:1180px;margin-left:auto;margin-right:auto}
+
+/* Everything from here to .body sits directly on the navy shader, which is dark in BOTH themes, so it
+   uses the theme-independent --led-on-silk pair instead of --led-ink / --led-muted. */
+.topBar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;color:var(--led-on-silk)}
+.backLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-on-silk-muted);text-decoration:none;transition:color .15s ease}
+.backLink:hover{color:var(--led-on-silk)}
+.mark{display:inline-flex;align-items:center}
+.mark img{display:block;height:26px;width:auto}
+/* The top bar always sits on the navy shader (dark in both themes), so force the light-ink
+   wordmark variant regardless of theme - the theme-driven default in globals.css assumes the
+   page background follows the theme, which isn't true here. globals.css's light-theme override is
+   `:root[data-theme="light"] .qscout-logo-*` - (0,3,0) and !important - and both declarations share
+   the same origin, so !important alone doesn't win here: these selectors are deliberately padded to
+   (0,4,0) to outrank it. Don't simplify them back down. */
+:global(:root) .page .mark :global(.qscout-logo-light){display:none!important}
+:global(:root) .page .mark :global(.qscout-logo-dark){display:inline-block!important}
+.masthead{display:block;margin-bottom:40px}
+.masthead>button{color:var(--led-on-silk-muted)}
+/* The 680px reading measure moved here from .masthead itself: .masthead now shares the same
+   1180px/margin:auto box (and left edge) as .topBar/.body via the shared rule above, so a narrower
+   max-width on .masthead directly would re-center a 680px box in the wrong containing block and pull
+   the headline out of alignment with the rest of the page. .lede below carries its own 62ch measure
+   the same way. */
+.title{max-width:680px;font-family:Newsreader,serif;font-size:clamp(32px,5vw,48px);font-weight:600;letter-spacing:-.02em;line-height:1.04;text-wrap:balance;margin:0;color:var(--led-on-silk)}
+.lede{font:400 15px/1.55 'DM Sans',sans-serif;color:var(--led-on-silk-muted);max-width:62ch;margin:14px 0 0}
+.tally{font:400 13.5px 'DM Sans',sans-serif;color:var(--led-on-silk-muted);margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.tallyNum{font-family:Newsreader,serif;font-size:22px;font-weight:600;color:var(--led-on-silk);font-variant-numeric:tabular-nums;margin-right:2px}
+.tallySep{color:var(--led-on-silk-muted);margin:0 6px}
+
+.body{display:grid;grid-template-columns:232px minmax(0,1fr);gap:40px;align-items:start;background:var(--led-surface);backdrop-filter:blur(14px);border:1px solid var(--led-hairline);border-radius:var(--radius-xl);padding:28px;box-shadow:0 20px 48px var(--led-shadow)}
+.rail{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:22px;border-right:1px solid var(--led-hairline);padding-right:22px}
+.searchInput{width:100%;background:transparent;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:9px 11px;font:400 13px 'DM Sans',sans-serif;color:var(--led-ink)}
+.searchInput::placeholder{color:var(--led-muted)}
+/* .page-prefixed so it outranks the generic .page :focus-visible ring below and the input keeps
+   exactly one focus indicator (its own box-shadow), not two. */
+.page .searchInput:focus{border-color:var(--led-violet);box-shadow:0 0 0 3px var(--led-violet-soft);outline:none}
+.filterList{display:flex;flex-direction:column;gap:2px}
+.filterItem{width:100%;background:transparent;border:none;border-left:1px solid transparent;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 10px 8px 12px;border-radius:var(--radius-sm);font:500 13.5px 'DM Sans',sans-serif;color:var(--led-muted);text-align:left;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.filterItem:hover{background:var(--led-hover);color:var(--led-ink)}
+.filterItemActive{color:var(--led-violet);background:var(--led-violet-soft);border-left-color:var(--led-violet);font-weight:600}
+.filterCount{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-variant-numeric:tabular-nums;color:inherit;opacity:.7}
+.railNote{font:400 11.5px/1.5 'DM Sans',sans-serif;color:var(--led-muted);padding-top:18px;border-top:1px solid var(--led-hairline)}
+.railNote p{margin:0}
+.railNote .railNoteTitle{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--led-ink);margin:0 0 5px}
+
+.notice{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;padding:0 0 18px;border-bottom:1px solid var(--led-hairline);margin-bottom:4px}
+.noticeText{font:400 13.5px 'DM Sans',sans-serif;color:var(--led-ink)}
+.noticeList summary{font:400 13px 'DM Sans',sans-serif;color:var(--led-violet);cursor:pointer;display:inline-flex;align-items:center;gap:4px;list-style:none}
+.noticeList summary::-webkit-details-marker{display:none}
+.noticeList summary svg{transition:transform .2s ease}
+.noticeList[open] summary svg{transform:rotate(180deg)}
+.noticeList ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.noticeList ul a{font-size:13px;color:var(--led-violet)}
+.noticeDismiss{margin-left:auto;background:none;border:none;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--led-muted)}
+
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) 176px;gap:16px;padding:24px 4px;border-bottom:1px solid var(--led-hairline);transition:background-color .14s ease}
+.row:last-of-type{border-bottom:0}
+.row:hover{background:var(--led-hover)}
+/* .page-prefixed for the same reason as .searchInput: the generic ring would otherwise win on source
+   order and draw outside the row, over the neighbouring hairline. */
+.page .row:focus-visible{outline:2px solid var(--led-violet);outline-offset:-2px}
+.rowMark{padding-top:20px;line-height:0}
+.rowMatch .rowMark{color:var(--led-green)}
+.rowReview .rowMark{color:var(--led-gold)}
+.rowNotEligible .rowMark{color:var(--led-muted)}
+.rowMain{min-width:0}
+.rowSection{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--led-muted);margin:0 0 6px}
+.rowTitle{font-family:Newsreader,serif;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--led-ink);margin:0}
+.rowSummary{font:400 13.5px/1.55 'DM Sans',sans-serif;color:var(--led-muted);max-width:68ch;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rowReason{font:400 13px/1.5 'DM Sans',sans-serif;margin:10px 0 0;max-width:68ch;color:var(--led-muted)}
+.rowMatch .rowReason,.rowReview .rowReason{color:var(--led-ink)}
+.rowSide{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.saveToggle{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius-sm);color:var(--led-muted);margin-bottom:4px;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.saveToggle:hover{background:var(--led-hover);color:var(--led-ink)}
+.saveToggleOn{color:var(--led-violet)}
+.rowValue{font-family:Newsreader,serif;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--led-ink);line-height:1.35;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rowStatus{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 0;color:var(--led-muted)}
+.rowMatch .rowStatus{color:var(--led-green)}
+.rowReview .rowStatus{color:var(--led-gold)}
+.rowNotEligible .rowStatus{color:var(--led-muted)}
+.rowScore{font:400 12px 'DM Sans',sans-serif;color:var(--led-muted);font-variant-numeric:tabular-nums;margin:4px 0 0}
+.rowDeadline{font:400 11.5px/1.45 'DM Sans',sans-serif;color:var(--led-muted);margin:10px 0 0;max-width:68ch;text-align:left;text-wrap:pretty}
+
+.rowActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:14px}
+.actionLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none}
+.actionLink:hover{color:var(--led-ink);text-decoration:underline;text-underline-offset:3px}
+.actionPrimary{color:var(--led-violet)}
+.actionPrimary:hover{color:var(--led-violet);text-decoration:underline;text-underline-offset:3px}
+.expandToggle{display:inline-flex;align-items:center;gap:6px;background:none;border:none;cursor:pointer;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted)}
+.expandToggle:hover{color:var(--led-ink)}
+.expandToggle svg{transition:transform .2s ease}
+.expandToggleOpen svg{transform:rotate(180deg)}
+.calendarButton{display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none}
+.calendarButton:hover{color:var(--led-ink);text-decoration:underline;text-underline-offset:3px}
+/* display:none rather than a 0fr->1fr grid: the grid trick mis-sized to a 29px sliver, and it also
+   left the closed content in the accessibility tree. Closed = out of the flow and out of the a11y
+   tree, and the separator/tint live on the open state's inner wrapper so a closed row adds no height. */
+.expandPanel{display:none}
+.expandPanel[data-open="true"]{display:block;animation:panelIn .2s cubic-bezier(.16,1,.3,1)}
+.expandPanel[data-open="true"]>div{margin-top:14px;padding:14px;border-top:1px solid var(--led-hairline);background:var(--led-tint);border-bottom-left-radius:var(--radius-sm);border-bottom-right-radius:var(--radius-sm)}
+@keyframes panelIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.requirementList{list-style:none;margin:0;padding:0;display:grid;gap:7px;font:400 13px 'DM Sans',sans-serif;color:var(--led-muted)}
+.requirementList li::before{content:"–";color:var(--led-hairline);margin-right:8px}
+.applyNote{font:400 13px/1.55 'DM Sans',sans-serif;color:var(--led-muted);margin:0 0 12px;max-width:72ch}
+.applyNote b{color:var(--led-ink)}
+.fullText{font:400 12.5px/1.6 'DM Sans',sans-serif;color:var(--led-muted);max-width:78ch;white-space:pre-wrap}
+.checklist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.checklistItem{display:flex;gap:8px;align-items:flex-start;font:400 13px 'DM Sans',sans-serif}
+.checklistItem span{color:var(--led-ink)}
+.met{color:var(--led-green)}
+.flagged{color:var(--led-gold)}
+.unknown{color:var(--led-muted)}
+.hint{font:400 12.5px 'DM Sans',sans-serif;color:var(--led-muted);margin:10px 0 0}
+.hint a{color:var(--led-violet)}
+.hintError{color:var(--led-rose)}
+
+.pagination{display:flex;align-items:center;gap:16px;padding-top:22px;margin-top:4px;border-top:1px solid var(--led-hairline)}
+.pageInfo{font:400 12.5px 'DM Sans',sans-serif;color:var(--led-muted);font-variant-numeric:tabular-nums;margin-right:auto}
+.pageButton{font:400 13px 'DM Sans',sans-serif;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:7px 14px;background:transparent;color:var(--led-ink);cursor:pointer;transition:background-color .15s ease}
+.pageButton:hover{background:var(--led-hover)}
+.pageButton:disabled{opacity:.4;cursor:not-allowed}
+.empty{padding:56px 0;text-align:center;color:var(--led-muted)}
+.empty p{font:400 13px/1.55 'DM Sans',sans-serif;margin:0}
+.emptyTitle{font-family:Newsreader,serif;font-size:20px;color:var(--led-ink);margin:12px 0 6px}
+.unresolved{padding:16px 0;border-top:1px solid var(--led-hairline);font:400 13px 'DM Sans',sans-serif;color:var(--led-muted)}
+.unresolved button{font:400 12px 'DM Sans',sans-serif;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:7px 14px;background:transparent;color:var(--led-ink);cursor:pointer;transition:background-color .15s ease}
+.unresolved button:hover{background:var(--led-hover)}
+.footer{margin-top:26px}
+.disclaimer{font:400 12px/1.6 'DM Sans',sans-serif;color:var(--led-on-silk-muted);max-width:78ch;margin:26px auto 0;text-align:center}
+
+.page ::selection{background:var(--led-violet-soft);color:var(--led-ink)}
+.page{caret-color:var(--led-violet)}
+.page :focus-visible{outline:2px solid var(--led-violet);outline-offset:2px}
+
+.ledger>*{animation:rowEnter .26s cubic-bezier(.16,1,.3,1) backwards}
+.ledger>*:nth-child(1){animation-delay:0ms}
+.ledger>*:nth-child(2){animation-delay:22ms}
+.ledger>*:nth-child(3){animation-delay:44ms}
+.ledger>*:nth-child(4){animation-delay:66ms}
+.ledger>*:nth-child(5){animation-delay:88ms}
+.ledger>*:nth-child(6){animation-delay:110ms}
+.ledger>*:nth-child(7){animation-delay:132ms}
+.ledger>*:nth-child(8){animation-delay:154ms}
+@keyframes rowEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Deep-link ring: a solid inset outline (not a faint box-shadow) so it reads on both the near-black
+   and the near-white panel surface, matching the strength of the outline it replaced in globals.css. */
+.rowGlow{outline:3px solid var(--led-violet);outline-offset:-3px;animation:ledgerGlow 4s ease-out forwards}
+@keyframes ledgerGlow{from{outline-color:var(--led-violet)}to{outline-color:transparent}}
+
+@media(max-width:1000px){
+  .body{grid-template-columns:minmax(0,1fr);gap:24px}
+  .rail{position:static;border-right:none;padding-right:0;flex-direction:column;min-width:0}
+  .filterList{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:thin;scrollbar-color:var(--led-hairline) transparent;min-width:0}
+  .filterItem{border:1px solid var(--led-hairline);border-radius:var(--radius-pill);border-left-width:1px;white-space:nowrap}
+  .filterItemActive{border-color:var(--led-violet);background:var(--led-violet-soft)}
+}
+
+@media(max-width:620px){
+  .row{grid-template-columns:20px minmax(0,1fr);position:relative}
+  .rowMain{order:1;padding-right:36px}
+  .rowSide{grid-column:2;order:2;flex-direction:row;flex-wrap:wrap;align-items:baseline;text-align:left;gap:4px 14px}
+  .saveToggle{position:absolute;top:20px;right:0;margin-bottom:0}
+  .body{padding:18px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .ledger>*,.row,.expandPanel,.expandPanel[data-open="true"],.expandToggle svg,.noticeList summary svg,.rowGlow,.filterItem,.saveToggle,.pageButton,.backLink,.unresolved button{animation:none!important;transition:none!important}
+  /* The deep-link ring degrades to a static visible ring, never to nothing. */
+  .rowGlow{outline-color:var(--led-violet)}
+}

@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, CircleHelp, ExternalLink, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, CircleHelp, ExternalLink, TriangleAlert } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline, resolveDeadlineDate } from "../lib/deadline";
 import { buildIcsEvent, type IcsEventInput } from "../lib/ics";
-import { deriveStaticAnswers, scholarships, statusText, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
+import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
   catalogueChecklist,
   catalogueConfidence,
@@ -26,8 +26,28 @@ import {
   type ChecklistItem,
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
+import styles from "./scholarships.module.css";
 
 const SilkBackground = dynamic(() => import("../components/SilkBackground"), { ssr: false });
+
+function rowStatusClass(status: EvaluationStatus) {
+  return status === "match" ? styles.rowMatch : status === "review" ? styles.rowReview : styles.rowNotEligible;
+}
+
+// Only the *review* label is shortened here: statusText()'s full "Needs review: answer
+// eligibility check" wrapped to two uppercase mono lines on every row. The instruction it carries
+// still reaches the student through evaluation.reason and the eligibility link. The other two
+// branches stay verbatim - in particular the "Doesn’t look eligible" hedge, which a keyword-based
+// matcher must keep ("Treat uncertainty honestly").
+function shortStatusText(status: EvaluationStatus) {
+  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Doesn’t look eligible";
+}
+
+function StatusMark({ status }: { status: EvaluationStatus }) {
+  return <span className={styles.rowMark} aria-hidden="true">
+    {status === "match" ? <Check size={16} /> : status === "review" ? <TriangleAlert size={16} /> : <CircleHelp size={16} />}
+  </span>;
+}
 
 type ScholarshipListItem =
   | { kind: "static"; scholarship: ScholarshipDefinition }
@@ -42,10 +62,10 @@ function eligibilityHref(kind: "static" | "catalogue", id: string) {
 const defaultAnswers = Object.fromEntries(scholarships.map((scholarship) => [scholarship.id, {}])) as Record<string, Record<string, AnswerValue>>;
 
 const SCHOLARSHIPS_TOUR_STEPS: TourStep[] = [
-  { target: "summary", title: "Your numbers at a glance", body: "See how many strong matches you have, how many still need review, and how many funding routes exist in total." },
+  { target: "summary", title: "Your numbers at a glance", body: "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." },
   { target: "tabs", title: "Filter your matches", body: "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." },
   { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
-  { target: "card", title: "Reading a result", body: "Each card shows its match status, a bookmark icon to keep the award in your Saved tab, and an eligibility check for the questions that decide whether you qualify." },
+  { target: "card", title: "Reading a result", body: "Each row shows its match status, the published evidence behind it, a bookmark to keep the award in Saved, and an eligibility check for the questions that decide whether you qualify." },
 ];
 
 function savedKey(kind: "static" | "catalogue", id: string) {
@@ -69,28 +89,38 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
   const evaluation = scholarship.evaluate(answers);
   const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
   const deadlineDate = deadlineText ? resolveDeadlineDate(deadlineText) : null;
+  const [open, setOpen] = useState(false);
+  const panelId = `requirements-static-${scholarship.id}`;
 
-  return <article id={`card-static-${scholarship.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`scholarship-match-card ${evaluation.status}${isGlowing ? " highlight-glow" : ""}`}>
-    <div className="scholarship-match-card-top">
-      <div><span className="scholarship-page-label">{scholarship.label}</span><h3>{scholarship.title}</h3><p>{scholarship.summary}</p></div>
-      <div className="scholarship-match-card-actions">
-        <button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
-        <span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span>
+  return <article id={`card-static-${scholarship.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(evaluation.status)}${isGlowing ? ` ${styles.rowGlow}` : ""}`}>
+    <StatusMark status={evaluation.status} />
+    <div className={styles.rowMain}>
+      <p className={styles.rowSection}>{scholarship.label}</p>
+      <h2 className={styles.rowTitle}>{scholarship.title}</h2>
+      <p className={styles.rowSummary}>{scholarship.summary}</p>
+      <p className={styles.rowReason}>{evaluation.reason}</p>
+      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
+      {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
+      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
+      <div className={styles.rowActions}>
+        <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
+        {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
+        {evaluation.status === "match" && <a className={styles.actionLink} href={scholarship.sourceUrl ?? officialScholarshipsUrl} target="_blank" rel="noreferrer">{scholarship.sourceLabel ?? "View official Queen’s scholarship page"} <ExternalLink size={13} /></a>}
+        {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
+        {deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: officialScholarshipsUrl })}><CalendarPlus size={13} />Add to calendar</button>}
+      </div>
+      <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
+        <div>
+          <p className={styles.applyNote}><b>How to apply:</b> {scholarship.application}</p>
+          <ul className={styles.requirementList}>{scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>
+        </div>
       </div>
     </div>
-    {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
-    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
-    <div className="scholarship-match-meta"><span><b>Value:</b> {scholarship.value}</span><span><b>Application:</b> {scholarship.application}</span></div>
-    {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
-    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
-    {deadlineDate && <button type="button" className="scholarship-add-to-calendar" onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: officialScholarshipsUrl })}><CalendarPlus size={13} />Add to calendar</button>}
-    <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
-    {evaluation.status === "match" && <a className="scholarship-official-link" href={scholarship.sourceUrl ?? officialScholarshipsUrl} target="_blank" rel="noreferrer">{scholarship.sourceLabel ?? "View official Queen’s scholarship page"} <ExternalLink size={14} /></a>}
-    {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
-    <details className="scholarship-details">
-      <summary>Requirements shown in QScout <ChevronDown size={15} /></summary>
-      <ul>{scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>
-    </details>
+    <div className={styles.rowSide}>
+      <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
+      <p className={styles.rowValue}>{scholarship.value}</p>
+      <p className={styles.rowStatus}>{shortStatusText(evaluation.status)}</p>
+    </div>
   </article>;
 }
 
@@ -113,34 +143,49 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
   const matchScore = catalogueMatchScore(checklist);
   const confidence = catalogueConfidence(checklist);
   const deadlineDate = deadlineText ? resolveDeadlineDate(deadlineText) : null;
+  const [open, setOpen] = useState(false);
+  const panelId = `requirements-catalogue-${award.id}`;
 
-  return <article id={`card-catalogue-${award.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`scholarship-match-card catalogue-award ${evaluation.status}${isGlowing ? " highlight-glow" : ""}`}>
-    <div className="scholarship-match-card-top"><div><span className="scholarship-page-label">{award.section}</span><h3>{award.title}</h3><p>{requirementSentences.slice(0, 2).join(" ")}</p></div><div className="scholarship-match-card-actions"><button type="button" className={`scholarship-save-toggle${saved ? " saved" : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button><span className={`scholarship-status ${evaluation.status}`}>{evaluation.status === "match" && <Check size={13} />}{statusText(evaluation.status)}</span></div></div>
-    {actionHint === "signin" && <p className="scholarship-save-signin-hint">Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
-    {actionHint === "error" && <p className="scholarship-save-error-hint">Couldn&apos;t save that right now, try again.</p>}
-    {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
-    {deadlineText && <p className="scholarship-save-deadline">Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
-    {deadlineDate && <button type="button" className="scholarship-add-to-calendar" onClick={() => downloadDeadlineIcs({ id: savedKey("catalogue", award.id), title: award.title, date: deadlineDate, sourceUrl: award.sourceUrl })}><CalendarPlus size={13} />Add to calendar</button>}
-    <div className="scholarship-match-reason"><Sparkles size={15} /><span>{evaluation.reason}</span></div>
-    {matchScore !== null && (
-      <details className="scholarship-match-breakdown">
-        <summary>{matchScore}% Match · {confidenceLabel(confidence)} confidence <ChevronDown size={15} /></summary>
-        <p className="scholarship-match-breakdown-eligibility">Eligibility: {eligibilityPhrase(evaluation.status)}</p>
-        <ul className="scholarship-checklist">
-          {checklist.map((item) => (
-            <li key={item.signal} className={`scholarship-checklist-item ${item.status}`} aria-label={`${item.status === "met" ? "Met" : item.status === "flagged" ? "Needs review" : "Unknown"}: ${item.label}`}>
-              {item.status === "met" && <Check size={14} />}
-              {item.status === "flagged" && <TriangleAlert size={14} />}
-              {item.status === "unknown" && <CircleHelp size={14} />}
-              <span>{item.label}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-    )}
-    {evaluation.status === "match" && <a className="scholarship-official-link" href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={14} /></a>}
-    {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className="scholarship-eligibility-link" href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
-    <details className="scholarship-details"><summary>Show all requirements in QScout <ChevronDown size={15} /></summary><p className="catalogue-full-details">{award.details}</p></details>
+  return <article id={`card-catalogue-${award.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(evaluation.status)}${isGlowing ? ` ${styles.rowGlow}` : ""}`}>
+    <StatusMark status={evaluation.status} />
+    <div className={styles.rowMain}>
+      <p className={styles.rowSection}>{award.section}</p>
+      <h2 className={styles.rowTitle}>{award.title}</h2>
+      <p className={styles.rowSummary}>{requirementSentences.slice(0, 2).join(" ")}</p>
+      <p className={styles.rowReason}>{evaluation.reason}</p>
+      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
+      {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
+      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
+      <div className={styles.rowActions}>
+        <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
+        {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
+        {evaluation.status === "match" && <a className={styles.actionLink} href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={13} /></a>}
+        {deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("catalogue", award.id), title: award.title, date: deadlineDate, sourceUrl: award.sourceUrl })}><CalendarPlus size={13} />Add to calendar</button>}
+      </div>
+      <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
+        <div>
+          {matchScore !== null && <>
+            <p className={styles.applyNote}><b>Eligibility:</b> {eligibilityPhrase(evaluation.status)}</p>
+            <ul className={styles.checklist}>
+              {checklist.map((item) => (
+                <li key={item.signal} className={`${styles.checklistItem} ${item.status === "met" ? styles.met : item.status === "flagged" ? styles.flagged : styles.unknown}`} aria-label={`${item.status === "met" ? "Met" : item.status === "flagged" ? "Needs review" : "Unknown"}: ${item.label}`}>
+                  {item.status === "met" && <Check size={14} />}
+                  {item.status === "flagged" && <TriangleAlert size={14} />}
+                  {item.status === "unknown" && <CircleHelp size={14} />}
+                  <span>{item.label}</span>
+                </li>
+              ))}
+            </ul>
+          </>}
+          <p className={styles.fullText}>{award.details}</p>
+        </div>
+      </div>
+    </div>
+    <div className={styles.rowSide}>
+      <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
+      <p className={styles.rowStatus}>{shortStatusText(evaluation.status)}</p>
+      {matchScore !== null && <p className={styles.rowScore}>{matchScore}% match · {confidenceLabel(confidence)} confidence</p>}
+    </div>
   </article>;
 }
 
@@ -358,34 +403,85 @@ export default function ScholarshipMatchesPage() {
   const quickWins = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
   const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
 
-  return <main className="scholarship-page">
+  return <main className={styles.page}>
     <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
-    <div className="scholarship-page-top"><Link className="scholarship-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
-    <section className="scholarship-page-hero"><p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p><h1>Find funding that fits<span>✦</span></h1><p>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p></section>
-    <section className="scholarship-page-card" aria-labelledby="matches-title">
-      <div className="scholarship-page-card-heading"><div><p className="type">PERSONALIZED ELIGIBILITY CHECK</p><h2 id="matches-title">Your scholarship workspace</h2><p className="scholarship-workspace-intro">{totalMatches} strong {totalMatches === 1 ? "match" : "matches"} so far. Complete each card’s questions to make the result more precise.</p><ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} /></div><div className="scholarship-page-badge"><Sparkles size={16} />Requirements on QScout</div></div>
-      {userId && quickWins.length > 0 && !nudgeDismissed && <div className="scholarship-quickwins-banner"><div><Sparkles size={16} /><span>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open eligibility check to find out.</span></div><details><summary>Show best matches <ChevronDown size={15} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details><button type="button" onClick={() => setNudgeDismissed(true)}>Dismiss</button></div>}
-      <div className="scholarship-summary" data-tour-step="summary"><div><strong>{totalMatches}</strong><span>strong matches</span></div><div><strong>{totalReviews}</strong><span>to review</span></div><div><strong>{totalRoutes}</strong><span>funding routes</span></div></div>
-      <div className="scholarship-tabs" data-tour-step="tabs"><button className={view === "recommended" ? "active" : ""} type="button" onClick={() => setView("recommended")}>Recommended for you <span>{recommendedCount}</span></button><button className={view === "all" ? "active" : ""} type="button" onClick={() => setView("all")}>All routes <span>{totalRoutes}</span></button><button className={view === "matches" ? "active" : ""} type="button" onClick={() => setView("matches")}>Strong matches <span>{totalMatches}</span></button><button className={view === "review" ? "active" : ""} type="button" onClick={() => setView("review")}>Needs review <span>{totalReviews}</span></button><button className={view === "saved" ? "active" : ""} type="button" onClick={() => setView("saved")}>Saved <span>{savedKeys.size}</span></button></div>
-      <div className="scholarship-catalogue-toolbar"><div><b>Queen’s scholarship catalogue</b><small>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · updated ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</small></div><input aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-      <div className="scholarship-page-list scholarship-match-list">{paginatedCards.map((item, index) => {
-        const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
-        return item.kind === "static"
-          ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
-          : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
-      })}</div>
-      {orderedCards.length > 0 && pageCount > 1 && <nav className="scholarship-pagination" aria-label="Scholarship pages"><button type="button" disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {activePage} of {pageCount}</span><button type="button" disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></nav>}
-      {orderedCards.length === 0 && <div className="scholarship-page-empty"><CircleHelp size={20} /><h3>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h3><p>{view === "saved" ? "Tap the bookmark icon on any scholarship to save it here." : "Complete more scholarship-specific questions or adjust your search."}</p></div>}
-      {view === "saved" && [...savedKeys].filter((key) => {
-        const [kind, id] = key.split(":");
-        if (kind === "static") return !scholarships.some((scholarship) => scholarship.id === id);
-        return catalogueStatus === "ready" && catalogue.length > 0 && !catalogue.some((award) => award.id === id);
-      }).map((key) => {
-        const [kind, id] = key.split(":") as ["static" | "catalogue", string];
-        return <div key={key} className="scholarship-save-unresolved"><p>QScout couldn&apos;t find this saved award ({id}) in today&apos;s catalogue. It may have been renamed or is temporarily unavailable.</p><button type="button" onClick={() => toggleSave(kind, id)}>Remove from saved</button></div>;
-      })}
-      <Link className="scholarship-page-edit" href="/scholarship">Edit general answers</Link>
-    </section>
-    <p className="scholarship-page-disclaimer">QScout’s eligibility summaries help you decide where to spend your time. Requirements, deadlines, and award amounts can change, so QScout labels anything that needs a final confirmation before you submit.</p>
+    <div className={styles.topBar}>
+      <Link className={styles.backLink} href="/"><ArrowLeft size={16} />Back to QScout</Link>
+      <Link className={styles.mark} href="/" aria-label="QScout home"><Logo /></Link>
+    </div>
+
+    <header className={styles.masthead}>
+      <h1 className={styles.title}>Find funding that fits</h1>
+      <p className={styles.lede}>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p>
+      <p className={styles.tally} data-tour-step="summary">
+        <span><span className={styles.tallyNum}>{totalMatches}</span> strong {totalMatches === 1 ? "match" : "matches"}</span>
+        <span className={styles.tallySep}>·</span>
+        <span><span className={styles.tallyNum}>{totalReviews}</span> to review</span>
+        <span className={styles.tallySep}>·</span>
+        <span><span className={styles.tallyNum}>{totalRoutes}</span> funding routes</span>
+      </p>
+      <ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
+    </header>
+
+    <div className={styles.body}>
+      <div className={styles.rail}>
+        <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
+          {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).map(([key, label, count]) => (
+            <button key={key} type="button" aria-pressed={view === key} className={`${styles.filterItem}${view === key ? ` ${styles.filterItemActive}` : ""}`} onClick={() => setView(key)}>
+              {label}<span className={styles.filterCount}>{count}</span>
+            </button>
+          ))}
+        </nav>
+        <div className={styles.railNote}>
+          <p className={styles.railNoteTitle}>Queen&apos;s scholarship catalogue</p>
+          <p>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · updated ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</p>
+        </div>
+      </div>
+
+      <div>
+        {userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
+          <span className={styles.noticeText}>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open its eligibility check to find out.</span>
+          <details className={styles.noticeList}><summary>Show best matches <ChevronDown size={14} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details>
+          <button type="button" className={styles.noticeDismiss} onClick={() => setNudgeDismissed(true)}>Dismiss</button>
+        </div>}
+
+        <section aria-label="Scholarship results">
+          <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
+            const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
+            return item.kind === "static"
+              ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
+              : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
+          })}</div>
+
+          {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">
+            <span className={styles.pageInfo}>Showing {(activePage - 1) * pageSize + 1}–{Math.min(activePage * pageSize, orderedCards.length)} of {orderedCards.length}</span>
+            <button type="button" className={styles.pageButton} disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
+            <button type="button" className={styles.pageButton} disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+          </nav>}
+        </section>
+
+        {orderedCards.length === 0 && <div className={styles.empty}>
+          <CircleHelp size={20} />
+          <h2 className={styles.emptyTitle}>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h2>
+          <p>{view === "saved" ? "Tap the bookmark icon on any scholarship to save it here." : "Complete more scholarship-specific questions or adjust your search."}</p>
+        </div>}
+
+        {view === "saved" && [...savedKeys].filter((key) => {
+          const [kind, id] = key.split(":");
+          if (kind === "static") return !scholarships.some((scholarship) => scholarship.id === id);
+          return catalogueStatus === "ready" && catalogue.length > 0 && !catalogue.some((award) => award.id === id);
+        }).map((key) => {
+          const [kind, id] = key.split(":") as ["static" | "catalogue", string];
+          return <div key={key} className={styles.unresolved}><p>QScout couldn&apos;t find this saved award ({id}) in today&apos;s catalogue. It may have been renamed or is temporarily unavailable.</p><button type="button" onClick={() => toggleSave(kind, id)}>Remove from saved</button></div>;
+        })}
+
+        <div className={styles.footer}>
+          <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href="/scholarship">Edit general answers</Link>
+        </div>
+      </div>
+    </div>
+
+    <p className={styles.disclaimer}>QScout&apos;s eligibility summaries help you decide where to spend your time. Requirements, deadlines, and award amounts can change, so QScout labels anything that needs a final confirmation before you submit.</p>
   </main>;
 }
