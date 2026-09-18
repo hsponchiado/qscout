@@ -66,6 +66,19 @@ matching field in `app/lib/profile.ts`.
 branches of `app/page.tsx`; `/scholarships`, `/eligibility`, `/settings`; the matching
 rules in `app/lib/catalogue-matching.ts`; `CardNav`; `ChatAssistant`.
 
+## Two derived values named exactly
+
+- **The subhead count.** "3 things worth your time today" counts the **non-empty action
+  blocks**, not the rows inside them — a student with 17 quick wins has one thing to do,
+  not seventeen. One block reads "1 thing worth your time today"; zero blocks replaces
+  the line with "You're all caught up."
+- **Profile completeness.** The percentage in the footer strip is the fraction of the six
+  fields that feed matching signals — program, year, academic standing, financial need,
+  residency, eligibility groups — that have a value. Eligibility groups counts as
+  answered when the student has either selected at least one group or explicitly saved an
+  empty selection, so a student who legitimately belongs to none is never stuck below
+  100%.
+
 ## Blocks
 
 Ordering is fixed: deadlines, one answer away, new since last visit, finish your profile.
