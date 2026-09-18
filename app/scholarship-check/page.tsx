@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
@@ -71,8 +71,6 @@ export default function ScholarshipCheckPage() {
   const [manualAnswers, setManualAnswers] = useState<Record<string, string>>({});
   const [checkAttempted, setCheckAttempted] = useState(false);
   const [resultRevealed, setResultRevealed] = useState(false);
-  const [revealedQuestionIds, setRevealedQuestionIds] = useState<Set<string>>(new Set());
-  const lastRevealedQuestionIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -185,21 +183,25 @@ export default function ScholarshipCheckPage() {
     }
   }, [manualAnswers, award, storageKey]);
 
-  useEffect(() => {
-    const id = lastRevealedQuestionIdRef.current;
-    if (!id) return;
-    lastRevealedQuestionIdRef.current = null;
-    document.querySelector<HTMLSelectElement>(`[data-question-id="${id}"] select`)?.focus();
-  }, [revealedQuestionIds]);
+  // A question the profile already answers is never shown again -- onboarding and Settings own
+  // those answers, and re-asking them here is what made students abandon the check partway.
+  const resolvedQuestions = useMemo(() => award?.questions.filter((question) => isResolvedFromProfile(answers[question.id], profileDefaults[question.id])) ?? [], [award, answers, profileDefaults]);
+  const openQuestions = useMemo(() => award?.questions.filter((question) => !isResolvedFromProfile(answers[question.id], profileDefaults[question.id])) ?? [], [award, answers, profileDefaults]);
 
-  const answeredCount = useMemo(() => award?.questions.filter((question) => answers[question.id]).length ?? 0, [answers, award]);
-  const complete = Boolean(award && award.questions.length > 0 && answeredCount === award.questions.length);
+  const answeredCount = useMemo(() => openQuestions.filter((question) => answers[question.id]).length, [answers, openQuestions]);
+  const complete = Boolean(award && openQuestions.length > 0 && answeredCount === openQuestions.length);
+  // Every question answered from the profile: there is nothing left to ask, so show the verdict
+  // straight away instead of a "Check eligibility" button with no inputs above it. Awards with no
+  // questions at all are excluded -- an empty question list there means the award failed an earlier
+  // hard condition, not that the student qualifies.
+  const fullyResolved = Boolean(award && award.questions.length > 0 && openQuestions.length === 0);
+  const showResult = resultRevealed || fullyResolved;
   const evaluation = award ? award.evaluate(answers) : null;
 
   const checkEligibility = () => {
     setCheckAttempted(true);
     if (!award) return;
-    const unanswered = award.questions.filter((question) => !answers[question.id]);
+    const unanswered = openQuestions.filter((question) => !answers[question.id]);
     if (unanswered.length > 0) {
       setResultRevealed(false);
       document.querySelector(`[data-question-id="${unanswered[0].id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -215,21 +217,22 @@ export default function ScholarshipCheckPage() {
   if (notFound) return <main className="scholarship-check-page"><AuroraBackground /><div className="scholarship-check-empty"><h1>Eligibility check unavailable</h1><p>Open the check from a scholarship card to answer its questions.</p><Link href="/scholarships">Back to scholarships</Link></div></main>;
   if (!award || !evaluation) return null;
 
-  const statusClass = resultRevealed ? evaluation.status : checkAttempted && !complete ? "incomplete" : "";
-  const statusMessage = resultRevealed ? statusCopy[evaluation.status].heading : checkAttempted && !complete ? "Please answer the highlighted questions before checking your eligibility." : "Answer each question, then check your eligibility.";
+  const statusClass = showResult ? evaluation.status : checkAttempted && !complete ? "incomplete" : "";
+  const statusMessage = showResult ? statusCopy[evaluation.status].heading : checkAttempted && !complete ? "Please answer the highlighted questions before checking your eligibility." : "Answer each question, then check your eligibility.";
 
   return <main className="scholarship-check-page">
     <AuroraBackground />
     <div className="scholarship-check-top"><Link className="scholarship-check-back" href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="scholarship-check-hero"><p className="eyebrow">PERSONALIZED ELIGIBILITY CHECK</p><h1>Could this funding fit?</h1><p>Answer the questions for this scholarship. Your progress saves automatically as you go.</p></section>
     <section className="scholarship-check-card" aria-labelledby="check-title">
-      <div className="scholarship-check-heading"><div><span className="scholarship-page-label">{award.label}</span><h2 id="check-title">{award.title}</h2><p>{award.summary}</p></div><span className="scholarship-check-count">{answeredCount}/{award.questions.length} answered</span></div>
+      <div className="scholarship-check-heading"><div><span className="scholarship-page-label">{award.label}</span><h2 id="check-title">{award.title}</h2><p>{award.summary}</p></div>{openQuestions.length > 0 && <span className="scholarship-check-count">{answeredCount}/{openQuestions.length} answered</span>}</div>
       <div className="scholarship-check-meta"><span><b>Value:</b> {award.value}</span><span><b>Application:</b> {award.application}</span></div>
       <div className={`scholarship-check-status ${statusClass}`}><Sparkles size={16} /><span>{statusMessage}</span></div>
-      <div className="scholarship-check-questions">{award.questions.map((question) => { const resolved = isResolvedFromProfile(answers[question.id], profileDefaults[question.id]) && !revealedQuestionIds.has(question.id); if (resolved) { const resolvedLabel = question.options.find((option) => option.value === answers[question.id])?.label ?? answers[question.id]; return <div className="scholarship-check-resolved" data-question-id={question.id} key={question.id}><span className="scholarship-check-resolved-question">{question.label}</span>{question.helper && <small className="scholarship-check-resolved-helper">{question.helper}</small>}<span className="scholarship-check-resolved-answer">{resolvedLabel}</span><span className="scholarship-check-resolved-source">From your profile · <Link href="/settings">Update in Settings</Link></span><button type="button" className="scholarship-check-resolved-edit" aria-label={`Edit answer: ${question.label}`} onClick={() => { lastRevealedQuestionIdRef.current = question.id; setRevealedQuestionIds((current) => new Set(current).add(question.id)); }}>Edit</button></div>; } const unanswered = checkAttempted && !answers[question.id]; return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setManualAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>; })}</div>
-      <button className="scholarship-check-button" type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}<Sparkles size={15} /></button>
-      {resultRevealed && <div className={`scholarship-check-result ${evaluation.status}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>}
-      {resultRevealed && award.kind === "catalogue" && evaluation.status !== "not-eligible" && catalogueAward?.applicationRequired && (
+      {openQuestions.length > 0 && <div className="scholarship-check-questions">{openQuestions.map((question) => { const unanswered = checkAttempted && !answers[question.id]; return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setManualAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>; })}</div>}
+      {resolvedQuestions.length > 0 && <p className="scholarship-check-note"><Check size={14} />{resolvedQuestions.length === 1 ? "One question was" : `${resolvedQuestions.length} questions were`} answered from your profile. <Link href="/settings">Update in Settings</Link></p>}
+      {openQuestions.length > 0 && <button className="scholarship-check-button" type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}<Sparkles size={15} /></button>}
+      {showResult && <div className={`scholarship-check-result ${evaluation.status}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>}
+      {showResult && award.kind === "catalogue" && evaluation.status !== "not-eligible" && catalogueAward?.applicationRequired && (
         <div className="scholarship-check-materials">
           <h3>What you’ll need to apply</h3>
           {materials.length > 0
