@@ -10,7 +10,7 @@ import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/p
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline, resolveDeadlineDate } from "../lib/deadline";
 import { buildIcsEvent, type IcsEventInput } from "../lib/ics";
-import { deriveStaticAnswers, scholarships, statusText, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
+import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
   catalogueChecklist,
   catalogueConfidence,
@@ -32,6 +32,13 @@ const SilkBackground = dynamic(() => import("../components/SilkBackground"), { s
 
 function rowStatusClass(status: EvaluationStatus) {
   return status === "match" ? styles.rowMatch : status === "review" ? styles.rowReview : styles.rowNotEligible;
+}
+
+// The side column needs a label, not a sentence: statusText()'s full "Needs review: answer
+// eligibility check" wrapped to two uppercase mono lines on every row. The instruction it carries
+// still reaches the student through evaluation.reason and the eligibility link.
+function shortStatusText(status: EvaluationStatus) {
+  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Not eligible";
 }
 
 function StatusMark({ status }: { status: EvaluationStatus }) {
@@ -87,7 +94,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
     <StatusMark status={evaluation.status} />
     <div className={styles.rowMain}>
       <p className={styles.rowSection}>{scholarship.label}</p>
-      <h3 className={styles.rowTitle}>{scholarship.title}</h3>
+      <h2 className={styles.rowTitle}>{scholarship.title}</h2>
       <p className={styles.rowSummary}>{scholarship.summary}</p>
       <p className={styles.rowReason}>{evaluation.reason}</p>
       {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
@@ -109,8 +116,8 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
       <p className={styles.rowValue}>{scholarship.value}</p>
-      <p className={styles.rowStatus}>{statusText(evaluation.status)}</p>
-      {deadlineText && <p className={styles.rowDeadline}>Deadline: {deadlineText}</p>}
+      <p className={styles.rowStatus}>{shortStatusText(evaluation.status)}</p>
+      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     </div>
   </article>;
 }
@@ -141,7 +148,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
     <StatusMark status={evaluation.status} />
     <div className={styles.rowMain}>
       <p className={styles.rowSection}>{award.section}</p>
-      <h3 className={styles.rowTitle}>{award.title}</h3>
+      <h2 className={styles.rowTitle}>{award.title}</h2>
       <p className={styles.rowSummary}>{requirementSentences.slice(0, 2).join(" ")}</p>
       <p className={styles.rowReason}>{evaluation.reason}</p>
       {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
@@ -173,9 +180,9 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
     </div>
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
-      <p className={styles.rowStatus}>{statusText(evaluation.status)}</p>
+      <p className={styles.rowStatus}>{shortStatusText(evaluation.status)}</p>
       {matchScore !== null && <p className={styles.rowScore}>{matchScore}% match · {confidenceLabel(confidence)} confidence</p>}
-      {deadlineText && <p className={styles.rowDeadline}>Deadline: {deadlineText}</p>}
+      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     </div>
   </article>;
 }
@@ -415,22 +422,20 @@ export default function ScholarshipMatchesPage() {
     </header>
 
     <div className={styles.body}>
-      <nav className={styles.rail} aria-label="Filter scholarships">
-        <div className={styles.railSearch}>
-          <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-        </div>
-        <div className={styles.filterList} data-tour-step="tabs">
+      <div className={styles.rail}>
+        <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
           {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).map(([key, label, count]) => (
             <button key={key} type="button" aria-pressed={view === key} className={`${styles.filterItem}${view === key ? ` ${styles.filterItemActive}` : ""}`} onClick={() => setView(key)}>
               {label}<span className={styles.filterCount}>{count}</span>
             </button>
           ))}
-        </div>
+        </nav>
         <div className={styles.railNote}>
           <p className={styles.railNoteTitle}>Queen&apos;s scholarship catalogue</p>
           <p>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · updated ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</p>
         </div>
-      </nav>
+      </div>
 
       <div>
         {userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
@@ -439,22 +444,24 @@ export default function ScholarshipMatchesPage() {
           <button type="button" className={styles.noticeDismiss} onClick={() => setNudgeDismissed(true)}>Dismiss</button>
         </div>}
 
-        <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
-          const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
-          return item.kind === "static"
-            ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
-            : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
-        })}</div>
+        <section aria-label="Scholarship results">
+          <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
+            const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
+            return item.kind === "static"
+              ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
+              : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
+          })}</div>
 
-        {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">
-          <span className={styles.pageInfo}>Showing {(activePage - 1) * pageSize + 1}–{Math.min(activePage * pageSize, orderedCards.length)} of {orderedCards.length}</span>
-          <button type="button" className={styles.pageButton} disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
-          <button type="button" className={styles.pageButton} disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
-        </nav>}
+          {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">
+            <span className={styles.pageInfo}>Showing {(activePage - 1) * pageSize + 1}–{Math.min(activePage * pageSize, orderedCards.length)} of {orderedCards.length}</span>
+            <button type="button" className={styles.pageButton} disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
+            <button type="button" className={styles.pageButton} disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+          </nav>}
+        </section>
 
         {orderedCards.length === 0 && <div className={styles.empty}>
           <CircleHelp size={20} />
-          <h3 className={styles.emptyTitle}>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h3>
+          <h2 className={styles.emptyTitle}>{view === "saved" ? "No saved scholarships yet" : "No routes in this view"}</h2>
           <p>{view === "saved" ? "Tap the bookmark icon on any scholarship to save it here." : "Complete more scholarship-specific questions or adjust your search."}</p>
         </div>}
 
