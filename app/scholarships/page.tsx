@@ -34,11 +34,13 @@ function rowStatusClass(status: EvaluationStatus) {
   return status === "match" ? styles.rowMatch : status === "review" ? styles.rowReview : styles.rowNotEligible;
 }
 
-// The side column needs a label, not a sentence: statusText()'s full "Needs review: answer
+// Only the *review* label is shortened here: statusText()'s full "Needs review: answer
 // eligibility check" wrapped to two uppercase mono lines on every row. The instruction it carries
-// still reaches the student through evaluation.reason and the eligibility link.
+// still reaches the student through evaluation.reason and the eligibility link. The other two
+// branches stay verbatim - in particular the "Doesn’t look eligible" hedge, which a keyword-based
+// matcher must keep ("Treat uncertainty honestly").
 function shortStatusText(status: EvaluationStatus) {
-  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Not eligible";
+  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Doesn’t look eligible";
 }
 
 function StatusMark({ status }: { status: EvaluationStatus }) {
@@ -99,6 +101,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
       <p className={styles.rowReason}>{evaluation.reason}</p>
       {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
       {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
+      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
         {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
@@ -117,7 +120,6 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
       <p className={styles.rowValue}>{scholarship.value}</p>
       <p className={styles.rowStatus}>{shortStatusText(evaluation.status)}</p>
-      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     </div>
   </article>;
 }
@@ -153,6 +155,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
       <p className={styles.rowReason}>{evaluation.reason}</p>
       {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
       {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
+      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
         {evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
@@ -182,7 +185,6 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
       <p className={styles.rowStatus}>{shortStatusText(evaluation.status)}</p>
       {matchScore !== null && <p className={styles.rowScore}>{matchScore}% match · {confidenceLabel(confidence)} confidence</p>}
-      {deadlineText && <p className={styles.rowDeadline}>Deadline mentioned in this award&apos;s description: {deadlineText}</p>}
     </div>
   </article>;
 }
@@ -475,7 +477,7 @@ export default function ScholarshipMatchesPage() {
         })}
 
         <div className={styles.footer}>
-          <Link className={`${styles.actionLink} ${styles.actionPrimary} ${styles.editLink}`} href="/scholarship">Edit general answers</Link>
+          <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href="/scholarship">Edit general answers</Link>
         </div>
       </div>
     </div>

@@ -221,7 +221,10 @@ markup can be built in parallel. CSS-module camelCase, imported as `styles`.
 ## Motion
 
 - `rowEnter`: `opacity 0 → 1`, `translateY(6px) → 0`, 260ms, `cubic-bezier(.16,1,.3,1)`,
-  staggered by index × 22ms up to the 8th row, re-keyed on view/page/search change.
+  staggered by index × 22ms up to the 8th row, re-keyed on view/page change only. Search is
+  deliberately excluded: re-keying per keystroke would remount all eight rows and replay the
+  stagger on every character, and rows are keyed by award id inside the container so a search
+  change reconciles correctly without it.
 - Expand: `grid-template-rows: 0fr → 1fr` plus opacity, 200ms.
 - Hover/focus transitions: 140ms on background and colour only.
 - Everything above collapses to no transition and no transform inside
