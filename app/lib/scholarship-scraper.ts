@@ -15,14 +15,21 @@ export const sources: Source[] = [
   },
   {
     url: "https://www.queensu.ca/registrar/financial-aid/no-application-required/future-students/automatic-awards",
-    sectionAllowlist: ["Named Awards"],
+    // Allowlist the accordion category, not the <h2> above it: parseAwards treats an accordion
+    // heading as a section boundary too, so an award under "Named Awards" > "Automatic Named
+    // Admission Awards" is tagged with the inner name. Allowlisting the <h2> matched nothing and
+    // this whole source failed with "No scholarship headings found".
+    sectionAllowlist: ["Automatic Named Admission Awards"],
     sourceLabel: "Entering students · Automatic admission awards",
     applicationRequired: false,
     audience: "entering-undergrad",
   },
   {
     url: "https://www.queensu.ca/registrar/financial-aid/no-application-required/current-students",
-    sectionAllowlist: ["Open to All Current Students"],
+    // Same reason as above: the awards under the "Open to All Current Students" <h2> are tagged
+    // with the accordion category "Automatic Awards". "Faculty Specific" is its own <h2> section
+    // on the same page and is included deliberately.
+    sectionAllowlist: ["Automatic Awards", "Faculty Specific"],
     sourceLabel: "Current students · No-application awards",
     applicationRequired: false,
   },
