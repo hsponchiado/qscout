@@ -28,6 +28,8 @@
 
 .shell { display: flex; flex-direction: column; gap: clamp(40px, 6vw, 72px); max-width: 1180px; margin: 0 auto; padding: 104px clamp(16px, 4vw, 48px) 80px }
 
+.today { display: flex; flex-direction: column; gap: clamp(28px, 4vw, 44px) }
+
 .statusLine { margin: 0; font: 400 15px/1.55 'DM Sans', sans-serif; color: var(--home-muted); max-width: 62ch }
 
 .footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--home-hairline) }

@@ -11,9 +11,11 @@ import { ProductTour, type TourStep } from "./components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
-import { catalogueEvaluation, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { newMatchRows, type ActionRow } from "./lib/home-actions";
+import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
+import { matchReasons, newMatchRows, pickOfTheDay, rankHomeAwards, recommendedAwards, type ActionRow, type HomeAward } from "./lib/home-actions";
 import { MatchHero } from "./components/home/MatchHero";
+import { TodaysPick } from "./components/home/TodaysPick";
+import { RecommendedCards } from "./components/home/RecommendedCards";
 import styles from "./page.module.css";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
@@ -31,6 +33,14 @@ function getKingstonGreeting() {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
+}
+
+function eligibilityHref(kind: "static" | "catalogue", id: string) {
+  return `/eligibility?kind=${kind}&id=${encodeURIComponent(id)}`;
+}
+
+function highlightHref(kind: "static" | "catalogue", id: string) {
+  return `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}`;
 }
 
 function formatFetchedAt(value: string | null) {
@@ -52,6 +62,8 @@ export default function HomePage() {
   const [staticAnswers, setStaticAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [newMatches, setNewMatches] = useState<ActionRow[]>([]);
+  // Captured once per mount so the daily pick can't change under the student mid-session.
+  const [today] = useState(() => new Date());
   const seenMatchesDiffedRef = useRef(false);
   const hasProfile = Boolean(profile);
 
@@ -134,6 +146,48 @@ export default function HomePage() {
   } as Record<string, string>), [catalogue]);
 
   const quickWinAwards = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
+
+  // Only non-eligible-free awards are shaped here: rankHomeAwards drops "not-eligible" anyway,
+  // and the catalogue checklist is the expensive part.
+  const homeAwards = useMemo<HomeAward[]>(() => [
+    ...staticEvaluated.filter((item) => item.status !== "not-eligible").map(({ scholarship, evaluation, status }) => ({
+      key: `static:${scholarship.id}`,
+      kind: "static" as const,
+      id: scholarship.id,
+      title: scholarship.title,
+      section: scholarship.label,
+      value: scholarship.value,
+      status,
+      relevance: 0,
+      reasons: [evaluation.reason],
+      evidence: null,
+      unresolved: 0,
+      href: status === "match" ? highlightHref("static", scholarship.id) : eligibilityHref("static", scholarship.id),
+      sourceUrl: scholarship.sourceUrl ?? null,
+    })),
+    ...catalogueEvaluated.filter((item) => item.status !== "not-eligible").map(({ award, status }) => {
+      const checklist = catalogueChecklist(award, context, catalogueAnswers[award.id] ?? {});
+      return {
+        key: `catalogue:${award.id}`,
+        kind: "catalogue" as const,
+        id: award.id,
+        title: award.title,
+        section: award.section,
+        value: null,
+        status,
+        relevance: catalogueRelevance(award, context),
+        reasons: matchReasons(checklist),
+        evidence: checklist.find((item) => item.status === "met")?.evidence ?? null,
+        unresolved: checklist.filter((item) => item.status !== "met").length,
+        href: status === "match" ? highlightHref("catalogue", award.id) : eligibilityHref("catalogue", award.id),
+        sourceUrl: award.sourceUrl,
+      };
+    }),
+  ], [staticEvaluated, catalogueEvaluated, context, catalogueAnswers]);
+
+  const ranked = useMemo(() => rankHomeAwards(homeAwards), [homeAwards]);
+  const pick = useMemo(() => pickOfTheDay(ranked, today), [ranked, today]);
+  const recommended = useMemo(() => recommendedAwards(ranked, pick?.key ?? null), [ranked, pick]);
   // Capture the diff into state BEFORE persisting the new set, and only once per load: within
   // one mount the block survives re-renders, and any reload (stray or genuine) is a fresh mount
   // that reads the set just persisted, so the block is correctly gone from then on.
@@ -196,10 +250,14 @@ export default function HomePage() {
         {/* The tour's fourth step points here, so this wrapper always renders and always has
             content: a status line while the catalogue is loading or offline, otherwise a route
             into the catalogue until the home sections below the hero land here. */}
-        <div data-tour-step="today-list">
-          {statusLine
-            ? <p className={styles.statusLine}>{statusLine}</p>
-            : <p className={styles.statusLine}><Link className={styles.editLink} href="/scholarships">Browse every funding route →</Link></p>}
+        <div className={styles.today} data-tour-step="today-list">
+          {statusLine && <p className={styles.statusLine}>{statusLine}</p>}
+          {catalogueStatus !== "loading" && <>
+            {pick && <TodaysPick award={pick} />}
+            <RecommendedCards awards={recommended} />
+          </>}
+          {!statusLine && !pick && recommended.length === 0
+            && <p className={styles.statusLine}><Link className={styles.editLink} href="/scholarships">Browse every funding route →</Link></p>}
         </div>
 
         <footer className={styles.footer} data-tour-step="profile-card">

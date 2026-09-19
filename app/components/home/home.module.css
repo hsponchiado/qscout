@@ -56,11 +56,68 @@
 .receiptRow:last-child { border-bottom: 0 }
 .receiptRow dd { margin: 0; color: var(--home-ink); font-variant-numeric: tabular-nums; text-align: right }
 
+/* ---- Status badge (shared: TodaysPick, RecommendedCards, OneAnswerAway) ---- */
+
+.badge { display: inline-flex; align-items: center; gap: 6px; font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .1em }
+.badgeGreen { color: var(--home-green) }
+.badgeGold { color: var(--home-gold) }
+
+/* ---- TodaysPick ---- */
+
+.pick { position: relative; background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-xl); backdrop-filter: blur(10px); box-shadow: 0 18px 40px var(--home-shadow); padding: clamp(22px, 3vw, 32px) }
+/* Brand moment, inset from the rounded corners. Never used on a control. */
+.pick::before { content: ""; position: absolute; top: 0; left: 24px; right: 24px; height: 1px; background: linear-gradient(90deg, #11335D, #EEBD31, #9D1939); opacity: .7 }
+.pick h2 { margin: 0 0 16px }
+.pickBody { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px }
+.pickMain { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0 }
+.pickSection, .pickTitle, .pickValue { margin: 0 }
+.pickTitle { font: 600 clamp(26px, 3.2vw, 36px)/1.1 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.pickValue { font: 400 14px 'DM Sans', sans-serif; color: var(--home-ink) }
+.pickActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 6px }
+.ghostLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 500 14px 'DM Sans', sans-serif; color: var(--home-muted); text-decoration: none; transition: color .14s ease }
+.ghostLink:hover { color: var(--home-violet) }
+.pickWhy { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.pickWhy p:first-child { margin: 0 }
+.reasons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font: 400 13.5px/1.45 'DM Sans', sans-serif; color: var(--home-ink) }
+.reasons li { display: flex; align-items: flex-start; gap: 8px }
+.reasons svg { flex: none; margin-top: 2px; color: var(--home-green) }
+.evidence { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; border-left: 2px solid var(--home-hairline); padding-left: 12px; font: italic 400 13px/1.5 'DM Sans', sans-serif; color: var(--home-muted) }
+
+/* ---- RecommendedCards ---- */
+
+.sectionHead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px }
+.sectionHead h2 { margin: 0 }
+.headLink { font: 500 13px 'DM Sans', sans-serif; color: var(--home-violet); text-decoration: none; white-space: nowrap }
+.headLink:hover { text-decoration: underline; text-underline-offset: 3px }
+
+.cardRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch }
+.card { display: flex; flex-direction: column; gap: 8px; min-height: 220px; padding: 20px; background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-lg); color: var(--home-ink); text-decoration: none; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; animation: cardEnter .32s ease backwards }
+.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--home-violet) 45%, var(--home-hairline)); box-shadow: 0 12px 30px var(--home-shadow) }
+.cardSection { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.cardTitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font: 600 20px/1.2 Newsreader, Georgia, serif; color: var(--home-ink) }
+.cardValue { font: 400 13.5px 'DM Sans', sans-serif; color: var(--home-ink) }
+.cardDetail { font: 400 13px/1.45 'DM Sans', sans-serif; color: var(--home-muted) }
+.cardFoot { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; font: 600 13px 'DM Sans', sans-serif; color: var(--home-violet) }
+.cardFoot svg { transition: transform .16s ease }
+.card:hover .cardFoot svg { transform: translateX(3px) }
+
+@keyframes cardEnter { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 @keyframes heroEnter { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 /* One 1.2s glint (13.3% of the 9s cycle), then idle for the rest of it. */
 @keyframes sparkle {
   0%, 13.3%, 100% { opacity: 1; transform: rotate(0) }
   6.67% { opacity: .45; transform: rotate(20deg) }
+}
+
+/* Below the 3-up grid the cards become a scroll-snap row that bleeds to the viewport edges;
+   the negative inline margin matches .shell's horizontal padding, so it adds no page scroll. */
+@media (max-width: 899px) {
+  .cardRow { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(260px, 82%); overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * clamp(16px, 4vw, 48px)); padding: 4px clamp(16px, 4vw, 48px) 10px }
+  .card { scroll-snap-align: start }
+}
+
+@media (max-width: 859px) {
+  .pickBody { grid-template-columns: minmax(0, 1fr); gap: 26px }
 }
 
 @media (max-width: 1023px) {
@@ -86,5 +143,9 @@
   .heroMain > *,
   .receipt,
   .sparkle,
-  .primaryCta svg { animation: none !important; transition: none !important }
+  .card,
+  .primaryCta svg,
+  .cardFoot svg { animation: none !important; transition: none !important }
+  .card:hover { transform: none }
+  .card:hover .cardFoot svg { transform: none }
 }
