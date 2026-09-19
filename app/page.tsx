@@ -1,21 +1,19 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { gsap } from "gsap";
 import type { User } from "@supabase/supabase-js";
-import { Diamond, Hourglass, Sparkles } from "lucide-react";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
 import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
 import { ProductTour, type TourStep } from "./components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
-import { extractDeadline } from "./lib/deadline";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
-import { catalogueChecklist, catalogueEvaluation, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { deadlineRows, MAX_ROWS, newMatchRows, quickWinRows, subheadCount, type ActionRow, type QuickWinInput, type SavedAwardInput } from "./lib/home-actions";
+import { catalogueEvaluation, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
+import { newMatchRows, type ActionRow } from "./lib/home-actions";
+import { MatchHero } from "./components/home/MatchHero";
 import styles from "./page.module.css";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
@@ -24,7 +22,7 @@ const HOME_TOUR_STEPS: TourStep[] = [
   { target: "nav", title: "Get around QScout", body: "This is your navigation — jump to any part of QScout from here." },
   { target: "profile-card", title: "Your scholarship profile", body: "Your saved program and year sit here — Edit takes you to the rest of your answers." },
   { target: "view-scholarships", title: "See your matches", body: "This takes you to your personalized matches, ranked and filterable." },
-  { target: "today-list", title: "What needs you today", body: "Deadlines, awards one or two answers away, and matches that are new since your last visit collect here." },
+  { target: "today-list", title: "What needs you today", body: "Today’s pick, questions that are one answer away, recommendations, and upcoming deadlines collect here." },
   { target: "chat-launcher", title: "Ask a question", body: "Have a question? Ask the QScout assistant anytime." },
 ];
 
@@ -42,21 +40,6 @@ function formatFetchedAt(value: string | null) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", day: "numeric", month: "short" }).format(date);
 }
 
-function eligibilityHref(id: string) {
-  return `/eligibility?kind=catalogue&id=${encodeURIComponent(id)}`;
-}
-
-function highlightHref(kind: "static" | "catalogue", id: string) {
-  return `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}`;
-}
-
-function ActionRows({ rows }: { rows: ActionRow[] }) {
-  return <>{rows.map((row) => <Link key={row.key} className={styles.row} href={row.href}>
-    <span className={styles.rowTitle}>{row.title}</span>
-    <span className={styles.rowDetail}>{row.detail}</span>
-  </Link>)}</>;
-}
-
 export default function HomePage() {
   const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -69,41 +52,8 @@ export default function HomePage() {
   const [staticAnswers, setStaticAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [newMatches, setNewMatches] = useState<ActionRow[]>([]);
-  const greetingWordRef = useRef<HTMLSpanElement>(null);
-  const greetingNameRef = useRef<HTMLSpanElement>(null);
-  const greetingStarRef = useRef<HTMLSpanElement>(null);
   const seenMatchesDiffedRef = useRef(false);
   const hasProfile = Boolean(profile);
-  const profileName = profile?.name;
-
-  // The entrance is pure enhancement: CSS already renders the spans visible, and every exit path
-  // (reduced motion, interruption, unmount) clears GSAP's inline styles back to that visible state.
-  useLayoutEffect(() => {
-    const targets = [greetingWordRef.current, greetingNameRef.current, greetingStarRef.current];
-    if (targets.some((el) => !el)) return;
-    const reset = () => gsap.set(targets, { clearProps: "all" });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      reset();
-      return;
-    }
-    // gsap.fromTo() writes its hidden start state (opacity: 0) as an inline style synchronously,
-    // but the tween only advances on requestAnimationFrame, which never fires in a hidden/backgrounded
-    // tab — leaving the name stuck invisible forever. Skip the timeline entirely when hidden; the
-    // spans stay at their CSS-visible default with no inline style written at all.
-    if (document.visibilityState !== "visible") {
-      return;
-    }
-    const [word, name, star] = targets;
-    const timeline = gsap.timeline({ onComplete: reset });
-    timeline
-      .fromTo(word, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0)
-      .fromTo(name, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.2)
-      .fromTo(star, { scale: 0, rotate: -45, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 0.45);
-    return () => {
-      timeline.progress(1).kill();
-      reset();
-    };
-  }, [profileName]);
 
   useEffect(() => {
     const updateGreeting = () => setGreeting(getKingstonGreeting());
@@ -164,8 +114,8 @@ export default function HomePage() {
     return scholarships.map((scholarship) => ({
       scholarship,
       // Manual answers win over the profile-derived default, same priority /scholarships uses.
-      status: scholarship.evaluate({ ...defaults[scholarship.id], ...staticAnswers[scholarship.id] }).status,
-    }));
+      evaluation: scholarship.evaluate({ ...defaults[scholarship.id], ...staticAnswers[scholarship.id] }),
+    })).map((item) => ({ ...item, status: item.evaluation.status }));
   }, [context, staticAnswers]);
 
   const catalogueEvaluated = useMemo(() => catalogue.map((award) => ({
@@ -183,33 +133,7 @@ export default function HomePage() {
     ...Object.fromEntries(catalogue.map((award) => [`catalogue:${award.id}`, award.title])),
   } as Record<string, string>), [catalogue]);
 
-  // Only saved awards QScout can still resolve to a real award, and only the ones whose
-  // description actually mentions a deadline — deadlineRows drops anything unparseable.
-  const savedWithDeadlines = useMemo(() => savedRefs.flatMap((ref): SavedAwardInput[] => {
-    const href = highlightHref(ref.kind, ref.id);
-    if (ref.kind === "static") {
-      const scholarship = scholarships.find((item) => item.id === ref.id);
-      if (!scholarship) return [];
-      const deadlineText = extractDeadline(`${scholarship.application} ${scholarship.requirements.join(" ")}`);
-      return deadlineText ? [{ key: `static:${ref.id}`, title: scholarship.title, deadlineText, href }] : [];
-    }
-    const award = catalogue.find((item) => item.id === ref.id);
-    if (!award) return [];
-    const deadlineText = extractDeadline(award.details);
-    return deadlineText ? [{ key: `catalogue:${ref.id}`, title: award.title, deadlineText, href }] : [];
-  }), [savedRefs, catalogue]);
-
-  const resolvedDeadlines = useMemo(() => deadlineRows(savedWithDeadlines, new Date()), [savedWithDeadlines]);
-  const deadlines = resolvedDeadlines.slice(0, MAX_ROWS);
-
   const quickWinAwards = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
-  const quickWins = useMemo(() => quickWinRows(quickWinAwards.map((award): QuickWinInput => ({
-    key: `catalogue:${award.id}`,
-    title: award.title,
-    unresolvedCount: catalogueChecklist(award, context, catalogueAnswers[award.id] ?? {}).filter((item) => item.status !== "met").length,
-    href: eligibilityHref(award.id),
-  }))), [quickWinAwards, context, catalogueAnswers]);
-
   // Capture the diff into state BEFORE persisting the new set, and only once per load: within
   // one mount the block survives re-renders, and any reload (stray or genuine) is a fresh mount
   // that reads the set just persisted, so the block is correctly gone from then on.
@@ -240,9 +164,6 @@ export default function HomePage() {
   if (!profile) return <Onboarding onComplete={completeOnboarding} />;
 
   const reviewCount = staticEvaluated.filter((item) => item.status === "review").length + catalogueEvaluated.filter((item) => item.status === "review").length;
-  const blockCount = subheadCount([deadlines.length, quickWins.length, newMatches.length]);
-  // Only a catalogue QScout actually read can justify an all-clear; "offline" says so instead.
-  const allClear = catalogueStatus === "ready" && blockCount === 0;
   const statusLine = catalogueStatus === "loading"
     ? "Checking today’s scholarship activity…"
     : catalogueStatus === "offline"
@@ -256,66 +177,38 @@ export default function HomePage() {
       <CardNav />
 
       <div className={styles.shell}>
-        <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p>
-        <h1 className={`home-greeting ${styles.greeting}`}><span className="home-greeting-word" ref={greetingWordRef}>{greeting},</span><span className="home-greeting-name-row"><span className="home-greeting-name" ref={greetingNameRef}>{profile.name}.</span><span className="home-greeting-star" ref={greetingStarRef}>✦</span></span></h1>
-        {blockCount > 0 && <p className={styles.subhead}>{`${blockCount} thing${blockCount === 1 ? "" : "s"} worth your time today.`}</p>}
-
-        <div className={styles.tally}>
-          <span className={styles.tallyNum}>{matchKeys.length}</span> strong
-          <span className={styles.tallySep} aria-hidden="true">·</span>
-          <span className={styles.tallyNum}>{reviewCount}</span> review
-          <span className={styles.tallySep} aria-hidden="true">·</span>
-          <span className={styles.tallyNum}>{savedRefs.length}</span> saved
-          <span className={styles.tallySep} aria-hidden="true">·</span>
-          <span className={styles.tallyNum}>{scholarships.length + catalogue.length}</span> routes
-          <Link className={styles.tallyLink} href="/scholarships" data-tour-step="view-scholarships">View my scholarships →</Link>
-        </div>
-
-        <div className="feed-title"><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} /></div>
+        <MatchHero
+          greeting={greeting}
+          name={profile.name}
+          program={profile.program}
+          year={profile.year}
+          status={catalogueStatus}
+          strongCount={matchKeys.length}
+          reviewCount={reviewCount}
+          oneAwayCount={quickWinAwards.length}
+          savedCount={savedRefs.length}
+          totalRoutes={scholarships.length + catalogue.length}
+          catalogueUpdated={catalogueUpdated}
+          newMatches={newMatches}
+          hasQuestion={false}
+        />
 
         {/* The tour's fourth step points here, so this wrapper always renders and always has
-            content: a status line while the catalogue is loading or offline, the all-clear line,
-            or the blocks themselves. */}
+            content: a status line while the catalogue is loading or offline, otherwise a route
+            into the catalogue until the home sections below the hero land here. */}
         <div data-tour-step="today-list">
-          {statusLine && <p className={styles.subhead}>{statusLine}</p>}
-          {allClear && <p className={styles.allClear}>You&apos;re all caught up. <Link href="/scholarships">Browse every funding route →</Link></p>}
-
-          {/* All three blocks are <section> on purpose: page.module.css staggers them with
-              .block:nth-of-type(2|3), which only counts siblings of the same tag. */}
-          {deadlines.length > 0 && <section className={styles.block} aria-labelledby="home-block-deadlines">
-            <div className={styles.blockHead}>
-              <Hourglass className={styles.blockIcon} size={13} aria-hidden="true" />
-              <h2 className={styles.blockLabel} id="home-block-deadlines">Your deadlines</h2>
-              <span className={styles.blockCount}>{resolvedDeadlines.length}</span>
-            </div>
-            <ActionRows rows={deadlines} />
-            {resolvedDeadlines.length > deadlines.length && <Link className={styles.blockMore} href="/scholarships?view=saved">Show all saved →</Link>}
-          </section>}
-
-          {quickWins.length > 0 && <section className={styles.block} aria-labelledby="home-block-quick-wins">
-            <div className={styles.blockHead}>
-              <Diamond className={styles.blockIcon} size={13} aria-hidden="true" />
-              <h2 className={styles.blockLabel} id="home-block-quick-wins">One answer away</h2>
-              <span className={styles.blockCount}>{quickWinAwards.length}</span>
-            </div>
-            <ActionRows rows={quickWins} />
-            {quickWinAwards.length > quickWins.length && <Link className={styles.blockMore} href="/scholarships?view=review">Show {quickWinAwards.length - quickWins.length} more →</Link>}
-          </section>}
-
-          {newMatches.length > 0 && <section className={styles.block} aria-labelledby="home-block-new">
-            <div className={styles.blockHead}>
-              <Sparkles className={styles.blockIcon} size={13} aria-hidden="true" />
-              <h2 className={styles.blockLabel} id="home-block-new">New since your last visit</h2>
-              <span className={styles.blockCount}>{newMatches.length}</span>
-            </div>
-            <ActionRows rows={newMatches} />
-          </section>}
+          {statusLine
+            ? <p className={styles.statusLine}>{statusLine}</p>
+            : <p className={styles.statusLine}><Link className={styles.editLink} href="/scholarships">Browse every funding route →</Link></p>}
         </div>
 
-        <div className={styles.footer} data-tour-step="profile-card">
+        <footer className={styles.footer} data-tour-step="profile-card">
           <p className={styles.footerProfile}>{profile.program || "Program not set"} · Year {profile.year || "—"} · <Link className={styles.editLink} href="/settings">Edit →</Link></p>
-          {catalogueUpdated && <p className={styles.footerMeta}>Catalogue updated {catalogueUpdated}</p>}
-        </div>
+          <div className={styles.footerEnd}>
+            {catalogueUpdated && <p className={styles.footerMeta}>Catalogue updated {catalogueUpdated}</p>}
+            <ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} />
+          </div>
+        </footer>
       </div>
     </main>
   );

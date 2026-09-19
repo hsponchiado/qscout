@@ -1,0 +1,87 @@
+/* Shared styles for the home page's section components. The --home-* tokens are defined on
+   .page in app/page.module.css and inherit down into every section rendered inside it. */
+
+.label { font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--home-muted) }
+.inlineLink { color: var(--home-ink); text-decoration: underline; text-decoration-color: var(--home-hairline); text-underline-offset: 3px; transition: color .14s ease }
+.inlineLink:hover { color: var(--home-violet); text-decoration-color: currentColor }
+
+/* ---- MatchHero ---- */
+
+.hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 48px; align-items: end }
+.heroMain { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-width: 0 }
+/* The readable state is the default; this only fades pieces in from it, and backwards fill
+   means nothing sits hidden if the animation never runs. */
+.heroMain > *,
+.receipt { animation: heroEnter .38s cubic-bezier(.16, 1, .3, 1) backwards }
+.heroMain > :nth-child(2) { animation-delay: 60ms }
+.heroMain > :nth-child(3) { animation-delay: 120ms }
+.heroMain > :nth-child(4) { animation-delay: 180ms }
+.heroMain > :nth-child(5) { animation-delay: 240ms }
+.heroMain > :nth-child(6) { animation-delay: 300ms }
+.receipt { animation-delay: 180ms }
+
+.eyebrow { margin: 0; font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; color: var(--home-muted) }
+.sparkle { display: inline-block; margin-left: 4px; color: var(--home-gold); animation: sparkle 9s ease-in-out 2s infinite }
+
+/* Class selectors so these outrank globals.css's bare `h1` / `h1 span` rules. */
+.heroTitle { margin: 0; color: var(--home-ink); letter-spacing: normal; font-size: inherit; font-weight: inherit }
+.numeral { display: block; font: 600 clamp(88px, 15vw, 176px)/.86 Newsreader, Georgia, serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--home-ink) }
+.statement { display: block; font: 500 clamp(28px, 4.2vw, 48px)/1.08 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.statementLarge { font-size: clamp(36px, 5.6vw, 64px) }
+
+.heroSub { margin: 0; max-width: 56ch; font: 400 clamp(15px, 1.2vw, 16px)/1.55 'DM Sans', sans-serif; color: var(--home-muted) }
+
+.primaryCta { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 12px 20px; background: var(--home-violet); border-radius: var(--radius-sm); color: #fff; font: 600 14.5px 'DM Sans', sans-serif; text-decoration: none; transition: opacity .15s ease }
+.primaryCta:hover { opacity: .92 }
+.primaryCta svg { transition: transform .18s ease }
+.primaryCta:hover svg { transform: translateX(3px) }
+
+.stats { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 4px; margin: 0; font: 400 13.5px 'DM Sans', sans-serif; color: var(--home-muted) }
+.statItem { display: inline-flex; align-items: baseline }
+.statSep { margin: 0 10px; color: var(--home-muted); opacity: .6 }
+.stat { display: inline-flex; align-items: baseline; gap: 6px; color: inherit; text-decoration: none; transition: color .14s ease }
+.stat:hover { color: var(--home-violet) }
+.statNum { font: 600 22px Newsreader, Georgia, serif; font-variant-numeric: tabular-nums; color: var(--home-ink) }
+.stat:hover .statNum { color: var(--home-violet) }
+
+.newLine { margin: 0; max-width: 72ch; font: 400 14px/1.6 'DM Sans', sans-serif; color: var(--home-muted) }
+.newLine .label { margin-right: 6px; color: var(--home-gold) }
+.newMore { color: var(--home-muted) }
+
+/* L2 panel: a quiet "receipt" of what the matcher just did. */
+.receipt { background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-xl); backdrop-filter: blur(10px); box-shadow: 0 18px 40px var(--home-shadow); padding: 6px 18px; font: 400 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--home-muted) }
+.receipt dl { margin: 0 }
+.receiptHead { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--home-hairline); font-weight: 700; color: var(--home-ink) }
+.receiptRow { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--home-hairline) }
+.receiptRow:last-child { border-bottom: 0 }
+.receiptRow dd { margin: 0; color: var(--home-ink); font-variant-numeric: tabular-nums; text-align: right }
+
+@keyframes heroEnter { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+/* One 1.2s glint (13.3% of the 9s cycle), then idle for the rest of it. */
+@keyframes sparkle {
+  0%, 13.3%, 100% { opacity: 1; transform: rotate(0) }
+  6.67% { opacity: .45; transform: rotate(20deg) }
+}
+
+@media (max-width: 1023px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 32px }
+  .receipt { display: flex; flex-wrap: wrap; align-items: stretch; padding: 0 6px }
+  .receiptHead { display: flex; align-items: center; padding: 10px 12px; border-bottom: 0; border-right: 1px solid var(--home-hairline) }
+  .receipt dl { display: flex; flex-wrap: wrap; flex: 1 }
+  .receiptRow { flex-direction: column; justify-content: center; gap: 2px; padding: 10px 12px; border-bottom: 0; border-right: 1px solid var(--home-hairline) }
+  .receiptRow:last-child { border-right: 0 }
+  .receiptRow dd { text-align: left }
+}
+
+@media (max-width: 619px) {
+  .receipt { display: none }
+  .stat { min-height: 44px; align-items: center }
+  .statNum { line-height: 1 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroMain > *,
+  .receipt,
+  .sparkle,
+  .primaryCta svg { animation: none !important; transition: none !important }
+}
