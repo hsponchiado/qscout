@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { ArrowLeft } from "lucide-react";
 import Logo from "../components/Logo";
-
-const SilkBackground = dynamic(() => import("../components/SilkBackground"), { ssr: false });
+import styles from "./legal.module.css";
 
 export default function LegalPage() {
-  return <main className="why-qscout-page">
-    <SilkBackground speed={5} scale={1} color="#11335D" noiseIntensity={1.5} rotation={0} />
+  return <main className={`why-qscout-page ${styles.page}`}>
+    <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
     <div className="why-qscout-top"><Link className="why-qscout-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
     <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Legal<span>✦</span></h1><p>Terms of Service and Privacy Policy for QScout. Last updated: August 23, 2026.</p></section>
     <section className="why-qscout-card" aria-label="Legal">
