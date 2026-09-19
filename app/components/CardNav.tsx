@@ -55,10 +55,12 @@ export function CardNav() {
   return <div className={styles.container} data-tour-step="nav">
     <nav ref={navRef} className={`${styles.nav} ${open ? styles.open : ""}`} aria-label="QScout navigation">
       <div className={styles.topbar}>
-        <button className={styles.menu} type="button" onClick={toggle} aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
-          {open ? <X size={27}/> : <Menu size={28}/>} 
-        </button>
-        <Link className={styles.brand} href="/" aria-label="QScout home"><Logo /></Link>
+        <div className={styles.brandGroup}>
+          <button className={styles.menu} type="button" onClick={toggle} aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
+            {open ? <X size={27}/> : <Menu size={28}/>}
+          </button>
+          <Link className={styles.brand} href="/" aria-label="QScout home"><Logo /></Link>
+        </div>
         <div className={styles.desktopNav}>
           <ul className={styles.navLinks}>
             {desktopLinks.map((link) => <li key={link.label}><Link href={link.href}>{link.label}</Link></li>)}
