@@ -192,13 +192,13 @@ Commit: `feat(home): add ranking, pick, question-queue helpers`.
 `CardNav` is only rendered by the home page. Change its top bar:
 
 - Brand link: `href="/"` (currently `#digest`, which points nowhere), keep `aria-label="QScout home"`.
-- Desktop (≥ 761px): the hamburger button is hidden (`display: none`), and a `<ul>` of inline
+- Desktop (≥ 761px): the hamburger button STAYS visible at the left as a secondary "more" menu (it still opens the tricolor cards, which hold Why QScout, Terms & Privacy, General answers), brand next to it, and a `<ul>` of inline
   links is shown: `Scholarships` → `/scholarships`, `Saved` → `/scholarships?view=saved`,
   `Profile` → `/settings`; followed by a primary CTA link `Explore matches →` →
   `/scholarships?view=matches` styled as a violet button (`background: var(--qc-10)`, white text,
   `var(--radius-sm)`, DM Sans 600 14px, padding `9px 16px`, arrow nudges 3px right on hover).
   The old `Why QScout` top-bar CTA is removed (it stays reachable inside the expanded card menu,
-  which already contains it under "Your profile"). Layout: brand left, links + CTA right.
+  which already contains it under "Your profile"). Layout: menu button + brand left, links + CTA right.
   Links: DM Sans 500 14px, muted color, hover → full ink color; `:focus-visible` violet ring.
 - Mobile (≤ 760px): unchanged behaviour — hamburger + brand; inline links hidden. The GSAP
   expand/collapse logic and the three tricolor cards are unchanged.
