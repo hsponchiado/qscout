@@ -1,14 +1,12 @@
-// Run with: node scripts/check-home-actions.mts (falls back to npx tsx if the import chain
-// doesn't resolve — see sibling scripts/check-teaser-cards.mts for why that can happen).
+// Run with: npx tsx scripts/check-home-actions.mts — plain `node` cannot resolve the
+// extensionless "./deadline" import this module chain uses (same reason as the sibling
+// scripts/check-teaser-cards.mts).
 import {
   deadlineRows,
   quickWinRows,
   newMatchRows,
-  profileGaps,
-  profileCompleteness,
   subheadCount,
 } from "../app/lib/home-actions.ts";
-import type { ChecklistItem } from "../app/lib/catalogue-matching.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -33,11 +31,19 @@ check("sorts nearest first", rows[0].title === "Minkler Award");
 check("near deadline gets a countdown", /\d+ days/.test(rows[0].detail));
 check("far deadline gets no countdown", !/\d+ days/.test(rows[1].detail));
 
-// At most five rows.
+// A deadline landing today or tomorrow is worded, not counted in days.
+const soon = deadlineRows([
+  { key: "catalogue:t", title: "Today Award", deadlineText: "18 September", href: "/t" },
+  { key: "catalogue:u", title: "Tomorrow Award", deadlineText: "19 September", href: "/u" },
+], today);
+check("a deadline today says today", soon[0].detail.endsWith("· today"));
+check("a deadline tomorrow says 1 day", soon[1].detail.endsWith("· 1 day"));
+
+// Uncapped: the page slices to MAX_ROWS and needs the real total for its count.
 const many = deadlineRows(Array.from({ length: 9 }, (_, i) => ({
   key: `catalogue:${i}`, title: `Award ${i}`, deadlineText: "1 October", href: "/a",
 })), today);
-check("caps at five rows", many.length === 5);
+check("returns every resolved row, uncapped", many.length === 9);
 
 // --- quickWinRows ---
 
@@ -84,77 +90,10 @@ const manyNewNonSeed = newMatchRows(
 check("newMatchRows caps at five rows", manyNewNonSeed.rows.length === 5);
 check("seed path ignores the cap question entirely", manyNew.seedOnly === true);
 
-// --- profileGaps ---
-
-function checklistItem(signal: string, status: ChecklistItem["status"]): ChecklistItem {
-  return { signal, label: signal, status, evidence: "evidence" };
-}
-
-const gaps = profileGaps(
-  [
-    [checklistItem("academic", "unknown"), checklistItem("residency", "unknown")],
-    [checklistItem("academic", "unknown"), checklistItem("impact", "unknown"), checklistItem("experience", "unknown")],
-    [checklistItem("program", "met")],
-  ],
-  { residency: "canadian" } // residency answered, so it must not appear even though it's blocked
-);
-check("impact never produces a gap", !gaps.some((g) => g.field === "impact"));
-check("experience never produces a gap", !gaps.some((g) => g.field === "experience"));
-check("an answered field is omitted even if it blocked awards", !gaps.some((g) => g.field === "residency"));
-check("an unanswered field with unknown checklist status is included", gaps.some((g) => g.field === "academic" && g.blocked === 2));
-check("sorted by blocked count descending", gaps[0].field === "academic");
-
-const manyGaps = profileGaps(
-  [
-    [checklistItem("program", "unknown")],
-    [checklistItem("year", "unknown")],
-    [checklistItem("academic", "unknown")],
-    [checklistItem("need", "unknown")],
-  ],
-  {}
-);
-check("profileGaps caps at three rows", manyGaps.length === 3);
-
-// --- profileCompleteness ---
-
-check(
-  "all six fields answered is 100%",
-  profileCompleteness({
-    program: "Computing",
-    year: "2",
-    academicStanding: "strong",
-    financialNeed: "yes",
-    residency: "canadian",
-    eligibilityGroups: ["Indigenous student"],
-  }) === 100
-);
-check(
-  "an explicitly-saved empty eligibilityGroups array counts as answered",
-  profileCompleteness({
-    program: "Computing",
-    year: "2",
-    academicStanding: "strong",
-    financialNeed: "yes",
-    residency: "canadian",
-    eligibilityGroups: [],
-  }) === 100
-);
-check(
-  "undefined eligibilityGroups does not count as answered",
-  profileCompleteness({
-    program: "Computing",
-    year: "2",
-    academicStanding: "strong",
-    financialNeed: "yes",
-    residency: "canadian",
-  }) === Math.round((5 / 6) * 100)
-);
-check("no fields answered is 0%", profileCompleteness({}) === 0);
-
 // --- subheadCount ---
 
-check("counts non-empty blocks, not rows", subheadCount([5, 0, 17, 0]) === 2);
-check("all empty is zero", subheadCount([0, 0, 0, 0]) === 0);
+check("counts non-empty blocks, not rows", subheadCount([5, 0, 17]) === 2);
+check("all empty is zero", subheadCount([0, 0, 0]) === 0);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

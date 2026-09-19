@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { gsap } from "gsap";
 import type { User } from "@supabase/supabase-js";
-import { ChevronRight, Diamond, Hourglass, Sparkles } from "lucide-react";
+import { Diamond, Hourglass, Sparkles } from "lucide-react";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
 import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
@@ -15,16 +15,16 @@ import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { extractDeadline } from "./lib/deadline";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { deadlineRows, newMatchRows, profileCompleteness, profileGaps, quickWinRows, subheadCount, type ActionRow, type ProfileFieldsInput, type QuickWinInput, type SavedAwardInput } from "./lib/home-actions";
+import { deadlineRows, MAX_ROWS, newMatchRows, quickWinRows, subheadCount, type ActionRow, type QuickWinInput, type SavedAwardInput } from "./lib/home-actions";
 import styles from "./page.module.css";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
 
 const HOME_TOUR_STEPS: TourStep[] = [
   { target: "nav", title: "Get around QScout", body: "This is your navigation — jump to any part of QScout from here." },
-  { target: "profile-card", title: "Your scholarship profile", body: "Your saved program, year, and funding preferences live here." },
+  { target: "profile-card", title: "Your scholarship profile", body: "Your saved program and year sit here — Edit takes you to the rest of your answers." },
   { target: "view-scholarships", title: "See your matches", body: "This takes you to your personalized matches, ranked and filterable." },
-  { target: "quick-wins", title: "Close the gap", body: "These awards are one or two answers away from matching. Answer what’s missing and they move into your strong matches." },
+  { target: "today-list", title: "What needs you today", body: "Deadlines, awards one or two answers away, and matches that are new since your last visit collect here." },
   { target: "chat-launcher", title: "Ask a question", body: "Have a question? Ask the QScout assistant anytime." },
 ];
 
@@ -199,7 +199,8 @@ export default function HomePage() {
     return deadlineText ? [{ key: `catalogue:${ref.id}`, title: award.title, deadlineText, href }] : [];
   }), [savedRefs, catalogue]);
 
-  const deadlines = useMemo(() => deadlineRows(savedWithDeadlines, new Date()), [savedWithDeadlines]);
+  const resolvedDeadlines = useMemo(() => deadlineRows(savedWithDeadlines, new Date()), [savedWithDeadlines]);
+  const deadlines = resolvedDeadlines.slice(0, MAX_ROWS);
 
   const quickWinAwards = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
   const quickWins = useMemo(() => quickWinRows(quickWinAwards.map((award): QuickWinInput => ({
@@ -209,22 +210,9 @@ export default function HomePage() {
     href: eligibilityHref(award.id),
   }))), [quickWinAwards, context, catalogueAnswers]);
 
-  const profileFields = useMemo<ProfileFieldsInput>(() => ({
-    program: profile?.program,
-    year: profile?.year,
-    academicStanding: profile?.academicStanding,
-    financialNeed: profile?.financialNeed,
-    residency: profile?.residency,
-    eligibilityGroups: profile?.eligibilityGroups,
-  }), [profile]);
-
-  const gaps = useMemo(() => profileGaps(
-    catalogueEvaluated.filter((item) => item.status === "review").map((item) => catalogueChecklist(item.award, context, catalogueAnswers[item.award.id] ?? {})),
-    profileFields,
-  ), [catalogueEvaluated, context, catalogueAnswers, profileFields]);
-
-  // Capture the diff into state BEFORE persisting the new set, and only once per load: a stray
-  // refresh must not eat the block mid-session, but it should be gone on the next genuine visit.
+  // Capture the diff into state BEFORE persisting the new set, and only once per load: within
+  // one mount the block survives re-renders, and any reload (stray or genuine) is a fresh mount
+  // that reads the set just persisted, so the block is correctly gone from then on.
   useEffect(() => {
     if (!user || !profile || catalogueStatus !== "ready" || seenMatchesDiffedRef.current) return;
     seenMatchesDiffedRef.current = true;
@@ -252,9 +240,14 @@ export default function HomePage() {
   if (!profile) return <Onboarding onComplete={completeOnboarding} />;
 
   const reviewCount = staticEvaluated.filter((item) => item.status === "review").length + catalogueEvaluated.filter((item) => item.status === "review").length;
-  const blockCount = subheadCount([deadlines.length, quickWins.length, newMatches.length, gaps.length]);
-  const settled = catalogueStatus !== "loading";
-  const allClear = settled && blockCount === 0;
+  const blockCount = subheadCount([deadlines.length, quickWins.length, newMatches.length]);
+  // Only a catalogue QScout actually read can justify an all-clear; "offline" says so instead.
+  const allClear = catalogueStatus === "ready" && blockCount === 0;
+  const statusLine = catalogueStatus === "loading"
+    ? "Checking today’s scholarship activity…"
+    : catalogueStatus === "offline"
+      ? "QScout couldn’t reach the Queen’s scholarship catalogue just now, so today’s matches aren’t shown. Reload to try again."
+      : null;
   const catalogueUpdated = formatFetchedAt(catalogueFetchedAt);
 
   return (
@@ -265,69 +258,63 @@ export default function HomePage() {
       <div className={styles.shell}>
         <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p>
         <h1 className={`home-greeting ${styles.greeting}`}><span className="home-greeting-word" ref={greetingWordRef}>{greeting},</span><span className="home-greeting-name-row"><span className="home-greeting-name" ref={greetingNameRef}>{profile.name}.</span><span className="home-greeting-star" ref={greetingStarRef}>✦</span></span></h1>
-        {!allClear && <p className={styles.subhead}>{blockCount > 0 ? `${blockCount} thing${blockCount === 1 ? "" : "s"} worth your time today.` : "Checking today’s scholarship activity…"}</p>}
+        {blockCount > 0 && <p className={styles.subhead}>{`${blockCount} thing${blockCount === 1 ? "" : "s"} worth your time today.`}</p>}
 
         <div className={styles.tally}>
           <span className={styles.tallyNum}>{matchKeys.length}</span> strong
-          <span className={styles.tallySep}>·</span>
+          <span className={styles.tallySep} aria-hidden="true">·</span>
           <span className={styles.tallyNum}>{reviewCount}</span> review
-          <span className={styles.tallySep}>·</span>
+          <span className={styles.tallySep} aria-hidden="true">·</span>
           <span className={styles.tallyNum}>{savedRefs.length}</span> saved
-          <span className={styles.tallySep}>·</span>
+          <span className={styles.tallySep} aria-hidden="true">·</span>
           <span className={styles.tallyNum}>{scholarships.length + catalogue.length}</span> routes
-          <span className={styles.tallySep}>·</span>
+          <span className={styles.tallySep} aria-hidden="true">·</span>
           <Link className={styles.tallyLink} href="/scholarships" data-tour-step="view-scholarships">View my scholarships →</Link>
         </div>
 
         <div className="feed-title"><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} /></div>
 
-        {allClear && <p className={styles.allClear}>You&apos;re all caught up. <Link href="/scholarships">Browse every funding route →</Link></p>}
+        {/* The tour's fourth step points here, so this wrapper always renders and always has
+            content: a status line while the catalogue is loading or offline, the all-clear line,
+            or the blocks themselves. */}
+        <div data-tour-step="today-list">
+          {statusLine && <p className={styles.subhead}>{statusLine}</p>}
+          {allClear && <p className={styles.allClear}>You&apos;re all caught up. <Link href="/scholarships">Browse every funding route →</Link></p>}
 
-        {/* All four blocks are <section> on purpose: page.module.css staggers them with
-            .block:nth-of-type(2|3|4), which only counts siblings of the same tag. */}
-        {deadlines.length > 0 && <section className={styles.block} aria-labelledby="home-block-deadlines">
-          <div className={styles.blockHead}>
-            <Hourglass className={styles.blockIcon} size={13} aria-hidden="true" />
-            <h2 className={styles.blockLabel} id="home-block-deadlines">Your deadlines</h2>
-            <span className={styles.blockCount}>{savedWithDeadlines.length}</span>
-          </div>
-          <ActionRows rows={deadlines} />
-          {savedWithDeadlines.length > deadlines.length && <Link className={styles.blockMore} href="/scholarships?view=saved">Show all saved →</Link>}
-        </section>}
+          {/* All three blocks are <section> on purpose: page.module.css staggers them with
+              .block:nth-of-type(2|3), which only counts siblings of the same tag. */}
+          {deadlines.length > 0 && <section className={styles.block} aria-labelledby="home-block-deadlines">
+            <div className={styles.blockHead}>
+              <Hourglass className={styles.blockIcon} size={13} aria-hidden="true" />
+              <h2 className={styles.blockLabel} id="home-block-deadlines">Your deadlines</h2>
+              <span className={styles.blockCount}>{resolvedDeadlines.length}</span>
+            </div>
+            <ActionRows rows={deadlines} />
+            {resolvedDeadlines.length > deadlines.length && <Link className={styles.blockMore} href="/scholarships?view=saved">Show all saved →</Link>}
+          </section>}
 
-        {quickWins.length > 0 && <section className={styles.block} data-tour-step="quick-wins" aria-labelledby="home-block-quick-wins">
-          <div className={styles.blockHead}>
-            <Diamond className={styles.blockIcon} size={13} aria-hidden="true" />
-            <h2 className={styles.blockLabel} id="home-block-quick-wins">One answer away</h2>
-            <span className={styles.blockCount}>{quickWinAwards.length}</span>
-          </div>
-          <ActionRows rows={quickWins} />
-          {quickWinAwards.length > quickWins.length && <Link className={styles.blockMore} href="/scholarships?view=review">Show {quickWinAwards.length - quickWins.length} more →</Link>}
-        </section>}
+          {quickWins.length > 0 && <section className={styles.block} aria-labelledby="home-block-quick-wins">
+            <div className={styles.blockHead}>
+              <Diamond className={styles.blockIcon} size={13} aria-hidden="true" />
+              <h2 className={styles.blockLabel} id="home-block-quick-wins">One answer away</h2>
+              <span className={styles.blockCount}>{quickWinAwards.length}</span>
+            </div>
+            <ActionRows rows={quickWins} />
+            {quickWinAwards.length > quickWins.length && <Link className={styles.blockMore} href="/scholarships?view=review">Show {quickWinAwards.length - quickWins.length} more →</Link>}
+          </section>}
 
-        {newMatches.length > 0 && <section className={styles.block} aria-labelledby="home-block-new">
-          <div className={styles.blockHead}>
-            <Sparkles className={styles.blockIcon} size={13} aria-hidden="true" />
-            <h2 className={styles.blockLabel} id="home-block-new">New since your last visit</h2>
-            <span className={styles.blockCount}>{newMatches.length}</span>
-          </div>
-          <ActionRows rows={newMatches} />
-        </section>}
-
-        {gaps.length > 0 && <section className={styles.block} aria-labelledby="home-block-profile">
-          <div className={styles.blockHead}>
-            <ChevronRight className={styles.blockIcon} size={13} aria-hidden="true" />
-            <h2 className={styles.blockLabel} id="home-block-profile">Finish your profile</h2>
-            <span className={styles.blockCount}>{gaps.length}</span>
-          </div>
-          {gaps.map((gap) => <Link key={gap.field} className={styles.row} href="/settings">
-            <span className={styles.rowTitle}>{gap.label} unanswered</span>
-            <span className={styles.rowDetail}>{gap.blocked} {gap.blocked === 1 ? "award" : "awards"} stuck in review</span>
-          </Link>)}
-        </section>}
+          {newMatches.length > 0 && <section className={styles.block} aria-labelledby="home-block-new">
+            <div className={styles.blockHead}>
+              <Sparkles className={styles.blockIcon} size={13} aria-hidden="true" />
+              <h2 className={styles.blockLabel} id="home-block-new">New since your last visit</h2>
+              <span className={styles.blockCount}>{newMatches.length}</span>
+            </div>
+            <ActionRows rows={newMatches} />
+          </section>}
+        </div>
 
         <div className={styles.footer} data-tour-step="profile-card">
-          <p className={styles.footerProfile}>{profile.program || "Program not set"} · Year {profile.year || "—"} · profile {profileCompleteness(profileFields)}% · <Link className={styles.editLink} href="/settings">Edit →</Link></p>
+          <p className={styles.footerProfile}>{profile.program || "Program not set"} · Year {profile.year || "—"} · <Link className={styles.editLink} href="/settings">Edit →</Link></p>
           {catalogueUpdated && <p className={styles.footerMeta}>Catalogue updated {catalogueUpdated}</p>}
         </div>
       </div>

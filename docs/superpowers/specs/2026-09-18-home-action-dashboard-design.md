@@ -49,11 +49,8 @@ Good afternoon, Henrique.
 ✦ NEW SINCE YOUR LAST VISIT                   (3)
    Beatrice Bryce Memorial Bursary   now a strong match
 
-▸ FINISH YOUR PROFILE                         (1)
-   Residency unanswered              12 awards stuck in review
-
 ────────────────────────────────────────────────────
-Computing · Year 2 · profile 90%   Catalogue updated 18 Sep
+Computing · Year 2 · Edit →        Catalogue updated 18 Sep
 ```
 
 ## Scope
@@ -66,24 +63,28 @@ matching field in `app/lib/profile.ts`.
 branches of `app/page.tsx`; `/scholarships`, `/eligibility`, `/settings`; the matching
 rules in `app/lib/catalogue-matching.ts`; `CardNav`; `ChatAssistant`.
 
-## Two derived values named exactly
+## One derived value named exactly
 
 - **The subhead count.** "3 things worth your time today" counts the **non-empty action
   blocks**, not the rows inside them — a student with 17 quick wins has one thing to do,
   not seventeen. One block reads "1 thing worth your time today"; zero blocks replaces
-  the line with "You're all caught up."
-- **Profile completeness.** The percentage in the footer strip is the fraction of the six
-  fields that feed matching signals — program, year, academic standing, financial need,
-  residency, eligibility groups — that have a value. Eligibility groups counts as
-  answered when the student has either selected at least one group or explicitly saved an
-  empty selection, so a student who legitimately belongs to none is never stuck below
-  100%.
+  the line with "You're all caught up." The all-clear line requires a catalogue QScout
+  actually read: while the fetch is in flight, or when it failed, the page says so
+  instead of claiming nothing needs attention.
+
+A second derived value, **profile completeness**, was specified here and then removed
+before this branch shipped. Onboarding makes all six matching-signal fields mandatory and
+`app/lib/profile.ts` coerces `eligibility_groups` to `[]` unconditionally, so the
+percentage is 100 for every account the current app can create — a constant dressed up as
+a measurement. Do not re-add it (or the "Finish your profile" block it fed) unless
+onboarding starts letting a student skip one of those fields.
 
 ## Blocks
 
-Ordering is fixed: deadlines, one answer away, new since last visit, finish your profile.
-**A block with no rows is not rendered at all** — no empty cards. When all four are
-empty, the page shows a single "You're all caught up" line linking to `/scholarships`.
+Ordering is fixed: deadlines, one answer away, new since last visit.
+**A block with no rows is not rendered at all** — no empty cards. When all three are
+empty and the catalogue loaded successfully, the page shows a single "You're all caught
+up" line linking to `/scholarships`.
 
 ### ⏳ Your deadlines
 
@@ -135,25 +136,10 @@ column back as `undefined`; the page must treat that as "seed silently" and rend
 block, so a missing migration degrades to the block never appearing rather than to an
 error or a false "new" list.
 
-### ▸ Finish your profile
-
-For each profile field that feeds a matching signal, the number of awards currently in
-review whose checklist reports `unknown` for that signal. `catalogueChecklist` already
-returns per-signal status, so each row is a real count.
-
-Signal → profile field: `academic` → academic standing, `need` → financial need,
-`residency` → residency, `identity` → eligibility groups, `program` → program,
-`year` → year. The `impact` and `experience` signals are excluded — no profile field can
-resolve either one, so they would always show as a gap the student cannot close.
-
-Rows are sorted by how many awards each gap blocks, at most 3, each linking to
-`/settings`. A field the student has answered never appears, so the block disappears as
-the profile fills in.
-
 ## What is removed
 
 - The "Your scholarship profile is ready" card. Its content collapses into the footer
-  strip (`Computing · Year 2 · profile N%`) with an "Edit →" link to `/settings`.
+  strip (`Computing · Year 2`) with an "Edit →" link to `/settings`.
 - The static six-item requirements checklist and its `scholarshipRequirements` data, the
   "Important: automatic awards…" note, and the "All scholarship requirements and
   questions appear inside the QScout match workspace" line.
@@ -172,8 +158,9 @@ Behaviour that exists today and must still work:
 5. The product tour: `HOME_TOUR_STEPS` keeps five steps with exactly one
    `data-tour-step` element each, and `autoStart` / `seenOverride` / `onSeenChange`
    behave as they do now. **The `checklist` step must be retargeted** — its current
-   target is being deleted. It becomes the "One answer away" block, with body copy
-   describing that block instead of the prep checklist.
+   target is being deleted. It becomes the blocks region (`today-list`), which is always
+   in the DOM; it must not land on an individual block, since every block is conditional
+   and the step would silently disappear for a student who has none.
 6. "View my scholarships" and "Update profile" remain reachable; they move into the
    tally line and the footer strip respectively. The `view-scholarships` tour target
    moves with the button.
@@ -181,7 +168,7 @@ Behaviour that exists today and must still work:
 
 ## Data loading
 
-Home currently loads only the profile and the Supabase user. Three of the four blocks
+Home currently loads only the profile and the Supabase user. All three blocks
 need more:
 
 - the live catalogue (`GET /api/scholarships`, the same server-cached 24h route
@@ -191,9 +178,10 @@ need more:
   `qscout-scholarship-catalogue-answers`.
 
 Each block renders as soon as its own data is ready rather than blocking the page; the
-greeting and tally appear immediately. If the catalogue fetch fails, the three blocks
-that depend on it are omitted and the page still renders — the same
-offline-tolerant behaviour `/scholarships` already has.
+greeting and tally appear immediately. If the catalogue fetch fails, the blocks
+that depend on it are omitted and the page still renders — the same offline-tolerant
+behaviour `/scholarships` already has — with a line saying the catalogue could not be
+reached, never an all-clear.
 
 This makes home meaningfully heavier than it is today: it evaluates ~200 awards
 client-side, which is the same work `/scholarships` already does on every visit. That is
