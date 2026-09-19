@@ -6,7 +6,16 @@ import {
   quickWinRows,
   newMatchRows,
   subheadCount,
+  rankHomeAwards,
+  pickOfTheDay,
+  recommendedAwards,
+  matchReasons,
+  questionQueue,
+  answerOutcome,
+  formatDeadlineChip,
+  type HomeAward,
 } from "../app/lib/home-actions.ts";
+import { emptyContext, type CatalogueAward } from "../app/lib/catalogue-matching.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -94,6 +103,95 @@ check("seed path ignores the cap question entirely", manyNew.seedOnly === true);
 
 check("counts non-empty blocks, not rows", subheadCount([5, 0, 17]) === 2);
 check("all empty is zero", subheadCount([0, 0, 0]) === 0);
+
+// --- deadlineRows: daysLeft + tag pass-through ---
+
+const taggedRows = deadlineRows([
+  { key: "catalogue:tag", title: "Tagged Award", deadlineText: "1 October", href: "/x", tag: "priority" },
+], today);
+check("deadlineRows returns daysLeft", typeof taggedRows[0].daysLeft === "number" && taggedRows[0].daysLeft > 0);
+check("deadlineRows passes tag through", taggedRows[0].tag === "priority");
+
+// --- rankHomeAwards ---
+
+function homeAward(overrides: Partial<HomeAward>): HomeAward {
+  return {
+    key: "catalogue:x", kind: "catalogue", id: "x", title: "X", section: "Section",
+    value: null, status: "match", relevance: 0, reasons: [], evidence: null,
+    unresolved: 0, href: "/x", sourceUrl: null, ...overrides,
+  };
+}
+
+const ranked = rankHomeAwards([
+  homeAward({ key: "a", title: "Zebra Award", status: "review", relevance: 10 }),
+  homeAward({ key: "b", title: "Aardvark Award", status: "match", relevance: 1 }),
+  homeAward({ key: "c", title: "Middle Award", status: "match", relevance: 5 }),
+  homeAward({ key: "d", title: "Dropped Award", status: "not-eligible", relevance: 99 }),
+  homeAward({ key: "e", title: "Tied Award A", status: "match", relevance: 1 }),
+]);
+check("drops not-eligible", ranked.every((a) => a.key !== "d") && ranked.length === 4);
+check("match sorts before review", ranked[0].status === "match" && ranked[ranked.length - 1].status === "review");
+check("within status, relevance descending", ranked[0].key === "c");
+check("relevance tie breaks by title", ranked[1].key === "b" && ranked[2].key === "e");
+
+// --- pickOfTheDay ---
+
+const day1 = new Date(2026, 8, 18, 12, 0, 0);
+const day2 = new Date(2026, 8, 19, 12, 0, 0);
+const matches5 = Array.from({ length: 5 }, (_, i) => homeAward({ key: `m${i}`, title: `Match ${i}`, status: "match", relevance: 5 - i }));
+const rankedMatches = rankHomeAwards(matches5);
+const pick1 = pickOfTheDay(rankedMatches, day1);
+const pick1Again = pickOfTheDay(rankedMatches, day1);
+const pick2 = pickOfTheDay(rankedMatches, day2);
+check("pickOfTheDay is stable for the same date", pick1?.key === pick1Again?.key);
+check("pickOfTheDay advances the next day", pick1?.key !== pick2?.key);
+check("pickOfTheDay is null with no matches", pickOfTheDay(rankHomeAwards([homeAward({ key: "r", status: "review" })]), day1) === null);
+const sixMatches = rankHomeAwards(Array.from({ length: 6 }, (_, i) => homeAward({ key: `n${i}`, title: `Match ${i}`, status: "match", relevance: 10 - i })));
+const firstFiveKeys = sixMatches.slice(0, 5).map((a) => a.key);
+check("pickOfTheDay only considers the first five matches", firstFiveKeys.includes(pickOfTheDay(sixMatches, day1)?.key ?? ""));
+
+// --- recommendedAwards ---
+
+const recBase = rankHomeAwards(Array.from({ length: 5 }, (_, i) => homeAward({ key: `rec${i}`, title: `Rec ${i}`, status: "match", relevance: 5 - i })));
+const rec = recommendedAwards(recBase, "rec0");
+check("recommendedAwards excludes the pick", rec.every((a) => a.key !== "rec0"));
+check("recommendedAwards caps at 3", rec.length === 3);
+
+// --- matchReasons ---
+
+const reasons = matchReasons([
+  { signal: "program", label: "", status: "met", evidence: "" },
+  { signal: "year", label: "", status: "flagged", evidence: "" },
+  { signal: "mystery", label: "", status: "met", evidence: "" },
+  { signal: "residency", label: "", status: "met", evidence: "" },
+]);
+check("matchReasons maps only met items in order", reasons.length === 2 && reasons[0] === "Your program fits the field described" && reasons[1] === "The citizenship or residency condition fits");
+
+// --- questionQueue ---
+
+function fixtureAward(id: string, details: string): CatalogueAward {
+  return { id, section: "Section", title: `Award ${id}`, details, sourceUrl: "https://example.com", sourceLabel: "Queen's", applicationRequired: false };
+}
+
+const oneUnmet = fixtureAward("one", "Applicants must demonstrate the leadership described in this paragraph.");
+const noSignals = fixtureAward("none", "This is a general award with no specific published criteria.");
+const queue = questionQueue([oneUnmet, noSignals], emptyContext, {});
+check("questionQueue emits a card only for the single-unmet award", queue.length === 1);
+check("questionQueue's card targets the impact question", queue[0]?.questionId.endsWith("-impact") === true);
+
+// --- answerOutcome ---
+
+check("newly a match", answerOutcome("review", "match", 0).text === "Now a strong match." && answerOutcome("review", "match", 0).tone === "match");
+check("now not-eligible", answerOutcome("review", "not-eligible", 0).text === "This one doesn’t look like a fit, so it’s off your list." && answerOutcome("review", "not-eligible", 0).tone === "not-eligible");
+check("still a match", answerOutcome("match", "match", 0).text === "Still a strong match." && answerOutcome("match", "match", 0).tone === "match");
+check("still review, zero remaining", answerOutcome("review", "review", 0).text === "Still needs review — its full description needs a manual look.");
+check("still review, one remaining", answerOutcome("review", "review", 1).text === "Still needs review — 1 condition left on its eligibility check.");
+check("still review, many remaining", answerOutcome("review", "review", 3).text === "Still needs review — 3 conditions left on its eligibility check." && answerOutcome("review", "review", 3).tone === "review");
+
+// --- formatDeadlineChip ---
+
+const chip = formatDeadlineChip(new Date(2026, 8, 28));
+check("formatDeadlineChip formats month and day", chip.month === "SEP" && chip.day === "28");
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
