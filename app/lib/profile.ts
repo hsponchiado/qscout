@@ -20,6 +20,7 @@ export type StudentProfile = {
   profileNudgeEmailsEnabled?: boolean;
   tourSeenHome?: boolean;
   tourSeenScholarships?: boolean;
+  seenMatchIds?: string[];
 };
 
 let client: SupabaseClient | null | undefined;
@@ -55,6 +56,7 @@ export async function loadProfile(userId: string): Promise<StudentProfile | null
     profileNudgeEmailsEnabled: data.profile_nudge_emails_enabled ?? true,
     tourSeenHome: data.tour_seen_home ?? false,
     tourSeenScholarships: data.tour_seen_scholarships ?? false,
+    seenMatchIds: (data.seen_match_ids as string[] | null) ?? undefined,
   };
 }
 
@@ -143,4 +145,15 @@ export async function markTourSeen(userId: string, tour: "home" | "scholarships"
   const column = tour === "home" ? "tour_seen_home" : "tour_seen_scholarships";
   const { error } = await supabase.from("profiles").update({ [column]: true }).eq("id", userId);
   if (error) console.error("Failed to persist tour-seen state", error);
+}
+
+// Fire-and-forget, same pattern as markTourSeen above: called from a UI transition with no
+// error-display path, so this logs rather than throwing. saveProfile deliberately never
+// writes this column -- it runs from Settings/Onboarding and would overwrite the seen set
+// with whatever the form holds. This is the only writer.
+export async function saveSeenMatches(userId: string, keys: string[]): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  const { error } = await supabase.from("profiles").update({ seen_match_ids: keys }).eq("id", userId);
+  if (error) console.error("Failed to persist seen scholarship matches", error);
 }
