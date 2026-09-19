@@ -1,0 +1,110 @@
+/* Settings surface: one card per concern over the same grainient canvas the home page uses. */
+
+.page {
+  --set-ink: var(--qc-2);
+  /* --qc-89 over --qc-15: identical in dark, but its light value (#6d6861 vs #86837d) clears 4.5:1
+     on the card surface, which matters for unselected chips and the hint lines. */
+  --set-muted: var(--qc-89);
+  --set-surface: var(--qc-107);
+  --set-hairline: var(--qc-57);
+  --set-field: var(--qc-91);
+  --set-field-border: var(--qc-114);
+  --set-accent: var(--qc-10);
+  --set-accent-soft: var(--qc-116);
+  --set-accent-bright: var(--qc-115);
+  --set-success: var(--qc-117);
+  --set-shadow: var(--qc-109);
+
+  position: relative;
+  min-height: 100vh;
+  padding: 24px clamp(16px, 4vw, 48px) 40px;
+  color: var(--set-ink);
+}
+
+.topBar,
+.masthead,
+.grid,
+.saveBar {
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.topBar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px }
+.backLink { display: inline-flex; align-items: center; gap: 6px; font: 500 13px 'DM Sans', sans-serif; color: var(--set-muted); text-decoration: none; transition: color .15s ease }
+.backLink:hover { color: var(--set-ink) }
+.mark { display: inline-flex; align-items: center }
+.mark img { display: block; height: 30px; width: auto }
+
+/* `app/globals.css` has a bare `header{display:flex;justify-content:space-between}` rule, which
+   would otherwise lay the headline and lede out side by side. */
+.masthead { display: block; margin-bottom: 30px }
+.title { font-family: Newsreader, Georgia, serif; font-size: clamp(30px, 4.4vw, 44px); font-weight: 600; letter-spacing: -.02em; line-height: 1.05; margin: 0; text-wrap: balance }
+.lede { font: 400 15px/1.55 'DM Sans', sans-serif; color: var(--set-muted); margin: 12px 0 0; max-width: 62ch }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start }
+.card { background: var(--set-surface); border: 1px solid var(--set-hairline); border-radius: var(--radius-xl); box-shadow: 0 18px 40px var(--set-shadow); padding: 24px; backdrop-filter: blur(10px) }
+.cardWide { grid-column: 1 / -1 }
+.cardLabel { font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--set-muted); margin: 0 }
+.cardTitle { font: 600 18px 'DM Sans', sans-serif; letter-spacing: -.01em; color: var(--set-ink); margin: 7px 0 0 }
+.cardHint { font: 400 13px/1.5 'DM Sans', sans-serif; color: var(--set-muted); margin: 6px 0 0; max-width: 70ch }
+
+.fields { display: grid; gap: 14px; margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.fields3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.fields4 { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.field { display: grid; gap: 6px; font: 700 11px 'DM Sans', sans-serif; color: var(--set-ink) }
+.field input,
+.field select { width: 100%; min-width: 0; height: 42px; padding: 0 11px; background: var(--set-field); border: 1px solid var(--set-field-border); border-radius: var(--radius-sm); color: var(--set-ink); font: 500 13px 'DM Sans', sans-serif }
+.field input:focus,
+.field select:focus { border-color: var(--set-accent-bright); outline: none; box-shadow: 0 0 0 3px var(--set-accent-soft) }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 1px solid var(--set-field-border); border-radius: var(--radius-pill); background: transparent; color: var(--set-muted); font: 500 13px 'DM Sans', sans-serif; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease }
+.chip:hover { color: var(--set-ink); border-color: var(--set-accent-bright) }
+.chipOn { background: var(--set-accent); border-color: var(--set-accent); color: #fff }
+.chipOn:hover { color: #fff }
+
+.toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 0; border-top: 1px solid var(--set-hairline) }
+.toggleRow:first-of-type { border-top: 0; padding-top: 18px }
+.toggleRow:last-of-type { padding-bottom: 0 }
+.toggleTitle { font: 600 14px 'DM Sans', sans-serif; color: var(--set-ink); margin: 0 }
+.toggleHint { font: 400 13px/1.5 'DM Sans', sans-serif; color: var(--set-muted); margin: 4px 0 0; max-width: 56ch }
+
+.signOut { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 10px 15px; background: transparent; border: 1px solid var(--set-field-border); border-radius: var(--radius-sm); color: var(--set-ink); font: 500 13px 'DM Sans', sans-serif; cursor: pointer; transition: border-color .15s ease }
+.signOut:hover { border-color: var(--set-accent-bright) }
+
+/* The bar floats over the cards while scrolling, so it carries its own surface -- without one the
+   save button reads as a stray pill sitting on top of a card. */
+.saveBar { position: sticky; bottom: 16px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; padding: 14px 18px; background: var(--set-surface); border: 1px solid var(--set-hairline); border-radius: var(--radius-xl); box-shadow: 0 18px 40px var(--set-shadow); backdrop-filter: blur(10px) }
+.saveMsg { font: 400 12.5px 'DM Sans', sans-serif; color: var(--set-muted); margin: 0 }
+.saveMsgOk { color: var(--set-success) }
+.saveBtn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 12px 20px; background: var(--set-accent); border: 0; border-radius: var(--radius-sm); color: #fff; font: 600 14px 'DM Sans', sans-serif; cursor: pointer; transition: opacity .15s ease }
+.saveBtn:hover { opacity: .9 }
+.saveBtn:disabled { opacity: .55; cursor: not-allowed }
+
+.loading { max-width: 1240px; margin: 80px auto 0; display: grid; gap: 12px; justify-items: start; color: var(--set-muted); font: 400 14px 'DM Sans', sans-serif }
+.loading h1 { font-family: Newsreader, Georgia, serif; font-size: 32px; font-weight: 600; color: var(--set-ink); margin: 0 }
+
+.page :focus-visible { outline: 2px solid var(--set-accent); outline-offset: 2px }
+.page ::selection { background: var(--set-accent-soft); color: var(--set-ink) }
+
+@media (max-width: 1000px) {
+  .grid { grid-template-columns: minmax(0, 1fr) }
+  .fields4 { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+@media (max-width: 620px) {
+  .page { padding-bottom: 32px }
+  .card { padding: 19px }
+  .fields,
+  .fields3,
+  .fields4 { grid-template-columns: minmax(0, 1fr) }
+  .saveBtn { width: 100%; justify-content: center; margin-left: 0 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .backLink,
+  .signOut,
+  .saveBtn { transition: none }
+}

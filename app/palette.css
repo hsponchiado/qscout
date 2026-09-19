@@ -1,0 +1,6 @@
+/* QScout's animated background palette. Colors live in globals.css (theme-aware); this file only sizes/positions the blobs. */
+.grainient i { filter: blur(42px); opacity: var(--grainient-opacity); }
+.grainient i:nth-child(1) { animation-duration: 11s; }
+.grainient i:nth-child(2) { width: 72vw; height: 72vw; right: -18vw; top: -12vw; animation-duration: 12s; }
+.grainient i:nth-child(3) { width: 66vw; height: 66vw; bottom: -30vw; left: -16vw; animation-duration: 14s; }
+.grainient i:nth-child(4) { width: 76vw; height: 76vw; bottom: -38vw; right: -10vw; animation-duration: 10s; }

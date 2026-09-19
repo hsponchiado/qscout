@@ -1,0 +1,16 @@
+/* /legal shares `.why-qscout-page` with /why-qscout, but only this route swaps the Silk shader for
+   the shared grainient wash the home page uses. That wash is `position: fixed; z-index: -2`, so the
+   page must not paint an opaque background over it or trap it in a new stacking context — both of
+   which `.why-qscout-page` does. The selector is deliberately padded to (0,2,0) so it outranks that
+   global rule regardless of stylesheet order; don't simplify it to a bare `.page`. */
+:global(.why-qscout-page).page { background: none; isolation: auto }
+
+/* The Silk shader was dark in both themes, so `.why-qscout-hero` in app/globals.css hard-codes its
+   text to white (--qc-11). The grainient wash is not: in light mode its top edge is pale, and white
+   text disappears against it. Everything sitting directly on the wash therefore switches to the
+   theme-aware pair, exactly as the home page does. */
+:global(.why-qscout-page).page :global(.why-qscout-back),
+:global(.why-qscout-page).page :global(.why-qscout-hero) :global(.eyebrow),
+:global(.why-qscout-page).page :global(.why-qscout-hero) h1 { color: var(--qc-2) }
+
+:global(.why-qscout-page).page :global(.why-qscout-hero) > p:last-child { color: var(--qc-89) }
