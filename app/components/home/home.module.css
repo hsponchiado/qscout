@@ -21,7 +21,7 @@
 .receipt { animation-delay: 180ms }
 
 .eyebrow { margin: 0; font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; color: var(--home-muted) }
-.sparkle { display: inline-block; margin-left: 4px; color: var(--home-gold); animation: sparkle 9s ease-in-out 2s infinite }
+.sparkle { display: inline-block; margin-left: 4px; color: var(--home-ink); animation: sparkle 9s ease-in-out 2s infinite }
 
 /* Class selectors so these outrank globals.css's bare `h1` / `h1 span` rules. */
 .heroTitle { margin: 0; color: var(--home-ink); letter-spacing: normal; font-size: inherit; font-weight: inherit }
@@ -45,7 +45,7 @@
 .stat:hover .statNum { color: var(--home-violet) }
 
 .newLine { margin: 0; max-width: 72ch; font: 400 14px/1.6 'DM Sans', sans-serif; color: var(--home-muted) }
-.newLine .label { margin-right: 6px; color: var(--home-gold) }
+.newLine .label { margin-right: 6px; color: var(--home-ink) }
 .newMore { color: var(--home-muted) }
 
 /* L2 panel: a quiet "receipt" of what the matcher just did. */
@@ -73,10 +73,13 @@
   .receiptRow dd { text-align: left }
 }
 
-@media (max-width: 619px) {
-  .receipt { display: none }
+@media (max-width: 760px) {
   .stat { min-height: 44px; align-items: center }
   .statNum { line-height: 1 }
+}
+
+@media (max-width: 619px) {
+  .receipt { display: none }
 }
 
 @media (prefers-reduced-motion: reduce) {
