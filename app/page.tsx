@@ -1,50 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
+import { gsap } from "gsap";
 import type { User } from "@supabase/supabase-js";
-import { Sparkles } from "lucide-react";
+import { Diamond, Hourglass, Sparkles } from "lucide-react";
 import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
 import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
 import { ProductTour, type TourStep } from "./components/ProductTour";
-import { getSupabaseClient, loadProfile, markTourSeen, saveProfile, type StudentProfile } from "./lib/profile";
+import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
+import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
+import { extractDeadline } from "./lib/deadline";
+import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
+import { catalogueChecklist, catalogueEvaluation, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
+import { deadlineRows, MAX_ROWS, newMatchRows, quickWinRows, subheadCount, type ActionRow, type QuickWinInput, type SavedAwardInput } from "./lib/home-actions";
+import styles from "./page.module.css";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
 
-const scholarshipRequirements = [
-  {
-    label: "Queen’s eligibility",
-    detail: "Confirm whether the award is for an applicant, a current undergraduate, a professional student, or a graduate student, and check the required year and program.",
-  },
-  {
-    label: "Academic record",
-    detail: "Merit-based awards commonly assess grades or academic standing. Keep your current transcript and program information ready.",
-  },
-  {
-    label: "Financial need, when applicable",
-    detail: "Bursaries require a financial-need assessment. Some Queen’s bursaries also require government student-aid applications such as OSAP.",
-  },
-  {
-    label: "Application route",
-    detail: "Check whether the award is automatic, submitted through the SOLUS Financial Aid & Awards Profile, or requires a separate faculty or external application.",
-  },
-  {
-    label: "Personal eligibility criteria",
-    detail: "Some awards are limited by citizenship or residency, faculty, community involvement, identity, athletics, or a specific field of study.",
-  },
-  {
-    label: "Supporting materials and deadline",
-    detail: "When requested, prepare statements, references, proof of enrollment, transcripts, and any financial or identity documentation before the award’s deadline.",
-  },
-] as const;
-
 const HOME_TOUR_STEPS: TourStep[] = [
   { target: "nav", title: "Get around QScout", body: "This is your navigation — jump to any part of QScout from here." },
-  { target: "profile-card", title: "Your scholarship profile", body: "Your saved program, year, and funding preferences live here." },
+  { target: "profile-card", title: "Your scholarship profile", body: "Your saved program and year sit here — Edit takes you to the rest of your answers." },
   { target: "view-scholarships", title: "See your matches", body: "This takes you to your personalized matches, ranked and filterable." },
-  { target: "checklist", title: "Prep checklist", body: "A quick-reference checklist of what most Queen's awards ask for." },
+  { target: "today-list", title: "What needs you today", body: "Deadlines, awards one or two answers away, and matches that are new since your last visit collect here." },
   { target: "chat-launcher", title: "Ask a question", body: "Have a question? Ask the QScout assistant anytime." },
 ];
 
@@ -55,13 +35,75 @@ function getKingstonGreeting() {
   return "Good evening";
 }
 
+function formatFetchedAt(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", day: "numeric", month: "short" }).format(date);
+}
+
+function eligibilityHref(id: string) {
+  return `/eligibility?kind=catalogue&id=${encodeURIComponent(id)}`;
+}
+
+function highlightHref(kind: "static" | "catalogue", id: string) {
+  return `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}`;
+}
+
+function ActionRows({ rows }: { rows: ActionRow[] }) {
+  return <>{rows.map((row) => <Link key={row.key} className={styles.row} href={row.href}>
+    <span className={styles.rowTitle}>{row.title}</span>
+    <span className={styles.rowDetail}>{row.detail}</span>
+  </Link>)}</>;
+}
+
 export default function HomePage() {
-  const router = useRouter();
   const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [message, setMessage] = useState("Personalized scholarships, bursaries, and awards for your path.");
   const [greeting, setGreeting] = useState("Good morning");
   const [authMode, setAuthMode] = useState<"teaser" | "sign-up" | "sign-in">("teaser");
+  const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
+  const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "offline">("loading");
+  const [catalogueFetchedAt, setCatalogueFetchedAt] = useState<string | null>(null);
+  const [savedRefs, setSavedRefs] = useState<SavedAwardRef[]>([]);
+  const [staticAnswers, setStaticAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
+  const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
+  const [newMatches, setNewMatches] = useState<ActionRow[]>([]);
+  const greetingWordRef = useRef<HTMLSpanElement>(null);
+  const greetingNameRef = useRef<HTMLSpanElement>(null);
+  const greetingStarRef = useRef<HTMLSpanElement>(null);
+  const seenMatchesDiffedRef = useRef(false);
+  const hasProfile = Boolean(profile);
+  const profileName = profile?.name;
+
+  // The entrance is pure enhancement: CSS already renders the spans visible, and every exit path
+  // (reduced motion, interruption, unmount) clears GSAP's inline styles back to that visible state.
+  useLayoutEffect(() => {
+    const targets = [greetingWordRef.current, greetingNameRef.current, greetingStarRef.current];
+    if (targets.some((el) => !el)) return;
+    const reset = () => gsap.set(targets, { clearProps: "all" });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      reset();
+      return;
+    }
+    // gsap.fromTo() writes its hidden start state (opacity: 0) as an inline style synchronously,
+    // but the tween only advances on requestAnimationFrame, which never fires in a hidden/backgrounded
+    // tab — leaving the name stuck invisible forever. Skip the timeline entirely when hidden; the
+    // spans stay at their CSS-visible default with no inline style written at all.
+    if (document.visibilityState !== "visible") {
+      return;
+    }
+    const [word, name, star] = targets;
+    const timeline = gsap.timeline({ onComplete: reset });
+    timeline
+      .fromTo(word, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0)
+      .fromTo(name, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.2)
+      .fromTo(star, { scale: 0, rotate: -45, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 0.45);
+    return () => {
+      timeline.progress(1).kill();
+      reset();
+    };
+  }, [profileName]);
 
   useEffect(() => {
     const updateGreeting = () => setGreeting(getKingstonGreeting());
@@ -88,10 +130,96 @@ export default function HomePage() {
     else setProfile(undefined);
   }, [user]);
 
+  // The same two device-local answer stores /scholarships reads, so home scores awards the
+  // way the catalogue page does rather than from profile defaults alone.
   useEffect(() => {
-    if (!profile) return;
-    setMessage("Personalized scholarships, bursaries, and awards for your path.");
-  }, [profile]);
+    if (!hasProfile) return;
+    setStaticAnswers(readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-specific-answers"), {}));
+    setCatalogueAnswers(readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-catalogue-answers"), {}));
+  }, [hasProfile]);
+
+  // Same server-cached route /scholarships calls. A failure only sets "offline": the three
+  // blocks that need the catalogue are then absent and the rest of the page still renders.
+  useEffect(() => {
+    if (!hasProfile) return;
+    let cancelled = false;
+    fetch("/api/scholarships")
+      .then((response) => { if (!response.ok) throw new Error("Catalogue unavailable"); return response.json() as Promise<{ scholarships: CatalogueAward[]; fetchedAt: string }>; })
+      .then((data) => { if (cancelled) return; setCatalogue(data.scholarships); setCatalogueFetchedAt(data.fetchedAt); setCatalogueStatus("ready"); })
+      .catch(() => { if (!cancelled) setCatalogueStatus("offline"); });
+    return () => { cancelled = true; };
+  }, [hasProfile]);
+
+  useEffect(() => {
+    if (!user) { setSavedRefs([]); return; }
+    loadSavedAwards(user.id).then(setSavedRefs);
+  }, [user]);
+
+  const context = useMemo(() => profile
+    ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
+    : emptyContext, [profile]);
+
+  const staticEvaluated = useMemo(() => {
+    const defaults = deriveStaticAnswers(context);
+    return scholarships.map((scholarship) => ({
+      scholarship,
+      // Manual answers win over the profile-derived default, same priority /scholarships uses.
+      status: scholarship.evaluate({ ...defaults[scholarship.id], ...staticAnswers[scholarship.id] }).status,
+    }));
+  }, [context, staticAnswers]);
+
+  const catalogueEvaluated = useMemo(() => catalogue.map((award) => ({
+    award,
+    status: catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status,
+  })), [catalogue, context, catalogueAnswers]);
+
+  const matchKeys = useMemo(() => [
+    ...staticEvaluated.filter((item) => item.status === "match").map((item) => `static:${item.scholarship.id}`),
+    ...catalogueEvaluated.filter((item) => item.status === "match").map((item) => `catalogue:${item.award.id}`),
+  ], [staticEvaluated, catalogueEvaluated]);
+
+  const awardTitles = useMemo(() => ({
+    ...Object.fromEntries(scholarships.map((scholarship) => [`static:${scholarship.id}`, scholarship.title])),
+    ...Object.fromEntries(catalogue.map((award) => [`catalogue:${award.id}`, award.title])),
+  } as Record<string, string>), [catalogue]);
+
+  // Only saved awards QScout can still resolve to a real award, and only the ones whose
+  // description actually mentions a deadline — deadlineRows drops anything unparseable.
+  const savedWithDeadlines = useMemo(() => savedRefs.flatMap((ref): SavedAwardInput[] => {
+    const href = highlightHref(ref.kind, ref.id);
+    if (ref.kind === "static") {
+      const scholarship = scholarships.find((item) => item.id === ref.id);
+      if (!scholarship) return [];
+      const deadlineText = extractDeadline(`${scholarship.application} ${scholarship.requirements.join(" ")}`);
+      return deadlineText ? [{ key: `static:${ref.id}`, title: scholarship.title, deadlineText, href }] : [];
+    }
+    const award = catalogue.find((item) => item.id === ref.id);
+    if (!award) return [];
+    const deadlineText = extractDeadline(award.details);
+    return deadlineText ? [{ key: `catalogue:${ref.id}`, title: award.title, deadlineText, href }] : [];
+  }), [savedRefs, catalogue]);
+
+  const resolvedDeadlines = useMemo(() => deadlineRows(savedWithDeadlines, new Date()), [savedWithDeadlines]);
+  const deadlines = resolvedDeadlines.slice(0, MAX_ROWS);
+
+  const quickWinAwards = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
+  const quickWins = useMemo(() => quickWinRows(quickWinAwards.map((award): QuickWinInput => ({
+    key: `catalogue:${award.id}`,
+    title: award.title,
+    unresolvedCount: catalogueChecklist(award, context, catalogueAnswers[award.id] ?? {}).filter((item) => item.status !== "met").length,
+    href: eligibilityHref(award.id),
+  }))), [quickWinAwards, context, catalogueAnswers]);
+
+  // Capture the diff into state BEFORE persisting the new set, and only once per load: within
+  // one mount the block survives re-renders, and any reload (stray or genuine) is a fresh mount
+  // that reads the set just persisted, so the block is correctly gone from then on.
+  useEffect(() => {
+    if (!user || !profile || catalogueStatus !== "ready" || seenMatchesDiffedRef.current) return;
+    seenMatchesDiffedRef.current = true;
+    const { rows, seedOnly } = newMatchRows(matchKeys, profile.seenMatchIds, awardTitles);
+    setNewMatches(seedOnly ? [] : rows);
+    void saveSeenMatches(user.id, matchKeys);
+  }, [user, profile, catalogueStatus, matchKeys, awardTitles]);
 
   const completeOnboarding = async (nextProfile: StudentProfile) => {
     if (!user) return;
@@ -111,33 +239,84 @@ export default function HomePage() {
   if (profile === undefined) return null;
   if (!profile) return <Onboarding onComplete={completeOnboarding} />;
 
+  const reviewCount = staticEvaluated.filter((item) => item.status === "review").length + catalogueEvaluated.filter((item) => item.status === "review").length;
+  const blockCount = subheadCount([deadlines.length, quickWins.length, newMatches.length]);
+  // Only a catalogue QScout actually read can justify an all-clear; "offline" says so instead.
+  const allClear = catalogueStatus === "ready" && blockCount === 0;
+  const statusLine = catalogueStatus === "loading"
+    ? "Checking today’s scholarship activity…"
+    : catalogueStatus === "offline"
+      ? "QScout couldn’t reach the Queen’s scholarship catalogue just now, so today’s matches aren’t shown. Reload to try again."
+      : null;
+  const catalogueUpdated = formatFetchedAt(catalogueFetchedAt);
+
   return (
-    <main className="shell">
+    <main className={styles.page}>
       <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
       <CardNav />
 
-      <section className="content" id="digest">
-        <header>
-          <div>
-            <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p>
-            <h1>{greeting}, {profile.name} <span>✦</span></h1>
-            <p className="subhead">{message}</p>
-          </div>
-        </header>
+      <div className={styles.shell}>
+        <p className="eyebrow">BUILT FOR QUEEN&apos;S STUDENTS • SCHOLARSHIP MATCHES</p>
+        <h1 className={`home-greeting ${styles.greeting}`}><span className="home-greeting-word" ref={greetingWordRef}>{greeting},</span><span className="home-greeting-name-row"><span className="home-greeting-name" ref={greetingNameRef}>{profile.name}.</span><span className="home-greeting-star" ref={greetingStarRef}>✦</span></span></h1>
+        {blockCount > 0 && <p className={styles.subhead}>{`${blockCount} thing${blockCount === 1 ? "" : "s"} worth your time today.`}</p>}
 
-        <div className="feed-title"><div><h2>Your scholarship dashboard</h2></div><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} /></div>
+        <div className={styles.tally}>
+          <span className={styles.tallyNum}>{matchKeys.length}</span> strong
+          <span className={styles.tallySep} aria-hidden="true">·</span>
+          <span className={styles.tallyNum}>{reviewCount}</span> review
+          <span className={styles.tallySep} aria-hidden="true">·</span>
+          <span className={styles.tallyNum}>{savedRefs.length}</span> saved
+          <span className={styles.tallySep} aria-hidden="true">·</span>
+          <span className={styles.tallyNum}>{scholarships.length + catalogue.length}</span> routes
+          <Link className={styles.tallyLink} href="/scholarships" data-tour-step="view-scholarships">View my scholarships →</Link>
+        </div>
 
-        <section className="scholarship-guide" aria-labelledby="scholarship-guide-title">
-          <div className="scholarship-matcher" data-tour-step="profile-card">
-            <div className="scholarship-guide-heading"><div><p className="type">PERSONALIZED SCHOLARSHIP MATCHER</p><h2>Your scholarship profile is ready</h2><p>QScout will use your program, year, and eligibility answers to narrow the catalogue. Each scholarship can still ask a specific follow-up when needed.</p></div><div className="scholarship-badge">Tailored to you</div></div>
-            <div className="scholarship-links"><span>{profile.program || "Your program"} · Year {profile.year || "-"} · {profile.opportunityTypes.length || "All"} funding routes selected</span><div className="scholarship-actions"><button className="scholarship-submit" type="button" data-tour-step="view-scholarships" onClick={() => router.push("/scholarships")}>View my scholarships <Sparkles size={16} /></button><button className="scholarship-submit" type="button" onClick={() => router.push("/settings")}>Update profile</button></div></div>
-          </div>
-          <div className="scholarship-guide-heading"><div><p className="type">QUEEN’S SCHOLARSHIPS &amp; AWARDS</p><h2 id="scholarship-guide-title">The requirements most awards have in common</h2><p>Use this as a preparation checklist. Every award has its own eligibility rules, and some Queen’s awards require no separate application.</p></div><div className="scholarship-badge">Checklist</div></div>
-          <div className="scholarship-grid" data-tour-step="checklist">{scholarshipRequirements.map((requirement, index) => <div className="scholarship-requirement" key={requirement.label}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{requirement.label}</h3><p>{requirement.detail}</p></div></div>)}</div>
-          <div className="scholarship-note"><Sparkles size={16} /><p><b>Important:</b> automatic awards do not need a separate application. Need-based bursaries and many named awards may require the SOLUS Financial Aid &amp; Awards Profile or another application.</p></div>
-          <div className="scholarship-links"><span>All scholarship requirements and questions appear inside the QScout match workspace.</span></div>
-        </section>
-      </section>
+        <div className="feed-title"><ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} /></div>
+
+        {/* The tour's fourth step points here, so this wrapper always renders and always has
+            content: a status line while the catalogue is loading or offline, the all-clear line,
+            or the blocks themselves. */}
+        <div data-tour-step="today-list">
+          {statusLine && <p className={styles.subhead}>{statusLine}</p>}
+          {allClear && <p className={styles.allClear}>You&apos;re all caught up. <Link href="/scholarships">Browse every funding route →</Link></p>}
+
+          {/* All three blocks are <section> on purpose: page.module.css staggers them with
+              .block:nth-of-type(2|3), which only counts siblings of the same tag. */}
+          {deadlines.length > 0 && <section className={styles.block} aria-labelledby="home-block-deadlines">
+            <div className={styles.blockHead}>
+              <Hourglass className={styles.blockIcon} size={13} aria-hidden="true" />
+              <h2 className={styles.blockLabel} id="home-block-deadlines">Your deadlines</h2>
+              <span className={styles.blockCount}>{resolvedDeadlines.length}</span>
+            </div>
+            <ActionRows rows={deadlines} />
+            {resolvedDeadlines.length > deadlines.length && <Link className={styles.blockMore} href="/scholarships?view=saved">Show all saved →</Link>}
+          </section>}
+
+          {quickWins.length > 0 && <section className={styles.block} aria-labelledby="home-block-quick-wins">
+            <div className={styles.blockHead}>
+              <Diamond className={styles.blockIcon} size={13} aria-hidden="true" />
+              <h2 className={styles.blockLabel} id="home-block-quick-wins">One answer away</h2>
+              <span className={styles.blockCount}>{quickWinAwards.length}</span>
+            </div>
+            <ActionRows rows={quickWins} />
+            {quickWinAwards.length > quickWins.length && <Link className={styles.blockMore} href="/scholarships?view=review">Show {quickWinAwards.length - quickWins.length} more →</Link>}
+          </section>}
+
+          {newMatches.length > 0 && <section className={styles.block} aria-labelledby="home-block-new">
+            <div className={styles.blockHead}>
+              <Sparkles className={styles.blockIcon} size={13} aria-hidden="true" />
+              <h2 className={styles.blockLabel} id="home-block-new">New since your last visit</h2>
+              <span className={styles.blockCount}>{newMatches.length}</span>
+            </div>
+            <ActionRows rows={newMatches} />
+          </section>}
+        </div>
+
+        <div className={styles.footer} data-tour-step="profile-card">
+          <p className={styles.footerProfile}>{profile.program || "Program not set"} · Year {profile.year || "—"} · <Link className={styles.editLink} href="/settings">Edit →</Link></p>
+          {catalogueUpdated && <p className={styles.footerMeta}>Catalogue updated {catalogueUpdated}</p>}
+        </div>
+      </div>
     </main>
   );
 }

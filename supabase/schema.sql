@@ -23,6 +23,7 @@ alter table profiles add column if not exists deadline_reminders_enabled boolean
 alter table profiles add column if not exists profile_nudge_emails_enabled boolean not null default true;
 alter table profiles add column if not exists tour_seen_home boolean not null default false;
 alter table profiles add column if not exists tour_seen_scholarships boolean not null default false;
+alter table profiles add column if not exists seen_match_ids text[] not null default '{}';
 
 create table opportunities (
   id uuid primary key default uuid_generate_v4(),
