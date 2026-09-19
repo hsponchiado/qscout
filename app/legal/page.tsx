@@ -9,7 +9,7 @@ export default function LegalPage() {
   return <main className={`why-qscout-page ${styles.page}`}>
     <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
     <div className="why-qscout-top"><Link className="why-qscout-back" href="/"><ArrowLeft size={16} />Back to QScout</Link><Link href="/" aria-label="QScout home"><Logo /></Link></div>
-    <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Legal<span>✦</span></h1><p>Terms of Service and Privacy Policy for QScout. Last updated: August 23, 2026.</p></section>
+    <section className="why-qscout-hero"><p className="eyebrow">ABOUT QSCOUT</p><h1>Legal<span>✦</span></h1><p>Terms of Service and Privacy Policy for QScout. Last updated: September 19, 2026.</p></section>
     <section className="why-qscout-card" aria-label="Legal">
         <div id="privacy" className="why-qscout-section"><h2>Privacy Policy</h2></div>
         <div className="why-qscout-section">
@@ -18,7 +18,11 @@ export default function LegalPage() {
         </div>
         <div className="why-qscout-section">
           <h3>What QScout collects</h3>
-          <p>When you create an account, QScout stores your account email and password (via Supabase Auth), and the profile information you provide: your name, program, year, study stage, academic standing, financial need, residency, eligibility groups, preferred funding amount, career interests, and skills. QScout also stores which scholarships you&apos;ve saved, their application status, and your notification preferences (deadline reminders and the weekly quick-wins email).</p>
+          <p>When you create an account, QScout stores your account email and password (via Supabase Auth), and the profile information you provide: your name, program, year, study stage, academic standing, financial need, residency, eligibility groups, preferred funding amount, career interests, and skills. QScout also stores which scholarships you&apos;ve saved, their application status, and your notification preferences (deadline reminders and the weekly quick-wins email). Alongside these, QScout keeps a small amount of state so the app behaves sensibly between visits: which awards were already strong matches the last time you opened the home page, so it can show you what is new, and whether you have already seen each guided tour.</p>
+        </div>
+        <div className="why-qscout-section">
+          <h3>Sign-up security and IP addresses</h3>
+          <p>To stop someone using the sign-up form to send repeated confirmation emails to an address, QScout counts recent sign-up and resend attempts per email address and per IP address. Those counters store the email address or the IP address the request came from, together with a count and a timestamp. They are used only for this rate limit, are never linked to your profile, and are not used to identify or track you.</p>
         </div>
         <div className="why-qscout-section">
           <h3>What stays on your device</h3>
@@ -26,11 +30,15 @@ export default function LegalPage() {
         </div>
         <div className="why-qscout-section">
           <h3>Who QScout shares data with</h3>
-          <p>QScout uses a small number of service providers, and shares only what each one needs to do its job: Supabase for authentication and database storage (access is restricted to your own account via Row Level Security); Resend for delivering your sign-up confirmation code, deadline reminder emails, and the weekly nudge email; Google Gemini for the optional chat assistant — only if you use it: the messages you type into the chat, plus a limited set of profile fields (your name, program, year, study stage, academic standing, funding amount, interests, skills, and funding-route preferences). QScout itself never includes your residency, financial need, or eligibility-group answers in what it sends to Gemini — but anything you type into the chat is sent as-is, so avoid volunteering sensitive details there. Vercel hosts the application itself. PostHog collects product analytics (page views and interactions) to help improve QScout — no scholarship-profile fields are sent to it. QScout does not sell your data or share it with anyone else.</p>
+          <p>QScout uses a small number of service providers, and shares only what each one needs to do its job: Supabase for authentication and database storage (access is restricted to your own account via Row Level Security); Resend for delivering your sign-up confirmation code, deadline reminder emails, and the weekly nudge email; Google Gemini for the optional chat assistant — only if you use it: the messages you type into the chat, plus a limited set of profile fields (your name, program, year, study stage, academic standing, funding amount, interests, skills, and funding-route preferences). QScout itself never includes your residency, financial need, or eligibility-group answers in what it sends to Gemini — but anything you type into the chat is sent as-is, so avoid volunteering sensitive details there. The chat assistant runs on Google&apos;s free Gemini tier, whose terms allow Google to use what is submitted to improve its models &mdash; another reason not to type anything sensitive into it. Vercel hosts the application itself. PostHog collects product analytics (page views and interactions) to help improve QScout — no scholarship-profile fields are sent to it. QScout does not currently offer a way to turn analytics off from inside the app; if you want your analytics data removed, email the address below. Your browser&apos;s own Do Not Track or tracking-protection settings, and blocking third-party scripts, also prevent it. QScout does not sell your data or share it with anyone else.</p>
         </div>
         <div className="why-qscout-section">
           <h3>Sensitive information</h3>
           <p>Residency, financial need, and eligibility-group (identity) questions are optional wherever QScout&apos;s matching logic allows it, and your answers to them are never shown publicly or to other users.</p>
+        </div>
+        <div className="why-qscout-section">
+          <h3>How long QScout keeps your data</h3>
+          <p>Your account and profile are kept for as long as your account exists. QScout does not automatically delete inactive accounts, so if you are finished with QScout, ask for deletion using the address below rather than simply not signing in. Sign-up rate-limit counters are separate from your account and are not deleted with it; each counter is reset the next time the same email address or IP address is seen, so a counter for an address that never returns is simply left behind. Emails QScout has already sent you stay in your own inbox and are outside QScout&apos;s control.</p>
         </div>
         <div className="why-qscout-section">
           <h3>Your rights</h3>
