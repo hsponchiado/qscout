@@ -268,7 +268,6 @@ export default function HomePage() {
           <span className={styles.tallyNum}>{savedRefs.length}</span> saved
           <span className={styles.tallySep} aria-hidden="true">·</span>
           <span className={styles.tallyNum}>{scholarships.length + catalogue.length}</span> routes
-          <span className={styles.tallySep} aria-hidden="true">·</span>
           <Link className={styles.tallyLink} href="/scholarships" data-tour-step="view-scholarships">View my scholarships →</Link>
         </div>
 
