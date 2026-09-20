@@ -12,10 +12,11 @@ import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, sa
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { matchReasons, newMatchRows, pickOfTheDay, rankHomeAwards, recommendedAwards, type ActionRow, type HomeAward } from "./lib/home-actions";
+import { matchReasons, newMatchRows, pickOfTheDay, questionQueue, rankHomeAwards, recommendedAwards, type ActionRow, type HomeAward, type QuestionCard } from "./lib/home-actions";
 import { MatchHero } from "./components/home/MatchHero";
 import { TodaysPick } from "./components/home/TodaysPick";
 import { RecommendedCards } from "./components/home/RecommendedCards";
+import { OneAnswerAway } from "./components/home/OneAnswerAway";
 import styles from "./page.module.css";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
@@ -188,6 +189,36 @@ export default function HomePage() {
   const ranked = useMemo(() => rankHomeAwards(homeAwards), [homeAwards]);
   const pick = useMemo(() => pickOfTheDay(ranked, today), [ranked, today]);
   const recommended = useMemo(() => recommendedAwards(ranked, pick?.key ?? null), [ranked, pick]);
+
+  // "One answer away" queue: snapshotted once so answering a question never reshuffles the list
+  // the student is looking at. Ranked by relevance so the most-relevant award is asked first.
+  const rankedQuickWins = useMemo(() => [...quickWinAwards].sort((a, b) => catalogueRelevance(b, context) - catalogueRelevance(a, context)), [quickWinAwards, context]);
+  const [queue, setQueue] = useState<QuestionCard[]>([]);
+  const queueSnapshotRef = useRef(false);
+  useEffect(() => {
+    if (catalogueStatus !== "ready" || queueSnapshotRef.current) return;
+    queueSnapshotRef.current = true;
+    setQueue(questionQueue(rankedQuickWins, context, catalogueAnswers));
+  }, [catalogueStatus, rankedQuickWins, context, catalogueAnswers]);
+
+  const catalogueStatusById = useMemo(() => Object.fromEntries(catalogueEvaluated.map((item) => [item.award.id, item.status])), [catalogueEvaluated]);
+  const catalogueUnresolvedById = useMemo(() => Object.fromEntries(homeAwards.filter((award) => award.kind === "catalogue").map((award) => [award.id, award.unresolved])), [homeAwards]);
+  const statusOf = (awardId: string) => catalogueStatusById[awardId] ?? "review";
+  const unresolvedOf = (awardId: string) => catalogueUnresolvedById[awardId] ?? 0;
+
+  // Same store /eligibility writes (see app/scholarship-check/page.tsx) — award id -> question
+  // id -> value. Read fresh from storage so a concurrent /eligibility edit is never clobbered.
+  const answerQuestion = (awardId: string, questionId: string, value: string) => {
+    let next: Record<string, Record<string, AnswerValue>>;
+    try {
+      const stored = readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-catalogue-answers"), {});
+      next = { ...stored, [awardId]: { ...stored[awardId], [questionId]: value } };
+      window.localStorage.setItem("qscout-scholarship-catalogue-answers", JSON.stringify(next));
+    } catch {
+      next = { ...catalogueAnswers, [awardId]: { ...catalogueAnswers[awardId], [questionId]: value } };
+    }
+    setCatalogueAnswers(next);
+  };
   // Capture the diff into state BEFORE persisting the new set, and only once per load: within
   // one mount the block survives re-renders, and any reload (stray or genuine) is a fresh mount
   // that reads the set just persisted, so the block is correctly gone from then on.
@@ -244,7 +275,7 @@ export default function HomePage() {
           totalRoutes={scholarships.length + catalogue.length}
           catalogueUpdated={catalogueUpdated}
           newMatches={newMatches}
-          hasQuestion={false}
+          hasQuestion={queue.length > 0}
         />
 
         {/* The tour's fourth step points here, so this wrapper always renders and always has
@@ -254,6 +285,14 @@ export default function HomePage() {
           {statusLine && <p className={styles.statusLine}>{statusLine}</p>}
           {catalogueStatus !== "loading" && <>
             {pick && <TodaysPick award={pick} />}
+            <OneAnswerAway
+              queue={queue}
+              oneAwayCount={quickWinAwards.length}
+              statusOf={statusOf}
+              unresolvedOf={unresolvedOf}
+              onAnswer={answerQuestion}
+              fallback={quickWinAwards.slice(0, 3).map((award) => ({ title: award.title, href: eligibilityHref("catalogue", award.id) }))}
+            />
             <RecommendedCards awards={recommended} />
           </>}
           {!statusLine && !pick && recommended.length === 0
