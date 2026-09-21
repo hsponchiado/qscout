@@ -8,3 +8,12 @@
 :root{--grainient-opacity:.5}
 :root[data-theme="light"]{--grainient-opacity:.9}
 :root{--radius-xs:6px;--radius-sm:9px;--radius-md:10px;--radius-lg:13px;--radius-xl:18px;--radius-pill:20px;--radius-circle:50%}
+
+/* Keep native form controls in sync with the app theme, even when the phone's
+   system theme differs. Mobile pickers can ignore individual option styles. */
+:root{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+
+/* Native menus render outside the page: use an opaque background instead of
+   the translucent field background to keep every option readable. */
+select option,select optgroup{background-color:var(--qc-1);color:var(--qc-2)}

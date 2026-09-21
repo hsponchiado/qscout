@@ -1,10 +1,17 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { gsap } from "gsap";
 import Logo from "./Logo";
 import styles from "./CardNav.module.css";
+
+const desktopLinks = [
+  { label: "Scholarships", href: "/scholarships" },
+  { label: "Saved", href: "/scholarships?view=saved" },
+  { label: "Profile", href: "/settings" }
+];
 
 type NavigationItem = { label: string; color: string; links: { label: string; href: string }[] };
 
@@ -48,11 +55,18 @@ export function CardNav() {
   return <div className={styles.container} data-tour-step="nav">
     <nav ref={navRef} className={`${styles.nav} ${open ? styles.open : ""}`} aria-label="QScout navigation">
       <div className={styles.topbar}>
-        <button className={styles.menu} type="button" onClick={toggle} aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
-          {open ? <X size={27}/> : <Menu size={28}/>} 
-        </button>
-        <a className={styles.brand} href="#digest" aria-label="QScout home"><Logo /></a>
-        <a className={styles.cta} href="/why-qscout">Why QScout</a>
+        <div className={styles.brandGroup}>
+          <button className={styles.menu} type="button" onClick={toggle} aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open}>
+            {open ? <X size={27}/> : <Menu size={28}/>}
+          </button>
+          <Link className={styles.brand} href="/" aria-label="QScout home"><Logo /></Link>
+        </div>
+        <div className={styles.desktopNav}>
+          <ul className={styles.navLinks}>
+            {desktopLinks.map((link) => <li key={link.label}><Link href={link.href}>{link.label}</Link></li>)}
+          </ul>
+          <Link className={styles.cta} href="/scholarships?view=matches">Explore matches <span className={styles.arrow}>→</span></Link>
+        </div>
       </div>
       <div className={styles.cards} aria-hidden={!open}>
         {items.map((item, index) => <div className={styles.card} key={item.label} ref={(node) => { if (node) cardsRef.current[index] = node; }} style={{ backgroundColor: item.color }}>

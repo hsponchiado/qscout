@@ -1,0 +1,264 @@
+/* Shared styles for the home page's section components. The --home-* tokens are defined on
+   .page in app/page.module.css and inherit down into every section rendered inside it. */
+
+.label { font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--home-muted) }
+.inlineLink { color: var(--home-ink); text-decoration: underline; text-decoration-color: var(--home-hairline); text-underline-offset: 3px; transition: color .14s ease }
+.inlineLink:hover { color: var(--home-violet); text-decoration-color: currentColor }
+
+/* ---- MatchHero ---- */
+
+.hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 48px; align-items: end }
+.heroMain { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-width: 0 }
+/* The readable state is the default; this only fades pieces in from it, and backwards fill
+   means nothing sits hidden if the animation never runs. */
+.heroMain > *,
+.receipt { animation: heroEnter .38s cubic-bezier(.16, 1, .3, 1) backwards }
+.heroMain > :nth-child(2) { animation-delay: 60ms }
+.heroMain > :nth-child(3) { animation-delay: 120ms }
+.heroMain > :nth-child(4) { animation-delay: 180ms }
+.heroMain > :nth-child(5) { animation-delay: 240ms }
+.heroMain > :nth-child(6) { animation-delay: 300ms }
+.receipt { animation-delay: 180ms }
+
+.greeting { display: flex; flex-direction: column; gap: 4px; margin: 0; max-width: 100%; font-size: clamp(24px, 3vw, 32px); font-weight: 600; font-style: normal; line-height: 1.2; letter-spacing: -.025em; color: var(--home-ink, var(--qc-24)); overflow-wrap: anywhere }
+.greetingName { font-size: clamp(40px, 5vw, 56px); line-height: 1.1 }
+.greetingSparkle { display: inline-block; font-family: 'DM Sans', sans-serif; font-size: .45em; vertical-align: middle; color: var(--home-gold, var(--qc-25)) }
+.sparkle { display: inline-block; margin-left: 4px; color: var(--home-ink); animation: sparkle 9s ease-in-out 2s infinite }
+
+/* Class selectors so these outrank globals.css's bare `h1` / `h1 span` rules. */
+.heroTitle { margin: 0; color: var(--home-ink); letter-spacing: normal; font-size: inherit; font-weight: inherit }
+.numeral { display: block; font: 600 clamp(88px, 15vw, 176px)/.86 Newsreader, Georgia, serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--home-ink) }
+.statement { display: block; font: 500 clamp(28px, 4.2vw, 48px)/1.08 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.statementLarge { font-size: clamp(36px, 5.6vw, 64px) }
+
+.heroSub { margin: 0; max-width: 56ch; font: 400 clamp(15px, 1.2vw, 16px)/1.55 'DM Sans', sans-serif; color: var(--home-muted) }
+
+.primaryCta { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 12px 20px; background: var(--home-violet); border-radius: var(--radius-sm); color: #fff; font: 600 14.5px 'DM Sans', sans-serif; text-decoration: none; transition: opacity .15s ease }
+.primaryCta:hover { opacity: .92 }
+.primaryCta svg { transition: transform .18s ease }
+.primaryCta:hover svg { transform: translateX(3px) }
+
+.stats { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 4px; margin: 0; font: 400 13.5px 'DM Sans', sans-serif; color: var(--home-muted) }
+.statItem { display: inline-flex; align-items: baseline }
+.statSep { margin: 0 10px; color: var(--home-muted); opacity: .6 }
+.stat { display: inline-flex; align-items: baseline; gap: 6px; color: inherit; text-decoration: none; transition: color .14s ease }
+.stat:hover { color: var(--home-violet) }
+.statNum { font: 600 22px Newsreader, Georgia, serif; font-variant-numeric: tabular-nums; color: var(--home-ink) }
+.stat:hover .statNum { color: var(--home-violet) }
+
+.newLine { margin: 0; max-width: 72ch; font: 400 14px/1.6 'DM Sans', sans-serif; color: var(--home-muted) }
+.newLine .label { margin-right: 6px; color: var(--home-ink) }
+.newMore { color: var(--home-muted) }
+
+/* L2 panel: a quiet "receipt" of what the matcher just did. */
+.receipt { background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-xl); backdrop-filter: blur(10px); box-shadow: 0 18px 40px var(--home-shadow); padding: 6px 18px; font: 400 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--home-muted) }
+.receipt dl { margin: 0 }
+.receiptHead { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--home-hairline); font-weight: 700; color: var(--home-ink) }
+.receiptRow { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--home-hairline) }
+.receiptRow:last-child { border-bottom: 0 }
+.receiptRow dd { margin: 0; color: var(--home-ink); font-variant-numeric: tabular-nums; text-align: right }
+
+/* ---- Status badge (shared: TodaysPick, RecommendedCards, OneAnswerAway) ---- */
+
+.badge { display: inline-flex; align-items: center; gap: 6px; font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .1em }
+.badgeGreen { color: var(--home-green) }
+.badgeGold { color: var(--home-gold) }
+
+/* ---- TodaysPick ---- */
+
+.pick { position: relative; background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-xl); backdrop-filter: blur(10px); box-shadow: 0 18px 40px var(--home-shadow); padding: clamp(22px, 3vw, 32px) }
+/* Brand moment, inset from the rounded corners. Never used on a control. */
+.pick::before { content: ""; position: absolute; top: 0; left: 24px; right: 24px; height: 1px; background: linear-gradient(90deg, #11335D, #EEBD31, #9D1939); opacity: .7 }
+.pick h2 { margin: 0 0 16px }
+.pickBody { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px }
+.pickMain { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0 }
+.pickSection, .pickTitle, .pickValue { margin: 0 }
+.pickTitle { font: 600 clamp(26px, 3.2vw, 36px)/1.1 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.pickValue { font: 400 14px 'DM Sans', sans-serif; color: var(--home-ink) }
+.pickActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 6px }
+.ghostLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 500 14px 'DM Sans', sans-serif; color: var(--home-muted); text-decoration: none; transition: color .14s ease }
+.ghostLink:hover { color: var(--home-violet) }
+.pickWhy { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.pickWhy p:first-child { margin: 0 }
+.reasons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font: 400 13.5px/1.45 'DM Sans', sans-serif; color: var(--home-ink) }
+.reasons li { display: flex; align-items: flex-start; gap: 8px }
+.reasons svg { flex: none; margin-top: 2px; color: var(--home-green) }
+.evidence { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; border-left: 2px solid var(--home-hairline); padding-left: 12px; font: italic 400 13px/1.5 'DM Sans', sans-serif; color: var(--home-muted) }
+
+/* ---- RecommendedCards ---- */
+
+.sectionHead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px }
+.sectionHead h2 { margin: 0 }
+.headLink { font: 500 13px 'DM Sans', sans-serif; color: var(--home-violet); text-decoration: none; white-space: nowrap }
+.headLink:hover { text-decoration: underline; text-underline-offset: 3px }
+
+.cardRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch }
+.card { display: flex; flex-direction: column; gap: 8px; min-height: 220px; padding: 20px; background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-lg); color: var(--home-ink); text-decoration: none; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; animation: cardEnter .32s ease backwards }
+.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--home-violet) 45%, var(--home-hairline)); box-shadow: 0 12px 30px var(--home-shadow) }
+.cardSection { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.cardTitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font: 600 20px/1.2 Newsreader, Georgia, serif; color: var(--home-ink) }
+.cardValue { font: 400 13.5px 'DM Sans', sans-serif; color: var(--home-ink) }
+.cardDetail { font: 400 13px/1.45 'DM Sans', sans-serif; color: var(--home-muted) }
+.cardFoot { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; font: 600 13px 'DM Sans', sans-serif; color: var(--home-violet) }
+.cardFoot svg { transition: transform .16s ease }
+.card:hover .cardFoot svg { transform: translateX(3px) }
+
+@keyframes cardEnter { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes heroEnter { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+/* One 1.2s glint (13.3% of the 9s cycle), then idle for the rest of it. */
+@keyframes sparkle {
+  0%, 13.3%, 100% { opacity: 1; transform: rotate(0) }
+  6.67% { opacity: .45; transform: rotate(20deg) }
+}
+
+/* Below the 3-up grid the cards become a scroll-snap row that bleeds to the viewport edges;
+   the negative inline margin matches .shell's horizontal padding, so it adds no page scroll. */
+@media (max-width: 899px) {
+  .cardRow { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(260px, 82%); overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * clamp(16px, 4vw, 48px)); padding: 4px clamp(16px, 4vw, 48px) 10px }
+  .card { scroll-snap-align: start }
+}
+
+@media (max-width: 859px) {
+  .pickBody { grid-template-columns: minmax(0, 1fr); gap: 26px }
+}
+
+@media (max-width: 1023px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 32px }
+  .receipt { display: flex; flex-wrap: wrap; align-items: stretch; padding: 0 6px }
+  .receiptHead { display: flex; align-items: center; padding: 10px 12px; border-bottom: 0; border-right: 1px solid var(--home-hairline) }
+  .receipt dl { display: flex; flex-wrap: wrap; flex: 1 }
+  .receiptRow { flex-direction: column; justify-content: center; gap: 2px; padding: 10px 12px; border-bottom: 0; border-right: 1px solid var(--home-hairline) }
+  .receiptRow:last-child { border-right: 0 }
+  .receiptRow dd { text-align: left }
+}
+
+@media (max-width: 760px) {
+  .stat { min-height: 44px; align-items: center }
+  .statNum { line-height: 1 }
+}
+
+@media (max-width: 619px) {
+  .receipt { display: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroMain > *,
+  .receipt,
+  .sparkle,
+  .card,
+  .primaryCta svg,
+  .cardFoot svg { animation: none !important; transition: none !important }
+  .card:hover { transform: none }
+  .card:hover .cardFoot svg { transform: none }
+}
+
+/* ---- OneAnswerAway ---- */
+
+.awayPanel { background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-xl); backdrop-filter: blur(10px); box-shadow: 0 18px 40px var(--home-shadow); padding: clamp(22px, 3vw, 32px) }
+.awayTitle { display: inline-flex; align-items: center; gap: 6px }
+.awayLede { margin: 14px 0 4px; font: 500 clamp(22px, 2.6vw, 30px)/1.25 Newsreader, Georgia, serif; text-wrap: balance; color: var(--home-ink) }
+.awaySub { margin: 0 0 20px; font: 400 14px/1.55 'DM Sans', sans-serif; color: var(--home-muted) }
+
+.awayCard { display: flex; flex-direction: column; gap: 10px; background: var(--home-tint); border: 1px solid var(--home-hairline); border-radius: var(--radius-lg); padding: clamp(18px, 2.4vw, 24px) }
+.awayFor { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.awayQuestion { margin: 0; font: 600 17px/1.4 'DM Sans', sans-serif; color: var(--home-ink) }
+
+.awayOptions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px }
+.awayOption { min-height: 44px; padding: 0 20px; background: transparent; border: 1px solid var(--home-hairline); border-radius: var(--radius-pill); color: var(--home-ink); font: 500 14px 'DM Sans', sans-serif; cursor: pointer; transition: border-color .14s ease }
+.awayOption:hover { border-color: var(--home-violet) }
+
+.awayOutcomeWrap { display: flex; flex-direction: column; gap: 14px; margin-top: 6px }
+.awayOutcome { display: flex; flex-direction: column; gap: 10px; animation: awayOutcomeEnter .22s ease }
+.awayOutcomeText { display: flex; align-items: flex-start; gap: 8px; margin: 0; font: 600 15px/1.4 'DM Sans', sans-serif }
+.awayOutcomeText svg { flex: none; margin-top: 1px }
+.awayToneGreen { color: var(--home-green) }
+.awayToneGold { color: var(--home-gold) }
+.awayToneMuted { color: var(--home-muted) }
+.awayOutcomeMore { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 }
+
+.awayActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--home-hairline) }
+.awayNext { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; background: transparent; border: 1px solid var(--home-violet); border-radius: var(--radius-sm); color: var(--home-violet); font: 600 13.5px 'DM Sans', sans-serif; cursor: pointer; transition: background .14s ease }
+.awayNext:hover { background: var(--home-violet-soft) }
+.awayNext svg { transition: transform .16s ease }
+.awayNext:hover svg { transform: translateX(3px) }
+.awayFullCheck { font: 500 13px 'DM Sans', sans-serif; color: var(--home-muted); text-decoration: none }
+.awayFullCheck:hover { color: var(--home-violet); text-decoration: underline; text-underline-offset: 3px }
+.awayDone { margin: 0; max-width: 46ch; font: 400 13.5px/1.5 'DM Sans', sans-serif; color: var(--home-muted) }
+
+.awayProgress { display: flex; flex-direction: column; gap: 8px; margin-top: 20px }
+.awayProgressText { margin: 0; font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--home-muted) }
+.awayProgressTrack { height: 2px; border-radius: 2px; background: var(--home-hairline); overflow: hidden }
+.awayProgressFill { height: 100%; background: var(--home-violet); transition: width .3s ease }
+
+.awayFallback { display: flex; flex-direction: column; gap: 8px }
+.awayFallbackRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 14px; background: var(--home-tint); border: 1px solid var(--home-hairline); border-radius: var(--radius-lg); color: var(--home-ink); text-decoration: none; font: 500 14px 'DM Sans', sans-serif; transition: border-color .14s ease }
+.awayFallbackRow:hover { border-color: color-mix(in srgb, var(--home-violet) 45%, var(--home-hairline)) }
+.awayFallbackCta { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--home-violet); font-weight: 600; font-size: 13px; white-space: nowrap }
+
+@keyframes awayOutcomeEnter { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+@media (prefers-reduced-motion: reduce) {
+  .awayOutcome { animation: none !important }
+  .awayNext svg { transition: none !important }
+  .awayNext:hover svg { transform: none }
+  .awayProgressFill { transition: none !important }
+}
+
+/* ---- UpcomingDeadlines ---- */
+
+.deadlinesPanel { background: var(--home-surface); border: 1px solid var(--home-hairline); border-radius: var(--radius-xl); backdrop-filter: blur(10px); box-shadow: 0 18px 40px var(--home-shadow); padding: clamp(22px, 3vw, 32px) }
+.deadlinesSummary { font: 400 13px 'DM Sans', sans-serif; color: var(--home-muted) }
+
+.deadlineList { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none }
+.deadlineRow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--home-hairline); color: var(--home-ink); text-decoration: none; border-radius: var(--radius-sm); transition: background .14s ease }
+.deadlineList li:last-child .deadlineRow { border-bottom: 0 }
+.deadlineRow:hover { background: var(--home-hover) }
+.deadlineRow:hover .deadlineArrow { transform: translateX(3px) }
+
+.deadlineChip { display: flex; flex-direction: column; align-items: center; gap: 2px }
+.deadlineMonth { font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--home-muted) }
+.deadlineDay { font: 600 26px Newsreader, Georgia, serif; font-variant-numeric: tabular-nums; color: var(--home-ink) }
+
+.deadlineMid { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.deadlineTitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 17px/1.25 Newsreader, Georgia, serif; color: var(--home-ink) }
+.deadlineCountdown { font: 400 12.5px 'DM Sans', sans-serif; color: var(--home-muted) }
+.deadlineCountdownSoon { color: var(--home-gold) }
+
+.deadlineEnd { display: flex; align-items: center; gap: 8px }
+.deadlineTag { max-width: 96px; text-align: right }
+.deadlineArrow { flex: none; color: var(--home-muted); transition: transform .16s ease }
+
+.deadlinesFootnote { margin: 18px 0 0; font: 400 12px/1.5 'DM Sans', sans-serif; color: var(--home-muted) }
+
+@media (max-width: 480px) {
+  .deadlineRow { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px }
+  .deadlineDay { font-size: 22px }
+  .deadlineTag { display: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadlineRow,
+  .deadlineArrow { transition: none !important }
+  .deadlineRow:hover .deadlineArrow { transform: none }
+}
+
+/* ---- HowItWorks / FinalCta ---- */
+
+.howGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 20px }
+.howStep { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.howNumeral { margin: 0; font: 600 32px Newsreader, Georgia, serif; color: var(--home-muted) }
+.howStepTitle { margin: 0; font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--home-ink) }
+.howStepBody { margin: 0; max-width: 34ch; font: 400 14px/1.5 'DM Sans', sans-serif; color: var(--home-muted) }
+
+.pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--home-hairline); font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--home-muted) }
+.pipelineItem { display: inline-flex; align-items: center; gap: 10px }
+.pipelineArrow { flex: none; color: var(--home-hairline) }
+
+@media (max-width: 859px) {
+  .howGrid { grid-template-columns: minmax(0, 1fr); gap: 22px }
+}
+
+.finalCta { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 640px; margin: 0 auto; text-align: center }
+.finalCtaHeading { margin: 0; font: 600 clamp(28px, 4vw, 44px)/1.15 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.finalCtaSub { margin: 0; font: 400 15px/1.55 'DM Sans', sans-serif; color: var(--home-muted) }
+.finalCtaMeta { margin: 4px 0 6px; font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--home-muted) }
