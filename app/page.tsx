@@ -12,11 +12,14 @@ import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, sa
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { matchReasons, newMatchRows, pickOfTheDay, questionQueue, rankHomeAwards, recommendedAwards, type ActionRow, type HomeAward, type QuestionCard } from "./lib/home-actions";
+import { extractDeadline } from "./lib/deadline";
+import { deadlineRows, matchReasons, newMatchRows, pickOfTheDay, questionQueue, rankHomeAwards, recommendedAwards, MAX_ROWS, type ActionRow, type HomeAward, type QuestionCard, type SavedAwardInput } from "./lib/home-actions";
 import { MatchHero } from "./components/home/MatchHero";
 import { TodaysPick } from "./components/home/TodaysPick";
 import { RecommendedCards } from "./components/home/RecommendedCards";
 import { OneAnswerAway } from "./components/home/OneAnswerAway";
+import { UpcomingDeadlines } from "./components/home/UpcomingDeadlines";
+import { HowItWorks, FinalCta } from "./components/home/HowItWorks";
 import styles from "./page.module.css";
 
 const CardNav = dynamic(() => import("./components/CardNav").then((m) => m.CardNav), { ssr: false });
@@ -190,6 +193,38 @@ export default function HomePage() {
   const pick = useMemo(() => pickOfTheDay(ranked, today), [ranked, today]);
   const recommended = useMemo(() => recommendedAwards(ranked, pick?.key ?? null), [ranked, pick]);
 
+  // Deadline candidates: saved awards (tag "Saved") union strong matches from homeAwards whose
+  // deadline text is extractable (tag "Strong match"). Saved wins the dedupe; an award that's
+  // both gets the combined tag instead of appearing twice.
+  const deadlineCandidates = useMemo(() => {
+    const deadlineTextFor = (kind: "static" | "catalogue", id: string): string | null =>
+      kind === "static"
+        ? (() => { const s = scholarships.find((item) => item.id === id); return s ? extractDeadline(`${s.application} ${s.requirements.join(" ")}`) : null; })()
+        : (() => { const a = catalogue.find((item) => item.id === id); return a ? extractDeadline(a.details) : null; })();
+
+    const saved = savedRefs.flatMap((ref): SavedAwardInput[] => {
+      const deadlineText = deadlineTextFor(ref.kind, ref.id);
+      if (!deadlineText) return [];
+      const title = ref.kind === "static" ? scholarships.find((s) => s.id === ref.id)?.title : catalogue.find((a) => a.id === ref.id)?.title;
+      if (!title) return [];
+      return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];
+    });
+    const byKey = new Map(saved.map((item) => [item.key, item]));
+    for (const award of homeAwards) {
+      if (award.status !== "match") continue;
+      const existing = byKey.get(award.key);
+      if (existing) { existing.tag = "Saved · Strong match"; continue; }
+      const deadlineText = deadlineTextFor(award.kind, award.id);
+      if (!deadlineText) continue;
+      byKey.set(award.key, { key: award.key, title: award.title, deadlineText, href: award.href, tag: "Strong match" });
+    }
+    return [...byKey.values()];
+  }, [savedRefs, catalogue, homeAwards]);
+
+  const deadlineRowsAll = useMemo(() => deadlineRows(deadlineCandidates, today), [deadlineCandidates, today]);
+  const deadlines = deadlineRowsAll.slice(0, MAX_ROWS);
+  const totalRoutes = scholarships.length + catalogue.length;
+
   // "One answer away" queue: snapshotted once so answering a question never reshuffles the list
   // the student is looking at. Ranked by relevance so the most-relevant award is asked first.
   const rankedQuickWins = useMemo(() => [...quickWinAwards].sort((a, b) => catalogueRelevance(b, context) - catalogueRelevance(a, context)), [quickWinAwards, context]);
@@ -272,7 +307,7 @@ export default function HomePage() {
           reviewCount={reviewCount}
           oneAwayCount={quickWinAwards.length}
           savedCount={savedRefs.length}
-          totalRoutes={scholarships.length + catalogue.length}
+          totalRoutes={totalRoutes}
           catalogueUpdated={catalogueUpdated}
           newMatches={newMatches}
           hasQuestion={queue.length > 0}
@@ -294,17 +329,22 @@ export default function HomePage() {
               fallback={quickWinAwards.slice(0, 3).map((award) => ({ title: award.title, href: eligibilityHref("catalogue", award.id) }))}
             />
             <RecommendedCards awards={recommended} />
+            <UpcomingDeadlines rows={deadlines} total={deadlineRowsAll.length} />
           </>}
-          {!statusLine && !pick && recommended.length === 0
-            && <p className={styles.statusLine}><Link className={styles.editLink} href="/scholarships">Browse every funding route →</Link></p>}
         </div>
 
+        <HowItWorks totalRoutes={totalRoutes} strongCount={matchKeys.length} loading={catalogueStatus === "loading"} />
+        <FinalCta strongCount={matchKeys.length} reviewCount={reviewCount} />
+
         <footer className={styles.footer} data-tour-step="profile-card">
-          <p className={styles.footerProfile}>{profile.program || "Program not set"} · Year {profile.year || "—"} · <Link className={styles.editLink} href="/settings">Edit →</Link></p>
-          <div className={styles.footerEnd}>
-            {catalogueUpdated && <p className={styles.footerMeta}>Catalogue updated {catalogueUpdated}</p>}
-            <ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} />
+          <div className={styles.footerRow}>
+            <p className={styles.footerProfile}>{profile.program || "Program not set"} · Year {profile.year || "—"} · <Link className={styles.editLink} href="/settings">Edit profile →</Link></p>
+            <div className={styles.footerEnd}>
+              {catalogueUpdated && <p className={styles.footerMeta}>Catalogue updated {catalogueUpdated}</p>}
+              <ProductTour steps={HOME_TOUR_STEPS} storageKey="qscout-tour-seen-home" seenOverride={profile.tourSeenHome ?? false} onSeenChange={() => { markTourSeen(user.id, "home"); setProfile((prev) => prev ? { ...prev, tourSeenHome: true } : prev); }} />
+            </div>
           </div>
+          <p className={styles.footerDisclaimer}>QScout is built for Queen’s students and isn’t affiliated with Queen’s University. Official award pages have the final word.</p>
         </footer>
       </div>
     </main>

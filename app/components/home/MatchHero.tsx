@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ActionRow } from "../../lib/home-actions";
+import { HomeGreeting } from "./HomeGreeting";
 import styles from "./home.module.css";
 
 type Props = {
@@ -80,7 +81,7 @@ export function MatchHero({ greeting, name, program, year, status, strongCount, 
   return (
     <section className={styles.hero} aria-labelledby="home-hero-title">
       <div className={styles.heroMain}>
-        <p className={styles.eyebrow}>{`${greeting.toUpperCase()}, ${name.toUpperCase()}`} <span className={styles.sparkle} aria-hidden="true">✦</span></p>
+        <HomeGreeting greeting={greeting} name={name} />
         <h1 className={styles.heroTitle} id="home-hero-title">
           {hasMatches && <><span className={styles.numeral}>{shown ?? strongCount}</span>{" "}</>}
           <span className={hasMatches || loading ? styles.statement : `${styles.statement} ${styles.statementLarge}`}>
