@@ -28,7 +28,8 @@ const HOME_TOUR_STEPS: TourStep[] = [
   { target: "nav", title: "Get around QScout", body: "This is your navigation — jump to any part of QScout from here." },
   { target: "profile-card", title: "Your scholarship profile", body: "Your saved program and year sit here — Edit takes you to the rest of your answers." },
   { target: "view-scholarships", title: "See your matches", body: "This takes you to your personalized matches, ranked and filterable." },
-  { target: "today-list", title: "What needs you today", body: "Today’s pick, questions that are one answer away, recommendations, and upcoming deadlines collect here." },
+  { target: "today-pick", title: "Today’s pick", body: "A daily pick plus any questions that are one answer away from a clearer result." },
+  { target: "recommended-deadlines", title: "Recommendations and deadlines", body: "Your recommended matches and upcoming deadlines, all in one place." },
   { target: "chat-launcher", title: "Ask a question", body: "Have a question? Ask the QScout assistant anytime." },
 ];
 
@@ -313,24 +314,30 @@ export default function HomePage() {
           hasQuestion={queue.length > 0}
         />
 
-        {/* The tour's fourth step points here, so this wrapper always renders and always has
-            content: a status line while the catalogue is loading or offline, otherwise a route
-            into the catalogue until the home sections below the hero land here. */}
-        <div className={styles.today} data-tour-step="today-list">
-          {statusLine && <p className={styles.statusLine}>{statusLine}</p>}
-          {catalogueStatus !== "loading" && <>
-            {pick && <TodaysPick award={pick} />}
-            <OneAnswerAway
-              queue={queue}
-              oneAwayCount={quickWinAwards.length}
-              statusOf={statusOf}
-              unresolvedOf={unresolvedOf}
-              onAnswer={answerQuestion}
-              fallback={quickWinAwards.slice(0, 3).map((award) => ({ title: award.title, href: eligibilityHref("catalogue", award.id) }))}
-            />
-            <RecommendedCards awards={recommended} />
-            <UpcomingDeadlines rows={deadlines} total={deadlineRowsAll.length} />
-          </>}
+        {/* The tour's fourth and fifth steps point at these two wrappers, so both always render
+            (a status line while the catalogue is loading or offline covers the first), otherwise
+            a route into the catalogue until the home sections below the hero land here. */}
+        <div className={styles.today}>
+          <div className={styles.today} data-tour-step="today-pick">
+            {statusLine && <p className={styles.statusLine}>{statusLine}</p>}
+            {catalogueStatus !== "loading" && <>
+              {pick && <TodaysPick award={pick} />}
+              <OneAnswerAway
+                queue={queue}
+                oneAwayCount={quickWinAwards.length}
+                statusOf={statusOf}
+                unresolvedOf={unresolvedOf}
+                onAnswer={answerQuestion}
+                fallback={quickWinAwards.slice(0, 3).map((award) => ({ title: award.title, href: eligibilityHref("catalogue", award.id) }))}
+              />
+            </>}
+          </div>
+          <div className={styles.today} data-tour-step="recommended-deadlines">
+            {catalogueStatus !== "loading" && <>
+              <RecommendedCards awards={recommended} />
+              <UpcomingDeadlines rows={deadlines} total={deadlineRowsAll.length} />
+            </>}
+          </div>
         </div>
 
         <HowItWorks totalRoutes={totalRoutes} strongCount={matchKeys.length} loading={catalogueStatus === "loading"} />
