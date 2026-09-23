@@ -1,5 +1,7 @@
 // Run with: npx tsx scripts/check-auth-throttle.mts (plain "node" can't resolve
 // auth-throttle.ts's extensionless import of ./supabase-admin)
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   normalizeEmail,
   emailThrottleIdentifier,
@@ -37,6 +39,38 @@ check(
   OTP_IP_LIMIT > OTP_EMAIL_LIMIT
 );
 check("the throttle window is a positive number of seconds", OTP_WINDOW_SECONDS > 0);
+
+// The counter is only an honest rate limit while spending it requires actually sending
+// mail. Two ways that pairing can silently break: the send route stops consuming budget
+// before it sends, or some other file goes back to requesting codes straight from the
+// browser (which never reaches the counter at all).
+const SEND_OTP_ROUTE = "app/api/auth/send-otp/route.ts";
+const sendOtpSource = readFileSync(SEND_OTP_ROUTE, "utf8");
+const throttledAt = sendOtpSource.indexOf("checkThrottle(");
+const signUpAt = sendOtpSource.search(/auth\.(signUp|resend)\(/);
+
+check(`${SEND_OTP_ROUTE} consumes the throttle`, throttledAt !== -1);
+check(`${SEND_OTP_ROUTE} sends the code`, signUpAt !== -1);
+check(
+  `${SEND_OTP_ROUTE} consumes the throttle before sending, so a send can never skip the counter`,
+  throttledAt !== -1 && signUpAt !== -1 && throttledAt < signUpAt
+);
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const bypassers = sourceFiles("app").filter(
+  (path) => path !== SEND_OTP_ROUTE && /auth\.(signUp|resend)\(/.test(readFileSync(path, "utf8"))
+);
+check(
+  `no file outside ${SEND_OTP_ROUTE} calls auth.signUp()/auth.resend() directly${bypassers.length ? ` (found: ${bypassers.join(", ")})` : ""}`,
+  bypassers.length === 0
+);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

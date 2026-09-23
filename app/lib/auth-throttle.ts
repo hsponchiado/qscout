@@ -1,6 +1,6 @@
 // Server-only: calls the auth_throttle RPC via the service-role client. Never import
 // this file from a "use client" component or any code that could end up in a browser
-// bundle -- use the /api/auth/check-otp-throttle route from client code instead.
+// bundle -- client code requests codes through the /api/auth/send-otp route instead.
 import { getSupabaseAdminClient } from "./supabase-admin";
 
 export const OTP_EMAIL_LIMIT = 5;
