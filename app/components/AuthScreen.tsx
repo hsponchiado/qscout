@@ -17,22 +17,30 @@ function readableError(error: unknown, fallback: string) {
 
 const QUEENSU_SUFFIX = "@queensu.ca";
 
-async function checkOtpThrottle(email: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+type SendOtpResult = {
+  retryAfterSeconds?: number;
+  error?: { message?: string; status?: number };
+  existingAccount?: boolean;
+  sessionCreated?: boolean;
+};
+
+// Sign-up codes are requested through this route rather than straight from the browser,
+// so the server counts the request and sends the mail together -- see the comment in
+// app/api/auth/send-otp/route.ts for why that pairing matters.
+async function sendOtp(mode: "signup" | "resend", email: string, password?: string): Promise<SendOtpResult> {
   try {
-    const response = await fetch("/api/auth/check-otp-throttle", {
+    const response = await fetch("/api/auth/send-otp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ mode, email, password }),
     });
+    const data: SendOtpResult = await response.json().catch(() => ({}));
     if (response.status === 429) {
-      const data = await response.json();
-      return { allowed: false, retryAfterSeconds: typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 60 };
+      return { retryAfterSeconds: typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 60 };
     }
-    return { allowed: true, retryAfterSeconds: 0 };
+    return data;
   } catch {
-    // Never block a legitimate signup/resend over our own throttle endpoint failing to
-    // respond -- this is a secondary defense-in-depth check, not the primary gate.
-    return { allowed: true, retryAfterSeconds: 0 };
+    return { error: { message: "We could not reach QScout. Check your connection and try again." } };
   }
 }
 
@@ -71,26 +79,27 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
       setLoading(false);
       return;
     }
-    const throttle = await checkOtpThrottle(signUpEmail);
-    if (!throttle.allowed) {
-      setLoading(false);
-      setMessage(cooldownMessage(throttle.retryAfterSeconds));
-      return;
-    }
     // Clear any existing session before starting a fresh sign-up. Without this, a leftover session
     // from earlier in the same browser (a prior account, an interrupted sign-up, etc.) can satisfy
     // app/page.tsx's own auth check and land the user on onboarding/dashboard for that unrelated,
     // already-authenticated identity -- before they've entered a code for *this* new account at all.
     await supabase.auth.signOut();
-    const { data, error } = await supabase.auth.signUp({ email: signUpEmail, password, options: { emailRedirectTo: window.location.origin } });
+    const result = await sendOtp("signup", signUpEmail, password);
+    if (result.retryAfterSeconds !== undefined) {
+      setLoading(false);
+      setMessage(cooldownMessage(result.retryAfterSeconds));
+      return;
+    }
     setLoading(false);
-    if (error) setMessage(readableError(error, "Supabase could not create the account. Check your Supabase settings or use Sign in if this email already has an account."));
+    if (result.error) setMessage(readableError(result.error, "Supabase could not create the account. Check your Supabase settings or use Sign in if this email already has an account."));
     // Supabase returns a fake user object with an empty identities array (not an error) when
     // signUp() is called for an email that already has a confirmed account, to prevent email
     // enumeration. Without this check, an existing user is shown the "check your inbox" screen
     // even though no new confirmation email is sent.
-    else if (data.user?.identities?.length === 0) setMessage("An account with this email already exists. Try the Sign in option below.");
-    else if (data.session) setMessage("Your account is ready.");
+    else if (result.existingAccount) setMessage("An account with this email already exists. Try the Sign in option below.");
+    // Only reachable if email confirmation is turned off in the Supabase project, in which case
+    // the session was created on the server -- sign in here so the browser actually gets one.
+    else if (result.sessionCreated) await supabase.auth.signInWithPassword({ email: signUpEmail, password });
     else { setStep("sent"); setMessage(""); }
   };
 
@@ -108,18 +117,11 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
   };
 
   const resendCode = async () => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
     setLoading(true); setMessage(""); setCode("");
-    const throttle = await checkOtpThrottle(signUpEmail);
-    if (!throttle.allowed) {
-      setLoading(false);
-      setMessage(cooldownMessage(throttle.retryAfterSeconds));
-      return;
-    }
-    const { error } = await supabase.auth.resend({ type: "signup", email: signUpEmail });
+    const result = await sendOtp("resend", signUpEmail);
     setLoading(false);
-    if (error) setMessage(readableError(error, "We could not resend the code. Please try again."));
+    if (result.retryAfterSeconds !== undefined) setMessage(cooldownMessage(result.retryAfterSeconds));
+    else if (result.error) setMessage(readableError(result.error, "We could not resend the code. Please try again."));
     else setMessage("We sent a new code.");
   };
 
