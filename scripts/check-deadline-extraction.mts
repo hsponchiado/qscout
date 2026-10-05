@@ -1,4 +1,4 @@
-import { extractDeadline, deadlineSortKey, resolveDeadlineDate } from "../app/lib/deadline.ts";
+import { extractDeadline, deadlineSortKey, isDeadlinePassed, resolveDeadlineDate } from "../app/lib/deadline.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -94,6 +94,15 @@ check(
 
 // resolveDeadlineDate: unparseable text returns null.
 check("resolveDeadlineDate: unparseable text returns null", resolveDeadlineDate("rolling admissions", fromAug1_2026) === null);
+
+// isDeadlinePassed: academic-year cycle (Sept-Aug), never rolled forward.
+const oct5_2026 = new Date(2026, 9, 5);
+check("isDeadlinePassed: 1 October seen on Oct 5 is passed (F. W. Minkler case)", isDeadlinePassed("1 October", oct5_2026));
+check("isDeadlinePassed: deadline day itself is not passed", !isDeadlinePassed("October 5", oct5_2026));
+check("isDeadlinePassed: 1 February later this academic year is open", !isDeadlinePassed("1 February", oct5_2026));
+check("isDeadlinePassed: 1 February seen in June is passed", isDeadlinePassed("1 February", new Date(2027, 5, 10)));
+check("isDeadlinePassed: reopens on September 1", !isDeadlinePassed("1 February", new Date(2027, 8, 1)));
+check("isDeadlinePassed: null or unparseable text is never passed", !isDeadlinePassed(null, oct5_2026) && !isDeadlinePassed("rolling admissions", oct5_2026));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

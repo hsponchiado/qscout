@@ -12,7 +12,7 @@ import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, sa
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { extractDeadline } from "./lib/deadline";
+import { extractDeadline, isDeadlinePassed } from "./lib/deadline";
 import { deadlineRows, matchReasons, newMatchRows, pickOfTheDay, questionQueue, rankHomeAwards, recommendedAwards, MAX_ROWS, type ActionRow, type HomeAward, type QuestionCard, type SavedAwardInput } from "./lib/home-actions";
 import { MatchHero } from "./components/home/MatchHero";
 import { TodaysPick } from "./components/home/TodaysPick";
@@ -126,19 +126,23 @@ export default function HomePage() {
     ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
     : emptyContext, [profile]);
 
+  // Awards whose deadline has passed this academic year are left out of every home block.
+  const openScholarships = useMemo(() => scholarships.filter((s) => !isDeadlinePassed(extractDeadline(`${s.application} ${s.requirements.join(" ")}`), today)), [today]);
+  const openCatalogue = useMemo(() => catalogue.filter((award) => !isDeadlinePassed(extractDeadline(award.details), today)), [catalogue, today]);
+
   const staticEvaluated = useMemo(() => {
     const defaults = deriveStaticAnswers(context);
-    return scholarships.map((scholarship) => ({
+    return openScholarships.map((scholarship) => ({
       scholarship,
       // Manual answers win over the profile-derived default, same priority /scholarships uses.
       evaluation: scholarship.evaluate({ ...defaults[scholarship.id], ...staticAnswers[scholarship.id] }),
     })).map((item) => ({ ...item, status: item.evaluation.status }));
-  }, [context, staticAnswers]);
+  }, [context, staticAnswers, openScholarships]);
 
-  const catalogueEvaluated = useMemo(() => catalogue.map((award) => ({
+  const catalogueEvaluated = useMemo(() => openCatalogue.map((award) => ({
     award,
     status: catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status,
-  })), [catalogue, context, catalogueAnswers]);
+  })), [openCatalogue, context, catalogueAnswers]);
 
   const matchKeys = useMemo(() => [
     ...staticEvaluated.filter((item) => item.status === "match").map((item) => `static:${item.scholarship.id}`),
@@ -150,7 +154,7 @@ export default function HomePage() {
     ...Object.fromEntries(catalogue.map((award) => [`catalogue:${award.id}`, award.title])),
   } as Record<string, string>), [catalogue]);
 
-  const quickWinAwards = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
+  const quickWinAwards = useMemo(() => findQuickWins(openCatalogue, context, catalogueAnswers), [openCatalogue, context, catalogueAnswers]);
 
   // Only non-eligible-free awards are shaped here: rankHomeAwards drops "not-eligible" anyway,
   // and the catalogue checklist is the expensive part.
@@ -205,7 +209,7 @@ export default function HomePage() {
 
     const saved = savedRefs.flatMap((ref): SavedAwardInput[] => {
       const deadlineText = deadlineTextFor(ref.kind, ref.id);
-      if (!deadlineText) return [];
+      if (!deadlineText || isDeadlinePassed(deadlineText, today)) return [];
       const title = ref.kind === "static" ? scholarships.find((s) => s.id === ref.id)?.title : catalogue.find((a) => a.id === ref.id)?.title;
       if (!title) return [];
       return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];
@@ -220,7 +224,7 @@ export default function HomePage() {
       byKey.set(award.key, { key: award.key, title: award.title, deadlineText, href: award.href, tag: "Strong match" });
     }
     return [...byKey.values()];
-  }, [savedRefs, catalogue, homeAwards]);
+  }, [savedRefs, catalogue, homeAwards, today]);
 
   const deadlineRowsAll = useMemo(() => deadlineRows(deadlineCandidates, today), [deadlineCandidates, today]);
   const deadlines = deadlineRowsAll.slice(0, MAX_ROWS);
