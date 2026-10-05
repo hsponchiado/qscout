@@ -78,6 +78,9 @@
 .rowNotEligible .rowStatus{color:var(--led-muted)}
 .rowScore{font:400 12px 'DM Sans',sans-serif;color:var(--led-muted);font-variant-numeric:tabular-nums;margin:4px 0 0}
 .rowDeadline{font:400 11.5px/1.45 'DM Sans',sans-serif;color:var(--led-muted);margin:10px 0 0;max-width:68ch;text-align:left;text-wrap:pretty}
+/* An award whose deadline has passed this academic year: dimmed, no actions except Requirements and un-saving. */
+.rowClosed{opacity:.55;filter:grayscale(1)}
+.rowClosedNote{font:600 12px/1.45 'DM Sans',sans-serif;color:var(--led-ink);margin:8px 0 0;text-align:left}
 
 .rowActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:14px}
 .actionLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none}

@@ -35,6 +35,19 @@ export function deadlineSortKey(deadlineText: string | null): number {
   return parsed ? parsed.monthIndex * 31 + parsed.day : Infinity;
 }
 
+// Queen's awards run on an academic-year cycle (September to August), so a deadline counts as
+// passed once this academic year's occurrence is behind us, and it reopens on September 1.
+// Unlike resolveDeadlineDate, this never rolls a passed date forward to next year.
+export function isDeadlinePassed(deadlineText: string | null, today: Date = new Date()): boolean {
+  if (!deadlineText) return false;
+  const parsed = parseMonthAndDay(deadlineText);
+  if (!parsed) return false;
+  const academicYearStart = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+  const year = parsed.monthIndex >= 8 ? academicYearStart : academicYearStart + 1;
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return new Date(year, parsed.monthIndex, parsed.day) < startOfToday;
+}
+
 // Returns local midnight on the deadline day (not end-of-day) — matters for anything that
 // later schedules reminders off this value.
 export function resolveDeadlineDate(deadlineText: string, from: Date = new Date()): Date | null {
