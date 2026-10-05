@@ -20,16 +20,16 @@
 .heroMain > :nth-child(6) { animation-delay: 300ms }
 .receipt { animation-delay: 180ms }
 
-.greeting { display: flex; flex-direction: column; gap: 4px; margin: 0; max-width: 100%; font-size: clamp(24px, 3vw, 32px); font-weight: 600; font-style: normal; line-height: 1.2; letter-spacing: -.025em; color: var(--home-ink, var(--qc-24)); overflow-wrap: anywhere }
-.greetingName { font-size: clamp(40px, 5vw, 56px); line-height: 1.1 }
+.greeting { display: flex; flex-direction: column; gap: 4px; margin: 0; max-width: 100%; font-family: 'Cormorant Garamond', Newsreader, Georgia, serif; font-size: clamp(28px, 3.4vw, 36px); font-weight: 600; font-style: normal; line-height: 1.2; letter-spacing: -.025em; color: var(--home-ink, var(--qc-24)); overflow-wrap: anywhere }
+.greetingName { font-size: clamp(46px, 5.6vw, 64px); line-height: 1.05 }
 .greetingSparkle { display: inline-block; font-family: 'DM Sans', sans-serif; font-size: .45em; vertical-align: middle; color: var(--home-gold, var(--qc-25)) }
 .sparkle { display: inline-block; margin-left: 4px; color: var(--home-ink); animation: sparkle 9s ease-in-out 2s infinite }
 
 /* Class selectors so these outrank globals.css's bare `h1` / `h1 span` rules. */
 .heroTitle { margin: 0; color: var(--home-ink); letter-spacing: normal; font-size: inherit; font-weight: inherit }
-.numeral { display: block; font: 600 clamp(88px, 15vw, 176px)/.86 Newsreader, Georgia, serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--home-ink) }
-.statement { display: block; font: 500 clamp(28px, 4.2vw, 48px)/1.08 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
-.statementLarge { font-size: clamp(36px, 5.6vw, 64px) }
+.numeral { display: block; font: 600 clamp(96px, 16vw, 192px)/.86 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; color: var(--home-ink) }
+.statement { display: block; font: 500 clamp(32px, 4.8vw, 56px)/1.05 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.statementLarge { font-size: clamp(40px, 6.2vw, 72px) }
 
 .heroSub { margin: 0; max-width: 56ch; font: 400 clamp(15px, 1.2vw, 16px)/1.55 'DM Sans', sans-serif; color: var(--home-muted) }
 
@@ -259,7 +259,7 @@
 }
 
 .finalCta { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 640px; margin: 0 auto; text-align: center }
-.finalCtaHeading { display: grid; margin: 0; font: 600 clamp(28px, 4vw, 44px)/1.15 Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
+.finalCtaHeading { display: grid; margin: 0; font: 600 clamp(32px, 4.6vw, 52px)/1.1 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
 /* The outgoing phrase fades out first; the incoming one waits .7s so the two never overlap. */
 .finalCtaPhrase { grid-area: 1 / 1; align-self: center; opacity: 0; filter: blur(6px); transform: translateY(8px); transition: opacity .9s cubic-bezier(.4, 0, .2, 1), filter .9s cubic-bezier(.4, 0, .2, 1), transform .9s cubic-bezier(.4, 0, .2, 1) }
 .finalCtaPhrase[data-active="true"] { opacity: 1; filter: none; transform: none; transition-delay: .7s; transition-duration: 1.2s }
