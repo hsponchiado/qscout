@@ -56,7 +56,7 @@ export function FinalCta({ strongCount, reviewCount }: { strongCount: number; re
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setPhrase((i) => (i + 1) % FINAL_CTA_PHRASES.length), 4000);
+    const id = window.setInterval(() => setPhrase((i) => (i + 1) % FINAL_CTA_PHRASES.length), 15000);
     return () => window.clearInterval(id);
   }, []);
 
