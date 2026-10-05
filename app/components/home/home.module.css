@@ -23,6 +23,12 @@
 .greeting { display: flex; flex-direction: column; gap: 4px; margin: 0; max-width: 100%; font-family: 'Cormorant Garamond', Newsreader, Georgia, serif; font-size: clamp(28px, 3.4vw, 36px); font-weight: 600; font-style: normal; line-height: 1.2; letter-spacing: -.025em; color: var(--home-ink, var(--qc-24)); overflow-wrap: anywhere }
 .greetingName { font-size: clamp(46px, 5.6vw, 64px); line-height: 1.05 }
 .greetingSparkle { display: inline-block; font-family: 'DM Sans', sans-serif; font-size: .45em; vertical-align: middle; color: var(--home-gold, var(--qc-25)) }
+.sparkleFallback { display: inline-block; width: 1.5em; text-align: center }
+/* 3D chrome star: the canvas is much larger than the star so the click dust can fly past it. */
+.shiningStar { position: relative; display: inline-block; width: 1.5em; height: 1.5em; margin-left: .1em; vertical-align: middle }
+.shiningStarCanvas { position: absolute; left: 50%; top: 50%; width: 7em; height: 7em; transform: translate(-50%, -50%); pointer-events: none }
+.shiningStarButton { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer }
+.shiningStarButton:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
 .sparkle { display: inline-block; margin-left: 4px; color: var(--home-ink); animation: sparkle 9s ease-in-out 2s infinite }
 
 /* Class selectors so these outrank globals.css's bare `h1` / `h1 span` rules. */
