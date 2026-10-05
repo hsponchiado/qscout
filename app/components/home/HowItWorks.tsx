@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import styles from "./home.module.css";
 
@@ -41,10 +42,34 @@ export function HowItWorks({ totalRoutes, strongCount, loading = false }: { tota
   );
 }
 
+const FINAL_CTA_PHRASES = [
+  "You’ve already done the hard part.",
+  "You’re closer than you think.",
+  "Your story is worth funding.",
+  "Don’t count yourself out before you apply.",
+  "Small applications add up.",
+  "The money’s out there. Go get it.",
+] as const;
+
 export function FinalCta({ strongCount, reviewCount }: { strongCount: number; reviewCount: number }) {
+  const [phrase, setPhrase] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setPhrase((i) => (i + 1) % FINAL_CTA_PHRASES.length), 4000);
+    return () => window.clearInterval(id);
+  }, []);
+
   return (
     <section className={styles.finalCta} aria-labelledby="home-final-cta-title">
-      <h2 className={styles.finalCtaHeading} id="home-final-cta-title">You’ve already done the hard part.</h2>
+      {/* Every phrase sits in the same grid cell so the tallest one reserves the height and nothing below jumps. */}
+      <h2 className={styles.finalCtaHeading} id="home-final-cta-title">
+        {FINAL_CTA_PHRASES.map((text, index) => (
+          <span key={text} className={styles.finalCtaPhrase} data-active={index === phrase} aria-hidden={index !== phrase}>
+            {text}
+          </span>
+        ))}
+      </h2>
       <p className={styles.finalCtaSub}>QScout checked the catalogue. Now see what’s worth your time.</p>
       <p className={styles.finalCtaMeta}>{`${strongCount} strong ${strongCount === 1 ? "match" : "matches"} · ${reviewCount} to review`}</p>
       <Link className={styles.primaryCta} href="/scholarships">Explore my scholarships<ArrowRight size={16} aria-hidden="true" /></Link>
