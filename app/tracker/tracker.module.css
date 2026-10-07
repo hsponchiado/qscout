@@ -65,13 +65,20 @@
 /* Stepper: dots joined by connectors; each dot is the button that sets that stage. */
 .stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px }
 .stepWrap { position: relative; display: flex; justify-content: center }
-.connector { position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: var(--trk-hairline); transition: background .25s ease }
-.connectorDone { background: var(--trk-gold) }
-.toneAwarded .connectorDone { background: var(--trk-green) }
+/* The coloured fill is a separate layer that grows left to right, so moving forward reads as the
+   line travelling to the next dot. Going backwards it retracts after the dot has emptied. */
+.connector { position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; overflow: hidden; border-radius: 2px; background: var(--trk-hairline) }
+.connector::after { content: ""; position: absolute; inset: 0; background: var(--trk-gold); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.65, 0, .35, 1) .15s, background .3s ease }
+.connectorDone::after { transform: scaleX(1); transition-delay: 0s }
+.toneAwarded .connector::after { background: var(--trk-green) }
 .step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 4px; border: 0; background: none; color: var(--trk-muted); cursor: pointer; font: 500 12px 'DM Sans', sans-serif }
 .step:hover { color: var(--trk-ink) }
 .step:focus-visible { outline: 2px solid var(--trk-accent); outline-offset: 4px; border-radius: 6px }
-.dot { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--trk-hairline); background: var(--trk-surface); color: #fff; transition: background .2s ease, border-color .2s ease, transform .2s ease }
+/* Dots fill in once the line reaches them (delay matches the connector), and empty immediately. */
+.dot { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--trk-hairline); background: var(--trk-surface); color: #fff; transition: background .3s ease, border-color .3s ease, box-shadow .35s ease, transform .2s ease }
+.stepDone .dot,
+.stepCurrent .dot { transition-delay: .35s, .35s, .35s, 0s }
+.step { transition: color .3s ease }
 .step:hover .dot { transform: scale(1.08) }
 .stepDone .dot { background: var(--trk-gold); border-color: var(--trk-gold) }
 .stepCurrent .dot { border-color: var(--trk-gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--trk-gold) 25%, transparent) }
@@ -125,7 +132,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot, .connector { transition: none }
+  .dot, .connector::after, .step { transition: none }
   .panel { animation: none }
   .confetti { display: none }
   .step:hover .dot { transform: none }
