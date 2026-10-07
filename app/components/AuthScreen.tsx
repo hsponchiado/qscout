@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { getSupabaseClient } from "../lib/profile";
+import { clearLocalScholarshipData, getSupabaseClient } from "../lib/profile";
 import Logo from "./Logo";
 import styles from "./AuthScreen.module.css";
 
@@ -84,6 +84,8 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
     // app/page.tsx's own auth check and land the user on onboarding/dashboard for that unrelated,
     // already-authenticated identity -- before they've entered a code for *this* new account at all.
     await supabase.auth.signOut();
+    // A brand-new account has no answers of its own, so anything device-local belongs to someone else.
+    clearLocalScholarshipData();
     const result = await sendOtp("signup", signUpEmail, password);
     if (result.retryAfterSeconds !== undefined) {
       setLoading(false);

@@ -8,7 +8,7 @@ import { Onboarding } from "./components/Onboarding";
 import { AuthScreen } from "./components/AuthScreen";
 import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
 import { ProductTour, type TourStep } from "./components/ProductTour";
-import { getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
+import { claimLocalScholarshipData, getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
@@ -93,8 +93,11 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    if (user) loadProfile(user.id).then(setProfile);
-    else setProfile(undefined);
+    if (user) {
+      // Before any device-local answers are read below, drop them if they belong to another account.
+      claimLocalScholarshipData(user.id);
+      loadProfile(user.id).then(setProfile);
+    } else setProfile(undefined);
   }, [user]);
 
   // The same two device-local answer stores /scholarships reads, so home scores awards the

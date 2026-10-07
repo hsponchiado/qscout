@@ -81,10 +81,24 @@ const LOCAL_SCHOLARSHIP_DATA_KEYS = [
 // financial need, identity groups) that should not silently reappear for
 // the next person to use this device, or the next signed-out visit.
 export function clearLocalScholarshipData() {
-  for (const key of LOCAL_SCHOLARSHIP_DATA_KEYS) {
+  for (const key of [...LOCAL_SCHOLARSHIP_DATA_KEYS, LOCAL_DATA_OWNER_KEY]) {
     try { window.localStorage.removeItem(key); } catch { /* best effort */ }
     try { window.sessionStorage.removeItem(key); } catch { /* best effort */ }
   }
+}
+
+// The keys above aren't namespaced by account, so a different account signing in on the same
+// browser would otherwise inherit the previous account's answers (e.g. a stale identity "yes"
+// turning an Indigenous-only bursary into a strong match). Called once a session is known: if the
+// data belongs to another account it's dropped. With no owner recorded yet (data written before
+// this marker existed) the current account adopts it rather than losing its own answers.
+const LOCAL_DATA_OWNER_KEY = "qscout-local-data-owner";
+export function claimLocalScholarshipData(userId: string) {
+  try {
+    const owner = window.localStorage.getItem(LOCAL_DATA_OWNER_KEY);
+    if (owner && owner !== userId) clearLocalScholarshipData();
+    window.localStorage.setItem(LOCAL_DATA_OWNER_KEY, userId);
+  } catch { /* storage unavailable: nothing to protect */ }
 }
 
 function titleCase(value: string) {
