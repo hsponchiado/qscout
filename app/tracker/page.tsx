@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarPlus, ExternalLink, ListChecks, Star, X } from "lucide-react";
 import Logo from "../components/Logo";
-import { getSupabaseClient } from "../lib/profile";
+import { getSupabaseClient, loadProfile, readJson, type StudentProfile } from "../lib/profile";
 import { loadSavedAwards, setApplicationStatus, type ApplicationStatus, type SavedAwardRef } from "../lib/saved-scholarships";
-import { scholarships } from "../lib/scholarships-data";
-import { catalogueApplicationChecklist, type CatalogueAward } from "../lib/catalogue-matching";
+import { deriveStaticAnswers, scholarships, type AnswerValue } from "../lib/scholarships-data";
+import { catalogueApplicationChecklist, catalogueEvaluation, emptyContext, type CatalogueAward } from "../lib/catalogue-matching";
 import { extractDeadline } from "../lib/deadline";
 import { downloadDeadlineIcs } from "../lib/ics";
 import { TRACKER_STAGES, draftingTips, formatDeadline, groupByMonth, trackerRows, type TrackerAwardInput, type TrackerRow, type TrackerStage } from "../lib/tracker";
@@ -33,6 +33,9 @@ export default function TrackerPage() {
   const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "offline">("loading");
   const [error, setError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
+  const [staticAnswers, setStaticAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
+  const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -45,23 +48,36 @@ export default function TrackerPage() {
   }, []);
 
   useEffect(() => {
-    if (userId) loadSavedAwards(userId).then(setSaved);
+    if (!userId) return;
+    loadSavedAwards(userId).then(setSaved);
+    loadProfile(userId).then(setProfile);
+    // Same device-local answer stores /scholarships and the home page read.
+    setStaticAnswers(readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-specific-answers"), {}));
+    setCatalogueAnswers(readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-catalogue-answers"), {}));
   }, [userId]);
+
+  // Same profile-to-context shape as app/page.tsx, so match status agrees with the rest of QScout.
+  const context = useMemo(() => profile
+    ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
+    : emptyContext, [profile]);
 
   const groups = useMemo(() => {
     if (!saved) return [];
+    // Until the profile loads, treat everything as a match so the eligibility link doesn't flash in and out.
+    const profileReady = profile !== undefined;
+    const defaults = deriveStaticAnswers(context);
     const inputs = saved.flatMap((ref): TrackerAwardInput[] => {
       if (ref.kind === "static") {
         const s = scholarships.find((item) => item.id === ref.id);
         if (!s) return [];
-        return [{ kind: "static", id: s.id, status: ref.status, title: s.title, deadlineText: extractDeadline(`${s.application} ${s.requirements.join(" ")}`), officialUrl: s.sourceUrl ?? officialScholarshipsUrl, description: [s.summary, `How to apply: ${s.application}`, ...s.requirements], materials: [] }];
+        return [{ kind: "static", id: s.id, status: ref.status, title: s.title, deadlineText: extractDeadline(`${s.application} ${s.requirements.join(" ")}`), officialUrl: s.sourceUrl ?? officialScholarshipsUrl, description: [s.summary, `How to apply: ${s.application}`, ...s.requirements], materials: [], strongMatch: !profileReady || s.evaluate({ ...defaults[s.id], ...staticAnswers[s.id] }).status === "match" }];
       }
       const a = catalogue.find((item) => item.id === ref.id);
       if (!a) return [];
-      return [{ kind: "catalogue", id: a.id, status: ref.status, title: a.title, deadlineText: extractDeadline(a.details), officialUrl: a.sourceUrl, description: [a.details], materials: catalogueApplicationChecklist(a).map((item) => item.id) }];
+      return [{ kind: "catalogue", id: a.id, status: ref.status, title: a.title, deadlineText: extractDeadline(a.details), officialUrl: a.sourceUrl, description: [a.details], materials: catalogueApplicationChecklist(a).map((item) => item.id), strongMatch: !profileReady || catalogueEvaluation(a, context, catalogueAnswers[a.id] ?? {}).status === "match" }];
     });
     return groupByMonth(trackerRows(inputs, today), today);
-  }, [saved, catalogue, today]);
+  }, [saved, catalogue, today, profile, context, staticAnswers, catalogueAnswers]);
 
   async function setStatus(row: TrackerRow, status: ApplicationStatus) {
     if (!userId || !saved || status === row.status) return;
@@ -253,7 +269,7 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
 
         <div className={styles.links}>
           <a href={row.officialUrl} target="_blank" rel="noreferrer">Official page <ExternalLink size={12} /></a>
-          <Link href={eligibilityHref(row.kind, row.id)}>Eligibility check</Link>
+          {!row.strongMatch && <Link href={eligibilityHref(row.kind, row.id)}>Eligibility check</Link>}
           {row.open && row.deadline && (row.stage === "to-apply" || row.stage === "drafting") && (
             <button type="button" onClick={() => downloadDeadlineIcs({ id: row.key, title: row.title, date: row.deadline!, sourceUrl: row.officialUrl })}>
               <CalendarPlus size={12} />Add to calendar

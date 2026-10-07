@@ -30,6 +30,7 @@ export type TrackerAwardInput = {
   officialUrl: string;
   description: string[]; // the award's published wording, shown when the student starts applying
   materials: string[]; // ApplicationMaterial ids (catalogue-matching.ts) the published text mentions
+  strongMatch: boolean; // already a strong match, so there is nothing left for an eligibility check to settle
 };
 
 export type TrackerRow = TrackerAwardInput & {

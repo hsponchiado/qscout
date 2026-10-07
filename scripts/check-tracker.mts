@@ -9,7 +9,7 @@ function check(name: string, condition: boolean) {
 }
 
 function award(overrides: Partial<TrackerAwardInput>): TrackerAwardInput {
-  return { kind: "catalogue", id: "x", status: "not-started", title: "Award", deadlineText: null, officialUrl: "https://example.com", description: [], materials: [], ...overrides };
+  return { kind: "catalogue", id: "x", status: "not-started", title: "Award", deadlineText: null, officialUrl: "https://example.com", description: [], materials: [], strongMatch: false, ...overrides };
 }
 
 const oct5 = new Date(2026, 9, 5);
