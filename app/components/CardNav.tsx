@@ -10,6 +10,7 @@ import styles from "./CardNav.module.css";
 const desktopLinks = [
   { label: "Scholarships", href: "/scholarships" },
   { label: "Saved", href: "/scholarships?view=saved" },
+  { label: "Tracker", href: "/tracker" },
   { label: "Profile", href: "/settings" }
 ];
 
@@ -17,7 +18,7 @@ type NavigationItem = { label: string; color: string; links: { label: string; hr
 
 const items: NavigationItem[] = [
   { label: "Scholarships", color: "#11335D", links: [{ label: "Find scholarships", href: "/scholarships" }, { label: "General answers", href: "/scholarship" }] },
-  { label: "My progress", color: "#EEBD31", links: [{ label: "Scholarship matches", href: "/scholarships?view=matches" }, { label: "Needs review", href: "/scholarships?view=review" }] },
+  { label: "My progress", color: "#EEBD31", links: [{ label: "Scholarship matches", href: "/scholarships?view=matches" }, { label: "Needs review", href: "/scholarships?view=review" }, { label: "Application tracker", href: "/tracker" }] },
   { label: "Your profile", color: "#9D1939", links: [{ label: "Settings", href: "/settings" }, { label: "Saved", href: "/scholarships?view=saved" }, { label: "Why QScout", href: "/why-qscout" }, { label: "Terms & Privacy", href: "/legal" }] }
 ];
 

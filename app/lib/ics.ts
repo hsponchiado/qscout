@@ -44,3 +44,17 @@ export function buildIcsEvent(input: IcsEventInput): string {
   ];
   return lines.join("\r\n") + "\r\n";
 }
+
+// Browser-only: triggers a download of a single-event .ics file.
+export function downloadDeadlineIcs(input: IcsEventInput) {
+  const ics = buildIcsEvent(input);
+  const blob = new Blob([ics], { type: "text/calendar" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${input.id.replace(/[^a-z0-9]+/gi, "-")}-deadline.ics`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}

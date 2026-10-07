@@ -39,13 +39,19 @@ export function deadlineSortKey(deadlineText: string | null): number {
 // passed once this academic year's occurrence is behind us, and it reopens on September 1.
 // Unlike resolveDeadlineDate, this never rolls a passed date forward to next year.
 export function isDeadlinePassed(deadlineText: string | null, today: Date = new Date()): boolean {
-  if (!deadlineText) return false;
+  const deadline = academicYearDeadline(deadlineText, today);
+  if (!deadline) return false;
+  return deadline < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+}
+
+// This academic year's occurrence of the deadline (local midnight), even if it already passed.
+export function academicYearDeadline(deadlineText: string | null, today: Date = new Date()): Date | null {
+  if (!deadlineText) return null;
   const parsed = parseMonthAndDay(deadlineText);
-  if (!parsed) return false;
+  if (!parsed) return null;
   const academicYearStart = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
   const year = parsed.monthIndex >= 8 ? academicYearStart : academicYearStart + 1;
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return new Date(year, parsed.monthIndex, parsed.day) < startOfToday;
+  return new Date(year, parsed.monthIndex, parsed.day);
 }
 
 // Returns local midnight on the deadline day (not end-of-day) — matters for anything that
