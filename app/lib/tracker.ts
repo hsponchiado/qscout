@@ -28,6 +28,8 @@ export type TrackerAwardInput = {
   title: string;
   deadlineText: string | null;
   officialUrl: string;
+  description: string[]; // the award's published wording, shown when the student starts applying
+  materials: string[]; // ApplicationMaterial ids (catalogue-matching.ts) the published text mentions
 };
 
 export type TrackerRow = TrackerAwardInput & {
@@ -87,4 +89,30 @@ export function groupByMonth(rows: TrackerRow[], today: Date): TrackerGroup[] {
 
 export function formatDeadline(date: Date): string {
   return `${MONTHS[date.getMonth()].slice(0, 3)} ${date.getDate()}`;
+}
+
+const GENERAL_TIPS = [
+  "Reread the award description and list every criterion it names. Answer each one directly, in the same words where you can.",
+  "Use specific examples (what you did, who it helped, what changed) instead of adjectives like \"passionate\" or \"hard-working\".",
+  "Aim to finish a few days before the deadline so you have time to proofread and fix uploads.",
+  "Keep a copy of everything you submit; some awards ask for the same material again next year.",
+];
+
+const MATERIAL_TIPS: Record<string, string> = {
+  reference: "Ask your referees two to three weeks before the deadline, and send them the award description and your resume so their letter matches the criteria.",
+  statement: "Tie your statement to the award's own wording: if it mentions leadership or community, give one concrete example of each.",
+  transcript: "Get your transcript early. Official copies can take several days to arrive.",
+  resume: "Tailor your resume to this award and put the most relevant activities first.",
+  "proof-of-enrollment": "Request your proof of enrolment early so it isn't the thing holding you up.",
+  "financial-aid-profile": "Make sure your SOLUS Financial Aid & Awards Profile is complete and up to date.",
+  nomination: "This award works by nomination. Ask your faculty or department how nominees are chosen and who to talk to.",
+  portfolio: "Pick your strongest few pieces rather than everything you've made.",
+  "separate-application": "Download the separate application form from the official page and check that every field is filled in.",
+  interview: "Prepare a few short stories about your experience that line up with the criteria in the description.",
+};
+
+// Tips for the Drafting step: specific ones for the materials this award's text mentions first,
+// then general advice. Never claims a requirement the published text doesn't contain.
+export function draftingTips(materials: string[]): string[] {
+  return [...materials.flatMap((id) => (MATERIAL_TIPS[id] ? [MATERIAL_TIPS[id]] : [])), ...GENERAL_TIPS];
 }

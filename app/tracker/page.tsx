@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarPlus, ExternalLink, ListChecks, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarPlus, ExternalLink, ListChecks, Star, X } from "lucide-react";
 import Logo from "../components/Logo";
 import { getSupabaseClient } from "../lib/profile";
 import { loadSavedAwards, setApplicationStatus, type ApplicationStatus, type SavedAwardRef } from "../lib/saved-scholarships";
 import { scholarships } from "../lib/scholarships-data";
-import type { CatalogueAward } from "../lib/catalogue-matching";
+import { catalogueApplicationChecklist, type CatalogueAward } from "../lib/catalogue-matching";
 import { extractDeadline } from "../lib/deadline";
 import { downloadDeadlineIcs } from "../lib/ics";
-import { TRACKER_STAGES, formatDeadline, groupByMonth, trackerRows, type TrackerAwardInput, type TrackerRow } from "../lib/tracker";
+import { TRACKER_STAGES, draftingTips, formatDeadline, groupByMonth, trackerRows, type TrackerAwardInput, type TrackerRow, type TrackerStage } from "../lib/tracker";
 import styles from "./tracker.module.css";
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
@@ -54,11 +54,11 @@ export default function TrackerPage() {
       if (ref.kind === "static") {
         const s = scholarships.find((item) => item.id === ref.id);
         if (!s) return [];
-        return [{ kind: "static", id: s.id, status: ref.status, title: s.title, deadlineText: extractDeadline(`${s.application} ${s.requirements.join(" ")}`), officialUrl: s.sourceUrl ?? officialScholarshipsUrl }];
+        return [{ kind: "static", id: s.id, status: ref.status, title: s.title, deadlineText: extractDeadline(`${s.application} ${s.requirements.join(" ")}`), officialUrl: s.sourceUrl ?? officialScholarshipsUrl, description: [s.summary, `How to apply: ${s.application}`, ...s.requirements], materials: [] }];
       }
       const a = catalogue.find((item) => item.id === ref.id);
       if (!a) return [];
-      return [{ kind: "catalogue", id: a.id, status: ref.status, title: a.title, deadlineText: extractDeadline(a.details), officialUrl: a.sourceUrl }];
+      return [{ kind: "catalogue", id: a.id, status: ref.status, title: a.title, deadlineText: extractDeadline(a.details), officialUrl: a.sourceUrl, description: [a.details], materials: catalogueApplicationChecklist(a).map((item) => item.id) }];
     });
     return groupByMonth(trackerRows(inputs, today), today);
   }, [saved, catalogue, today]);
@@ -132,11 +132,61 @@ export default function TrackerPage() {
   );
 }
 
+type Panel = "award" | "tips" | "luck" | null;
+
+// Which info box each stage opens when the student moves into it.
+const PANEL_FOR: Record<Exclude<TrackerStage, "result">, Panel> = { "to-apply": "award", drafting: "tips", submitted: "luck" };
+
+const CONFETTI_COLORS = ["#EEBD31", "#9D1939", "#11335D", "#ffffff", "#4ade80"];
+
+// A one-shot burst of CSS-animated pieces from the Result dot. Pieces get random directions once,
+// on mount; remounting (new key) fires another burst.
+function Confetti() {
+  const [pieces] = useState(() => Array.from({ length: 36 }, (_, i) => {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 50 + Math.random() * 90;
+    return {
+      dx: `${Math.cos(angle) * distance}px`,
+      dy: `${Math.sin(angle) * distance - 30}px`,
+      rot: `${Math.random() * 720 - 360}deg`,
+      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      delay: `${Math.random() * 80}ms`,
+    };
+  }));
+  return (
+    <span className={styles.confetti} aria-hidden="true">
+      {pieces.map((p, i) => <i key={i} style={{ "--dx": p.dx, "--dy": p.dy, "--rot": p.rot, background: p.color, animationDelay: p.delay } as React.CSSProperties} />)}
+    </span>
+  );
+}
+
 function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (status: ApplicationStatus) => void }) {
-  const currentIndex = TRACKER_STAGES.findIndex((s) => s.stage === row.stage);
+  const [panel, setPanel] = useState<Panel>(null);
   // Picking "Result" only reveals Awarded / Not awarded; nothing is saved until one is chosen.
   const [choosingResult, setChoosingResult] = useState(false);
+  const [bursts, setBursts] = useState(0);
+  const currentIndex = TRACKER_STAGES.findIndex((s) => s.stage === row.stage);
   const tone = row.missed ? styles.toneMissed : row.status === "awarded" ? styles.toneAwarded : row.status === "not-awarded" ? styles.toneMissed : "";
+
+  function goTo(stage: TrackerStage) {
+    if (stage === "result") { setChoosingResult(true); setPanel(null); return; }
+    setChoosingResult(false);
+    onSetStatus(TRACKER_STAGES.find((s) => s.stage === stage)!.status);
+    setPanel(PANEL_FOR[stage]);
+  }
+
+  function chooseResult(status: "awarded" | "not-awarded") {
+    setChoosingResult(false);
+    onSetStatus(status);
+    if (status === "awarded" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setBursts((n) => n + 1);
+  }
+
+  // The bottom-right button always offers the next step, so the dots are optional.
+  const action =
+    row.stage === "to-apply" ? { label: "Apply", run: () => setPanel(panel === "award" ? null : "award") }
+    : row.stage === "drafting" ? { label: "Mark as submitted", run: () => goTo("submitted") }
+    : row.stage === "submitted" ? { label: "Add result", run: () => goTo("result") }
+    : null;
 
   return (
     <li className={`${styles.row} ${tone}`}>
@@ -160,15 +210,12 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
                   className={`${styles.step}${done ? ` ${styles.stepDone}` : ""}${current ? ` ${styles.stepCurrent}` : ""}`}
                   aria-pressed={current}
                   aria-label={`Mark ${row.title} as ${step.label}`}
-                  onClick={() => {
-                    if (step.stage === "result") { setChoosingResult(true); return; }
-                    setChoosingResult(false);
-                    onSetStatus(step.status);
-                  }}
+                  onClick={() => goTo(step.stage)}
                 >
                   <span className={styles.dot} aria-hidden="true">{current && row.status === "awarded" ? <Star size={12} fill="currentColor" /> : null}</span>
                   <span className={styles.stepText}>{step.label}</span>
                 </button>
+                {step.stage === "result" && bursts > 0 && <Confetti key={bursts} />}
               </div>
             );
           })}
@@ -176,8 +223,31 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
 
         {(row.stage === "result" || choosingResult) && (
           <div className={styles.result} role="group" aria-label={`Result for ${row.title}`}>
-            <button type="button" className={`${styles.resultButton}${row.status === "awarded" ? ` ${styles.resultOn}` : ""}`} aria-pressed={row.status === "awarded"} onClick={() => { setChoosingResult(false); onSetStatus("awarded"); }}>Awarded</button>
-            <button type="button" className={`${styles.resultButton}${row.status === "not-awarded" ? ` ${styles.resultOn}` : ""}`} aria-pressed={row.status === "not-awarded"} onClick={() => { setChoosingResult(false); onSetStatus("not-awarded"); }}>Not awarded</button>
+            <button type="button" className={`${styles.resultButton}${row.status === "awarded" ? ` ${styles.resultOn}` : ""}`} aria-pressed={row.status === "awarded"} onClick={() => chooseResult("awarded")}>Awarded</button>
+            <button type="button" className={`${styles.resultButton}${row.status === "not-awarded" ? ` ${styles.resultOn}` : ""}`} aria-pressed={row.status === "not-awarded"} onClick={() => chooseResult("not-awarded")}>Not awarded</button>
+          </div>
+        )}
+
+        {panel && (
+          <div className={styles.panel} role="region" aria-label={panel === "award" ? "Award details" : panel === "tips" ? "Drafting tips" : "Good luck"}>
+            <button type="button" className={styles.panelClose} aria-label="Close" onClick={() => setPanel(null)}><X size={14} /></button>
+            {panel === "award" && <>
+              <p className={styles.panelEyebrow}>From the official Queen&apos;s description</p>
+              {row.description.map((text, i) => <p key={i} className={styles.panelText}>{text}</p>)}
+              <div className={styles.panelActions}>
+                <a href={row.officialUrl} target="_blank" rel="noreferrer">Open the official page <ExternalLink size={12} /></a>
+                {row.stage === "to-apply" && <button type="button" className={styles.panelPrimary} onClick={() => goTo("drafting")}>Start drafting <ArrowRight size={14} /></button>}
+              </div>
+            </>}
+            {panel === "tips" && <>
+              <p className={styles.panelEyebrow}>Drafting tips</p>
+              <ul className={styles.tips}>{draftingTips(row.materials).map((tip) => <li key={tip}>{tip}</li>)}</ul>
+            </>}
+            {panel === "luck" && <>
+              <p className={styles.panelEyebrow}>Submitted</p>
+              <p className={styles.panelHeadline}>Nice work, and good luck! 🍀</p>
+              <p className={styles.panelText}>QScout won&apos;t send any more deadline reminders for this one. Queen&apos;s says students are notified by Financial Aid and Awards or their faculty if they&apos;re selected, so keep an eye on your Queen&apos;s email. When you hear back, come here and add the result.</p>
+            </>}
           </div>
         )}
 
@@ -189,6 +259,7 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
               <CalendarPlus size={12} />Add to calendar
             </button>
           )}
+          {action && <button type="button" className={styles.nextAction} onClick={action.run}>{action.label} <ArrowRight size={14} /></button>}
         </div>
       </div>
     </li>

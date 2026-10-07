@@ -92,6 +92,32 @@
 .links a:hover,
 .links button:hover { text-decoration: underline }
 
+/* Bottom-right "next step" button: the dots stay clickable, but this is the main path. */
+.links .nextAction { margin-left: auto; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--trk-accent); color: #fff; font-weight: 600; font-size: 13px }
+.links .nextAction:hover { text-decoration: none; filter: brightness(1.1) }
+
+/* Info box that opens for the current stage (award text, drafting tips, good luck). */
+.panel { position: relative; margin-top: 16px; padding: 16px 18px; border: 1px solid var(--trk-hairline); border-radius: var(--radius-lg, 14px); background: color-mix(in srgb, var(--trk-surface) 70%, var(--trk-ink) 4%); animation: panelIn .22s ease-out }
+.panelClose { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--trk-muted); cursor: pointer }
+.panelClose:hover { color: var(--trk-ink); background: var(--trk-hairline) }
+.panelEyebrow { margin: 0 32px 8px 0; font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--trk-gold) }
+.panelHeadline { margin: 0 0 6px; font: 600 22px/1.2 'Cormorant Garamond', Newsreader, Georgia, serif }
+.panelText { margin: 0 0 8px; font: 400 13.5px/1.6 'DM Sans', sans-serif; color: var(--trk-ink); max-width: 72ch }
+.tips { margin: 0; padding-left: 18px; display: grid; gap: 7px; font: 400 13.5px/1.55 'DM Sans', sans-serif; max-width: 72ch }
+.panelActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px }
+.panelActions a { display: inline-flex; align-items: center; gap: 5px; color: var(--trk-accent); font: 500 12.5px 'DM Sans', sans-serif; text-decoration: none }
+.panelPrimary { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: var(--radius-sm); background: var(--trk-accent); color: #fff; font: 600 13px 'DM Sans', sans-serif; cursor: pointer }
+@keyframes panelIn { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+
+/* Confetti from the Result dot when a student marks an award as Awarded. */
+.confetti { position: absolute; top: 12px; left: 50%; width: 0; height: 0; pointer-events: none; z-index: 3 }
+.confetti i { position: absolute; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: confetti 1.1s cubic-bezier(.2, .7, .3, 1) forwards }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) }
+  70% { opacity: 1 }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 60px)) rotate(var(--rot)) }
+}
+
 @media (max-width: 560px) {
   .row { grid-template-columns: 1fr; gap: 10px; padding: 18px }
   .date { flex-direction: row; gap: 8px; justify-content: flex-start; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--trk-hairline) }
@@ -100,5 +126,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dot, .connector { transition: none }
+  .panel { animation: none }
+  .confetti { display: none }
   .step:hover .dot { transform: none }
 }
