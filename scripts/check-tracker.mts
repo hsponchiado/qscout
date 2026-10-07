@@ -1,6 +1,6 @@
 // Run with: npx tsx scripts/check-tracker.mts — plain `node` cannot resolve the extensionless
 // "./deadline" import app/lib/tracker.ts uses (same reason as scripts/check-home-actions.mts).
-import { groupByMonth, stageOf, trackerRows, type TrackerAwardInput } from "../app/lib/tracker.ts";
+import { draftingTips, groupByMonth, stageOf, trackerRows, type TrackerAwardInput } from "../app/lib/tracker.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -9,7 +9,7 @@ function check(name: string, condition: boolean) {
 }
 
 function award(overrides: Partial<TrackerAwardInput>): TrackerAwardInput {
-  return { kind: "catalogue", id: "x", status: "not-started", title: "Award", deadlineText: null, officialUrl: "https://example.com", ...overrides };
+  return { kind: "catalogue", id: "x", status: "not-started", title: "Award", deadlineText: null, officialUrl: "https://example.com", description: [], materials: [], strongMatch: false, ...overrides };
 }
 
 const oct5 = new Date(2026, 9, 5);
@@ -41,6 +41,11 @@ check("groups: one per month plus undated", groups.map((g) => g.label).join("|")
 check("groups: current month is not past", groups[0].past === false);
 check("groups: earlier month is past", groupByMonth(rows, new Date(2026, 10, 20))[0].past === true);
 check("groups: undated group is last", groups[groups.length - 1].key === "undated");
+
+const tips = draftingTips(["reference", "unknown-id"]);
+check("tips: material-specific tip comes first", tips[0].includes("referees"));
+check("tips: unknown material ids are ignored, general tips follow", tips.length === 5);
+check("tips: no materials still gives general tips", draftingTips([]).length === 4);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
