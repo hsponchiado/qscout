@@ -33,7 +33,7 @@
 
 /* Class selectors so these outrank globals.css's bare `h1` / `h1 span` rules. */
 .heroTitle { margin: 0; color: var(--home-ink); letter-spacing: normal; font-size: inherit; font-weight: inherit }
-.numeral { display: block; font: 600 clamp(96px, 16vw, 192px)/.86 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; color: var(--home-ink) }
+.numeral { display: block; font: 600 clamp(88px, 15vw, 176px)/.86 Newsreader, Georgia, serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--home-ink) }
 .statement { display: block; font: 500 clamp(32px, 4.8vw, 56px)/1.05 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.02em; text-wrap: balance; color: var(--home-ink) }
 .statementLarge { font-size: clamp(40px, 6.2vw, 72px) }
 
