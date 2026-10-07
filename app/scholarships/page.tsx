@@ -8,7 +8,7 @@ import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline, isDeadlinePassed, resolveDeadlineDate } from "../lib/deadline";
-import { buildIcsEvent, type IcsEventInput } from "../lib/ics";
+import { downloadDeadlineIcs } from "../lib/ics";
 import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
   catalogueChecklist,
@@ -67,19 +67,6 @@ const SCHOLARSHIPS_TOUR_STEPS: TourStep[] = [
 
 function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
-}
-
-function downloadDeadlineIcs(input: IcsEventInput) {
-  const ics = buildIcsEvent(input);
-  const blob = new Blob([ics], { type: "text/calendar" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${input.id.replace(/[^a-z0-9]+/gi, "-")}-deadline.ics`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineText, passedDeadline, actionHint, isGlowing, isFirstCard }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; passedDeadline?: string | null; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {

@@ -1,0 +1,104 @@
+/* Application tracker: a deadline timeline over the same grainient canvas as /settings. */
+
+.page {
+  --trk-ink: var(--qc-2);
+  --trk-muted: var(--qc-89);
+  --trk-surface: var(--qc-107);
+  --trk-hairline: var(--qc-57);
+  --trk-accent: var(--qc-10);
+  --trk-accent-soft: var(--qc-116);
+  --trk-gold: var(--qc-25);
+  --trk-green: var(--qc-117);
+  --trk-shadow: var(--qc-109);
+
+  position: relative;
+  min-height: 100vh;
+  padding: 24px clamp(16px, 4vw, 48px) 60px;
+  color: var(--trk-ink);
+}
+
+.topBar,
+.masthead,
+.group,
+.empty,
+.notice { max-width: 920px; margin-left: auto; margin-right: auto }
+
+.topBar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px }
+.backLink { display: inline-flex; align-items: center; gap: 6px; font: 500 13px 'DM Sans', sans-serif; color: var(--trk-muted); text-decoration: none; transition: color .15s ease }
+.backLink:hover { color: var(--trk-ink) }
+.mark { display: inline-flex; align-items: center }
+.mark img { display: block; height: 30px; width: auto }
+
+/* globals.css has a bare `header{display:flex}` rule; keep the headline and lede stacked. */
+.masthead { display: block; margin-bottom: 34px }
+.title { font: 600 clamp(32px, 4.8vw, 52px)/1.05 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.02em; margin: 0 }
+.lede { font: 400 15px/1.55 'DM Sans', sans-serif; color: var(--trk-muted); margin: 12px 0 0; max-width: 62ch }
+
+.notice { font: 400 13px/1.5 'DM Sans', sans-serif; color: var(--trk-muted); margin-bottom: 18px }
+.noticeError { color: var(--qc-133, #c0392b) }
+
+.empty { display: grid; justify-items: start; gap: 14px; padding: 28px; background: var(--trk-surface); border: 1px solid var(--trk-hairline); border-radius: var(--radius-xl); box-shadow: 0 18px 40px var(--trk-shadow); backdrop-filter: blur(10px); color: var(--trk-muted) }
+.empty p { margin: 0; font: 400 15px/1.5 'DM Sans', sans-serif; color: var(--trk-ink) }
+.primary { display: inline-flex; padding: 11px 18px; border-radius: var(--radius-sm); background: var(--trk-accent); color: #fff; font: 600 14px 'DM Sans', sans-serif; text-decoration: none }
+
+/* Month groups form the timeline: a vertical rule runs down the left of each list. */
+.group { margin-bottom: 34px }
+.groupPast { opacity: .62 }
+.month { margin: 0 0 14px; font: 600 26px/1.1 'Cormorant Garamond', Newsreader, Georgia, serif; letter-spacing: -.01em }
+.rows { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none }
+
+.row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 18px; padding: 20px 22px; background: var(--trk-surface); border: 1px solid var(--trk-hairline); border-radius: var(--radius-xl); box-shadow: 0 14px 32px var(--trk-shadow); backdrop-filter: blur(10px) }
+.toneMissed { opacity: .6; filter: grayscale(.8) }
+.toneAwarded { border-color: var(--trk-green); box-shadow: 0 0 0 1px var(--trk-green), 0 14px 32px var(--trk-shadow) }
+
+.date { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 0; border-right: 1px solid var(--trk-hairline) }
+.dateMonth { font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--trk-muted) }
+.dateDay { font: 600 30px/1 'Cormorant Garamond', Newsreader, Georgia, serif; font-variant-numeric: lining-nums }
+.dateNone { font: 600 22px 'DM Sans', sans-serif; color: var(--trk-muted) }
+
+.body { min-width: 0 }
+.rowTitle { margin: 0; font: 600 18px/1.25 Newsreader, Georgia, serif; text-wrap: balance }
+.stageLabel { margin: 4px 0 0; font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--trk-gold) }
+.toneMissed .stageLabel { color: var(--trk-muted) }
+.toneAwarded .stageLabel { color: var(--trk-green) }
+
+/* Stepper: dots joined by connectors; each dot is the button that sets that stage. */
+.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px }
+.stepWrap { position: relative; display: flex; justify-content: center }
+.connector { position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: var(--trk-hairline); transition: background .25s ease }
+.connectorDone { background: var(--trk-gold) }
+.toneAwarded .connectorDone { background: var(--trk-green) }
+.step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 4px; border: 0; background: none; color: var(--trk-muted); cursor: pointer; font: 500 12px 'DM Sans', sans-serif }
+.step:hover { color: var(--trk-ink) }
+.step:focus-visible { outline: 2px solid var(--trk-accent); outline-offset: 4px; border-radius: 6px }
+.dot { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--trk-hairline); background: var(--trk-surface); color: #fff; transition: background .2s ease, border-color .2s ease, transform .2s ease }
+.step:hover .dot { transform: scale(1.08) }
+.stepDone .dot { background: var(--trk-gold); border-color: var(--trk-gold) }
+.stepCurrent .dot { border-color: var(--trk-gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--trk-gold) 25%, transparent) }
+.stepCurrent { color: var(--trk-ink); font-weight: 700 }
+.toneAwarded .stepDone .dot,
+.toneAwarded .stepCurrent .dot { background: var(--trk-green); border-color: var(--trk-green) }
+.stepText { white-space: nowrap }
+
+.result { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.resultButton { padding: 7px 13px; border: 1px solid var(--trk-hairline); border-radius: var(--radius-pill); background: transparent; color: var(--trk-muted); font: 500 12.5px 'DM Sans', sans-serif; cursor: pointer }
+.resultButton:hover { color: var(--trk-ink); border-color: var(--trk-ink) }
+.resultOn { background: var(--trk-accent); border-color: var(--trk-accent); color: #fff }
+.resultOn:hover { color: #fff }
+
+.links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--trk-hairline) }
+.links a,
+.links button { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--trk-accent); font: 500 12.5px 'DM Sans', sans-serif; text-decoration: none; cursor: pointer }
+.links a:hover,
+.links button:hover { text-decoration: underline }
+
+@media (max-width: 560px) {
+  .row { grid-template-columns: 1fr; gap: 10px; padding: 18px }
+  .date { flex-direction: row; gap: 8px; justify-content: flex-start; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--trk-hairline) }
+  .stepText { font-size: 11px }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot, .connector { transition: none }
+  .step:hover .dot { transform: none }
+}
