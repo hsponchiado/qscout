@@ -126,7 +126,7 @@ export default function HomePage() {
   }, [user]);
 
   const context = useMemo(() => profile
-    ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
+    ? { ...emptyContext, ...profile, hasProfile: true, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
     : emptyContext, [profile]);
 
   // Awards whose deadline has passed this academic year are left out of every home block.

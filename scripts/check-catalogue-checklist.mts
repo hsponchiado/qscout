@@ -26,7 +26,7 @@ function check(name: string, condition: boolean) {
   }
 }
 
-const baseContext: ScholarshipContext = { ...emptyContext, program: "Computing", year: "3", residency: "canadian", academicStanding: "strong", financialNeed: "yes" };
+const baseContext: ScholarshipContext = { ...emptyContext, hasProfile: true, program: "Computing", year: "3", residency: "canadian", academicStanding: "strong", financialNeed: "yes" };
 
 // A signal whose text is detected and whose profile field matches -> met.
 const residencyAward = makeAward("residency-award", "Applicants must be Canadian citizens or permanent residents currently completing an undergraduate degree.");
@@ -259,11 +259,11 @@ const miningEngineeringAward = makeAward(
 );
 check(
   "entering the fourth year: a year-3 student (about to enter year 4) now looks eligible",
-  initiallyLooksEligible(miningEngineeringAward, { ...emptyContext, year: "3" })
+  initiallyLooksEligible(miningEngineeringAward, { ...emptyContext, hasProfile: true, year: "3" })
 );
 check(
   "entering the fourth year: a year-4 student (already in year 4) no longer looks eligible",
-  !initiallyLooksEligible(miningEngineeringAward, { ...emptyContext, year: "4" })
+  !initiallyLooksEligible(miningEngineeringAward, { ...emptyContext, hasProfile: true, year: "4" })
 );
 
 // Regression case (live catalogue, Ontario Professional Engineers Foundation for
@@ -278,11 +278,11 @@ const ontarioEngineersAward = makeAward(
 );
 check(
   "entering the first year: an entering-undergrad student (year '1') looks eligible",
-  initiallyLooksEligible(ontarioEngineersAward, { ...emptyContext, studyStage: "entering-undergrad", year: "1" })
+  initiallyLooksEligible(ontarioEngineersAward, { ...emptyContext, hasProfile: true, studyStage: "entering-undergrad", year: "1" })
 );
 check(
   "entering the first year: a current-undergrad year-1 student no longer looks eligible (fixes the false positive)",
-  !initiallyLooksEligible(ontarioEngineersAward, { ...emptyContext, studyStage: "current-undergrad", year: "1" })
+  !initiallyLooksEligible(ontarioEngineersAward, { ...emptyContext, hasProfile: true, studyStage: "current-undergrad", year: "1" })
 );
 
 // Same award, tested through catalogueChecklist/resolveYear (the second call site)
@@ -310,15 +310,15 @@ const walterThummAward = makeAward(
 );
 check(
   "beyond the second year: a year-3 student now looks eligible",
-  initiallyLooksEligible(walterThummAward, { ...emptyContext, year: "3" })
+  initiallyLooksEligible(walterThummAward, { ...emptyContext, hasProfile: true, year: "3" })
 );
 check(
   "beyond the second year: a year-4 student now looks eligible",
-  initiallyLooksEligible(walterThummAward, { ...emptyContext, year: "4" })
+  initiallyLooksEligible(walterThummAward, { ...emptyContext, hasProfile: true, year: "4" })
 );
 check(
   "beyond the second year: a year-2 student no longer looks eligible (fixes the previous false positive)",
-  !initiallyLooksEligible(walterThummAward, { ...emptyContext, year: "2" })
+  !initiallyLooksEligible(walterThummAward, { ...emptyContext, hasProfile: true, year: "2" })
 );
 
 // Unchanged-behavior control (live catalogue, Mark Pettit Memorial Prize): "in the
@@ -330,11 +330,11 @@ const markPettitAward = makeAward(
 );
 check(
   "in the third year: a year-3 student still looks eligible (unchanged)",
-  initiallyLooksEligible(markPettitAward, { ...emptyContext, year: "3" })
+  initiallyLooksEligible(markPettitAward, { ...emptyContext, hasProfile: true, year: "3" })
 );
 check(
   "in the third year: a year-2 student still does not look eligible (unchanged)",
-  !initiallyLooksEligible(markPettitAward, { ...emptyContext, year: "2" })
+  !initiallyLooksEligible(markPettitAward, { ...emptyContext, hasProfile: true, year: "2" })
 );
 
 // Regression case (live catalogue, Sandra Rose Onstein award): "entering second
@@ -349,11 +349,11 @@ const sandraRoseOnsteinAward = makeAward(
 );
 check(
   "entering second year: an entering-undergrad student (year '1', hasn't started year 1) no longer looks eligible",
-  !initiallyLooksEligible(sandraRoseOnsteinAward, { ...emptyContext, studyStage: "entering-undergrad", year: "1" })
+  !initiallyLooksEligible(sandraRoseOnsteinAward, { ...emptyContext, hasProfile: true, studyStage: "entering-undergrad", year: "1" })
 );
 check(
   "entering second year: a current-undergrad year-1 student (genuinely about to start year 2) still looks eligible",
-  initiallyLooksEligible(sandraRoseOnsteinAward, { ...emptyContext, studyStage: "current-undergrad", year: "1" })
+  initiallyLooksEligible(sandraRoseOnsteinAward, { ...emptyContext, hasProfile: true, studyStage: "current-undergrad", year: "1" })
 );
 
 if (failures > 0) {

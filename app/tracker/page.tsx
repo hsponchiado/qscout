@@ -58,7 +58,7 @@ export default function TrackerPage() {
 
   // Same profile-to-context shape as app/page.tsx, so match status agrees with the rest of QScout.
   const context = useMemo(() => profile
-    ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
+    ? { ...emptyContext, ...profile, hasProfile: true, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
     : emptyContext, [profile]);
 
   const groups = useMemo(() => {

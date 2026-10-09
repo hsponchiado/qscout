@@ -350,7 +350,10 @@ export const scholarships: ScholarshipDefinition[] = [
   },
 ];
 
-export function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
+export function deriveStaticAnswers(profileContext: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
+  // No real saved profile: blank every profile field so nothing resolves (emptyContext's
+  // placeholder studyStage etc. must never be read as facts). Every answer stays "unsure".
+  const context: ScholarshipContext = profileContext.hasProfile ? profileContext : { ...profileContext, studyStage: "", residency: "unsure", academicStanding: "unsure", program: "", year: "", financialNeed: "unsure", eligibilityGroups: [] };
   const stage = context.studyStage;
   const knownStage = stage === "current-undergrad" || stage === "entering-undergrad" || stage === "graduate";
   const hasEligibilityGroup = (context.eligibilityGroups?.length ?? 0) > 0;
