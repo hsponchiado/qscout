@@ -41,6 +41,11 @@ const bare = howToApply(award("Established by a bequest and awarded on the basis
 check("no invented steps", bare.steps.length === 0 && !bare.verified);
 check("default next action", bare.nextAction === "Open the official page for application instructions");
 
+// descriptive sentences are not steps
+const desc = howToApply(award("Recipients are chosen from submitted portfolios. Selection is made by the committee from submitted applications."));
+check("recipient/selection sentences are not steps", desc.steps.length === 0);
+check("no double period in next action", !howToApply(award("x", false)).nextAction.endsWith("."));
+
 // static: General Bursary verified facts
 const gb = scholarships.find((s) => s.id === "general-bursary")!;
 const g = howToApply(gb);

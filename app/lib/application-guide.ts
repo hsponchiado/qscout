@@ -31,7 +31,10 @@ const isCatalogue = (award: CatalogueAward | ScholarshipDefinition): award is Ca
 // "Awards with Separate Application form" is excluded: it appears alongside nomination letters too.
 const studentApply = /\bto apply\b(?!.*separate application form)|\bletters? of application\b|\bstudents? should apply\b|\bapplications? (?:are to be|should be|must be) (?:made|submitted)\b|\bor by application\b|\binstructions for application\b/i;
 const nominationWording = /\bnominat/i;
-const instruction = /\bto apply\b|\bsubmit(?:ted)?\b|\bapplications? (?:are to|should|must|can)\b|\bnominations? (?:forms?|letters?|may|should|must)\b|\bletters? of (?:application|nomination)\b|\binstructions for application\b|\bapplication forms?\b/i;
+const notAStep = /\brecipients?\b|\bselect(?:ed|ion)\b|\bchosen\b/i;
+const instructionWording = /\bto apply\b|\bsubmit(?:ted)?\b|\bapplications? (?:are to|should|must|can)\b|\bnominations? (?:forms?|letters?|may|should|must)\b|\bletters? of (?:application|nomination)\b|\binstructions for application\b|\bapplication forms?\b/i;
+
+const instruction = { test: (s: string) => instructionWording.test(s) && !notAStep.test(s) };
 
 export function applicationType(award: CatalogueAward | ScholarshipDefinition): ApplicationType {
   if (!isCatalogue(award)) return award.applicationType ?? "application";
@@ -44,7 +47,7 @@ export function applicationType(award: CatalogueAward | ScholarshipDefinition): 
 }
 
 const defaultNext: Record<ApplicationType, string> = {
-  automatic: "No application needed. Open the official page to confirm.",
+  automatic: "No application needed. Open the official page to confirm",
   application: "Open the official page for application instructions",
   nomination: "Open the official page for nomination instructions",
   unknown: "Open the official page for application instructions",

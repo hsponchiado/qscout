@@ -95,7 +95,6 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
       </div>
       <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
         <div>
-          <p className={styles.applyNote}><b>How to apply:</b> {scholarship.application}</p>
           <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} /></details>
           <ul className={styles.requirementList}>{scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>
         </div>
