@@ -293,6 +293,8 @@ The catalogue currently provides:
 - requirements collapsed by default; and
 - links from review cards to `/eligibility`.
 
+Mobile (<=640px): the five view tabs wrap as 44px-tall chips (never a hidden horizontal scroller) and sit directly under search, above the sort / how-to-apply / amount selects; tour attributes (`tabs`, `search`, `card`) stay on the same elements. Touch targets are >=44px, body text >=15px, card summaries stay clamped to 3 lines with Requirements revealing the rest, selects set `color-scheme` and explicit option colours for both themes, and the page bottom padding plus safe-area offsets on the chat launcher and theme toggle keep them from covering the last card's actions.
+
 Keep cards visually aligned within a row. Expanding requirements must not make every card expanded by default. Eligibility questions should remain on the `/eligibility` route rather than opening a separate browser window.
 
 ## Eligibility behavior
