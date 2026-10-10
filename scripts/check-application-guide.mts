@@ -69,14 +69,14 @@ for (const s of scholarships) {
   if (!s.steps && s.applicationType !== "automatic") check(`${s.id} steps are its published application text`, h.steps.length === 1 && h.steps[0] === s.application);
 }
 
+// Shared routes (fixtures: real sentences; live counts read-only from the deployed catalogue)
+const formAward = (id: string) => ({ ...award("Founded by the late James H. Stitt, Q.C. Open to all undergraduate students. To apply please submit an Awards with Separate Application form."), id, title: id });
+const named = { ...award("The terms for this award are cross listed with Named General Bursaries, open to Students in Any Faculty and School."), id: "n1", title: "N1" };
 const nn = routeNoteText(routeContext(named, routeGroups([named, { ...named, id: "n2" }]))!);
 check("named bursary note omits verified GB quote", !nn.text.includes(GENERAL_BURSARY_QUOTE) && !nn.text.includes("automatically be considered"));
 check("named bursary note shows its own sentence", !!nn.published?.includes("cross listed with Named General Bursaries"));
 check("static GB note keeps verified quote", routeNoteText(routeContext(gb, routeGroups([named]))!).text.includes(GENERAL_BURSARY_QUOTE));
-check("named bursary type label is Apply when section requires application", applicationType(named) === "unknown" || applicationType(named) === "application");
-// Shared routes (fixtures: real sentences; live counts read-only from the deployed catalogue)
-const formAward = (id: string) => ({ ...award("Founded by the late James H. Stitt, Q.C. Open to all undergraduate students. To apply please submit an Awards with Separate Application form."), id, title: id });
-const named = { ...award("The terms for this award are cross listed with Named General Bursaries, open to Students in Any Faculty and School."), id: "n1", title: "N1" };
+check("named bursary type is unknown (Check the official page), note is context only", applicationType(named) === "unknown");
 check("form route detected", applicationRoute(formAward("a"))?.id === "awards-separate-application-form");
 check("form route quotes published sentence", applicationRoute(formAward("a"))!.sourceQuote.includes("Awards with Separate Application form"));
 check("named bursary route", applicationRoute(named)?.id === "general-bursary-solus" && applicationRoute(named)!.sourceQuote.includes("Named General Bursaries"));
