@@ -1,0 +1,62 @@
+// Run with: npx tsx scripts/check-application-guide.mts
+// Fixtures are real sentences from the live catalogue (qscout.vercel.app/api/scholarships, fetched 2026-10-10).
+import { applicationType, howToApply, GENERIC_SOURCE_URL } from "../app/lib/application-guide.ts";
+import { scholarships } from "../app/lib/scholarships-data.ts";
+import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
+
+let failures = 0;
+function check(name: string, condition: boolean) {
+  if (condition) console.log(`PASS: ${name}`);
+  else { failures++; console.error(`FAIL: ${name}`); }
+}
+
+const award = (details: string, applicationRequired = true): CatalogueAward => ({
+  id: "t", section: "S", title: "T", details, sourceUrl: "https://www.queensu.ca/x#frag", sourceLabel: "Src", applicationRequired,
+});
+
+// automatic: the parser flags awards from the "no application" page sections.
+check("automatic", applicationType(award("Awarded for general proficiency.", false)) === "automatic");
+check("automatic has no steps/docs", howToApply(award("Awarded for general proficiency.", false)).steps.length === 0);
+
+// nomination (real: Mark Pettit, Fred Lamble, Norman Rogers, Margaret Hooey)
+check("nomination forms", applicationType(award("Nomination forms are available from the Department of Mechanical Engineering and must be submitted to the Department by 15 April.")) === "nomination");
+check("nominations submitted", applicationType(award("Nominations should be submitted to the School of Kinesiology and Health Studies by a date to be announced each year.")) === "nomination");
+check("nomination letters beside separate-form sentence", applicationType(award("Nomination letters should be submitted to the Office of the Registrar, Financial Aid and Awards by 1 February. To apply please submit an Awards with Separate Application form.")) === "nomination");
+
+// application (real: Stitt, Strive, Dyer, Atherton, Atkinson)
+check("to apply, submit form", applicationType(award("Competitive poems must be submitted to the Associate University Registrar (Financial Aid and Awards) by 1 February. To apply please submit an Awards with Separate Application form.")) === "application");
+check("application beats nominated", applicationType(award("To apply, submit a letter of application, resume, and no more than three letters of reference to the Associate University Registrar (Financial Aid and Awards) by 1 February. Candidates can also be nominated and must provide the same information.")) === "application");
+check("letters of application to departments", applicationType(award("Letters of application must be submitted by 15 April to the Heads of the Department of Chemical Engineering or Chemistry who will then forward nominations to their respective Scholarship Committee.")) === "application");
+check("applications should be made", applicationType(award("Applications should be made by March 31 to the Advisor for Engineering Physics, who will make the nominations on behalf of the Department.")) === "application");
+
+// unknown: application-required section but no instruction or nomination wording.
+check("unknown", applicationType(award("Established by a bequest and awarded on the basis of financial need.")) === "unknown");
+
+// steps come only from published sentences
+const strive = howToApply(award("To apply, submit a letter of application, resume, and no more than three letters of reference to the Associate University Registrar (Financial Aid and Awards) by 1 February."));
+check("steps quoted from text", strive.steps.length === 1 && strive.steps[0].startsWith("To apply, submit a letter"));
+check("documents carry evidence", strive.documents.some((d) => d.label === "Resume or CV" && !!d.evidence));
+check("catalogue destination keeps fragment", strive.destination.url === "https://www.queensu.ca/x#frag");
+const bare = howToApply(award("Established by a bequest and awarded on the basis of financial need."));
+check("no invented steps", bare.steps.length === 0 && !bare.verified);
+check("default next action", bare.nextAction === "Open the official page for application instructions");
+
+// static: General Bursary verified facts
+const gb = scholarships.find((s) => s.id === "general-bursary")!;
+const g = howToApply(gb);
+check("general bursary destination", g.destination.url === "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/general-bursary");
+check("general bursary SOLUS steps", g.steps[0].includes("SOLUS") && g.steps[1].includes("Online Award Applications"));
+check("general bursary deadlines", g.steps[2].includes("October 31") && g.steps[2].includes("February 15") && g.steps[2].includes("August 4"));
+check("general bursary type", g.type === "application" && g.verified);
+check("automatic static", applicationType(scholarships.find((s) => s.id === "automatic-awards")!) === "automatic");
+check("athletic static unknown", applicationType(scholarships.find((s) => s.id === "athletic-awards")!) === "unknown");
+
+// static awards without a verified page stay on the generic page; unverified ones have no steps
+for (const s of scholarships) {
+  const h = howToApply(s);
+  if (!s.sourceUrl) check(`${s.id} generic label`, h.destination.url === GENERIC_SOURCE_URL && h.destination.label === "Queen’s Scholarships & Awards page");
+  if (!s.steps) check(`${s.id} no invented steps`, h.steps.length === 0);
+}
+
+if (failures > 0) { console.error(`${failures} check(s) failed`); process.exit(1); }
+console.log("All application-guide checks passed");

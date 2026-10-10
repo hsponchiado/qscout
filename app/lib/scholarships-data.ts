@@ -28,6 +28,11 @@ export type ScholarshipDefinition = {
   evaluate: (answers: Record<string, AnswerValue>) => Evaluation;
   sourceUrl?: string;
   sourceLabel?: string;
+  /** Defaults to "application". */
+  applicationType?: "automatic" | "nomination" | "application" | "unknown";
+  /** Published application steps; leave unset unless taken from the official page. */
+  steps?: string[];
+  documents?: string[];
 };
 
 export function statusText(status: EvaluationStatus) {
@@ -65,6 +70,15 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "A non-repayable grant for current students who demonstrate financial need during their study period.",
     value: "Amount varies",
     application: "A new application is required each academic year through the Queen’s financial-aid application process.",
+    sourceUrl: "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/general-bursary",
+    sourceLabel: "View official General Bursary page",
+    steps: [
+      "Log into the SOLUS Student Centre and open the Financial Aid tile.",
+      "Choose Online Award Applications, then “Queens General Bursary Application” (or “Queen’s Summer General Bursary Application”).",
+      "Submit by the deadline: October 31 (Fall; Fall/Winter; Fall/Winter/Summer), February 15 (Winter; Winter/Summer), or August 4 (Summer term, undergraduate and first-term Education only).",
+      "Apply again every year: the bursary is not renewed automatically, and incomplete or late applications are not considered.",
+    ],
+    documents: ["Budget of costs and resources for the study period"],
     requirements: [
       "Currently enrolled in a Queen’s degree program; full-time students are eligible and part-time students are assessed individually.",
       "Demonstrate financial need through a study-period budget covering resources and educational and living costs.",
@@ -93,6 +107,13 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "Need-based bursaries for students entering their first year of a first-entry undergraduate degree.",
     value: "Varies by award",
     application: "One Financial Aid and Awards Profile is used to consider eligible admission bursaries.",
+    sourceUrl: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries",
+    sourceLabel: "View official Admission Bursaries page",
+    steps: [
+      "Complete a Financial Aid and Awards Profile in SOLUS. It is the single application for all Queen’s need-based undergraduate admission bursaries.",
+      "Students applying for an Admission Bursary should also apply for government student financial aid.",
+    ],
+    documents: ["Financial Aid and Awards Profile (SOLUS)"],
     requirements: [
       "Entering post-secondary studies for the first time.",
       "Entering first year of a full-time undergraduate degree in September or an eligible first-year program.",
@@ -120,6 +141,10 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "A need-based admission route for entering first-year students who identify with an underserved or underrepresented group.",
     value: "Varies by award",
     application: "Complete the applicable Financial Aid and Awards or Commitment Scholars application by its deadline.",
+    sourceUrl: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries",
+    sourceLabel: "View official Admission Bursaries page",
+    steps: ["Complete a Financial Aid and Awards Profile in SOLUS. Through it, Queen’s considers students for the Commitment Bursary (among other admission bursaries)."],
+    documents: ["Financial Aid and Awards Profile (SOLUS)"],
     requirements: [
       "Entering first year of a first-entry undergraduate degree program.",
       "Demonstrate financial need.",
@@ -145,6 +170,7 @@ export const scholarships: ScholarshipDefinition[] = [
     label: "Merit-based funding",
     summary: "Some admission and in-course awards are awarded automatically from academic and admission information.",
     value: "Varies by award",
+    applicationType: "automatic",
     application: "No separate application for automatic awards. QScout will show the conditions to watch for and where the award normally appears.",
     requirements: [
       "Be admitted to or currently studying in an eligible undergraduate program.",
@@ -195,6 +221,7 @@ export const scholarships: ScholarshipDefinition[] = [
     label: "Student athletes",
     summary: "Athletics-related awards for eligible students participating in Queen’s inter-university sport.",
     value: "Varies by award",
+    applicationType: "unknown",
     application: "Many athletic awards have no separate student application; selection is handled with Athletics and Recreation and Financial Aid.",
     requirements: [
       "Be a current student eligible to participate in Queen’s inter-university athletics.",

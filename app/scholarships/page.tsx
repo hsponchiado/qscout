@@ -9,6 +9,8 @@ import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/p
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline, isDeadlinePassed, resolveDeadlineDate } from "../lib/deadline";
 import { downloadDeadlineIcs } from "../lib/ics";
+import { applicationTypeLabel, howToApply } from "../lib/application-guide";
+import HowToApply from "../components/HowToApply";
 import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
   catalogueEligibility,
@@ -47,7 +49,6 @@ type ScholarshipListItem =
   | { kind: "static"; scholarship: ScholarshipDefinition }
   | { kind: "catalogue"; award: CatalogueAward };
 
-const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
 function eligibilityHref(kind: "static" | "catalogue", id: string) {
   return `/eligibility?kind=${kind}&id=${encodeURIComponent(id)}`;
@@ -72,6 +73,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
   const deadlineDate = deadlineText ? resolveDeadlineDate(deadlineText) : null;
   const [open, setOpen] = useState(false);
   const panelId = `requirements-static-${scholarship.id}`;
+  const guide = howToApply(scholarship);
 
   return <article id={`card-static-${scholarship.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(evaluation.status)}${isGlowing ? ` ${styles.rowGlow}` : ""}${passedDeadline ? ` ${styles.rowClosed}` : ""}`}>
     <StatusMark status={evaluation.status} />
@@ -87,13 +89,14 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
         {!passedDeadline && evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
-        {!passedDeadline && evaluation.status === "match" && <a className={styles.actionLink} href={scholarship.sourceUrl ?? officialScholarshipsUrl} target="_blank" rel="noreferrer">{scholarship.sourceLabel ?? "View official Queen’s scholarship page"} <ExternalLink size={13} /></a>}
+        {!passedDeadline && evaluation.status === "match" && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>}
         {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
-        {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: officialScholarshipsUrl })}><CalendarPlus size={13} />Add to calendar</button>}
+        {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: guide.destination.url })}><CalendarPlus size={13} />Add to calendar</button>}
       </div>
       <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
         <div>
           <p className={styles.applyNote}><b>How to apply:</b> {scholarship.application}</p>
+          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} /></details>
           <ul className={styles.requirementList}>{scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>
         </div>
       </div>
@@ -121,6 +124,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
   const deadlineDate = deadlineText ? resolveDeadlineDate(deadlineText) : null;
   const [open, setOpen] = useState(false);
   const panelId = `requirements-catalogue-${award.id}`;
+  const guide = howToApply(award);
 
   return <article id={`card-catalogue-${award.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(evaluation.status)}${isGlowing ? ` ${styles.rowGlow}` : ""}${passedDeadline ? ` ${styles.rowClosed}` : ""}`}>
     <StatusMark status={evaluation.status} />
@@ -136,7 +140,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
         {!passedDeadline && evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
-        {!passedDeadline && evaluation.status === "match" && <a className={styles.actionLink} href={award.sourceUrl} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={13} /></a>}
+        {!passedDeadline && evaluation.status === "match" && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={13} /></a>}
         {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("catalogue", award.id), title: award.title, date: deadlineDate, sourceUrl: award.sourceUrl })}><CalendarPlus size={13} />Add to calendar</button>}
       </div>
       <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
@@ -154,6 +158,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
               ))}
             </ul>
           </>}
+          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} /></details>
           <p className={styles.fullText}>{award.details}</p>
         </div>
       </div>
