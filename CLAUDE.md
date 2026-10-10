@@ -122,6 +122,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | `app/lib/reminder-email.ts` | Reminder email content and Resend send call |
 | `app/lib/saved-scholarships.ts` | Supabase-backed saved-scholarship persistence |
 | `app/lib/deadline.ts` | Best-effort deadline extraction, sort-key, and date-resolution helpers |
+| `app/lib/award-facts.ts` | Pure per-award facts for `/scholarships`: deadline status (`Open`/`Closed`/`Date unconfirmed`, judged with `academicYearDeadline`, never rolled forward), cycle label ("2026–27 cycle", Sept–Aug), published-amount parsing (largest `$` figure in published text, so a range sits in its upper-bound bucket; "Amount varies"/absent → "Amount not published"), provenance ("From the published description"; "Verified on official page" only for static awards with curated `steps`), and the General Bursary's hand-verified Oct 31 / Feb 15 / Aug 4 cycles. This is the single source of truth for "Closed"; the card dim/sink, sort, and Add-to-calendar gate all read it. Self-checked by `scripts/check-award-facts.mts` (`npx tsx`) |
 | `app/lib/ics.ts` | Pure builder for a single RFC 5545 `.ics` all-day calendar event from a saved award's resolved deadline — never invents a time-of-day, discloses in the event description that the deadline is QScout's best-effort extraction, not an official confirmation. Self-checked by `scripts/check-ics.mts` |
 | `app/lib/profile.ts` | Supabase profile loading and saving, including legacy-schema fallback |
 | `app/lib/scholarship-profile.ts` | Shared scholarship profile options and types |
@@ -285,6 +286,7 @@ The catalogue currently provides:
 - Recommended, All routes, Strong matches, Needs review, and Saved filters;
 - a Saved tab sorted by best-effort deadline, then match status;
 - an "Add to calendar" action on each saved award's card (Saved tab only), downloading a single `.ics` file for the award's resolved deadline as an all-day event — shown only when the deadline text resolves to an actual parseable date (`app/lib/deadline.ts`'s `resolveDeadlineDate`), never for a deadline mention QScout couldn't confidently parse;
+- a Sort control (Best match / Deadline soonest: Open by date, then Date unconfirmed, then Closed) and filters for application type (`applicationType`, "unknown" shown as "Check the official page") and published amount; the rail shows "Catalogue fetched <date>" while each card shows its own provenance;
 - six scholarships per page;
 - a three-column desktop grid with responsive smaller layouts;
 - strong matches sorted before review items;
@@ -429,6 +431,8 @@ For UI or matching changes, also manually verify the relevant flows:
 24. For changes to `/tracker` or `app/lib/tracker.ts`: run `npx tsx scripts/check-tracker.mts`, then on localhost with a few saved awards (one with a passed deadline, one with none) confirm the month groups and order, that the passed one reads Missed, that a stage change survives a reload, and that Result only saves once Awarded / Not awarded is picked.
 
 24a. For changes to `app/lib/application-guide.ts`, `HowToApply.tsx`, or the static awards' `steps`/`documents`/`sourceUrl`: run `npx tsx scripts/check-application-guide.mts`, and manually confirm the General Bursary's How to apply shows the verified SOLUS path (Student Centre, Financial Aid tile, Online Award Applications) and the Oct 31 / Feb 15 / Aug 4 deadlines, on both `/eligibility` and its card.
+
+24. For changes to `app/lib/award-facts.ts` or the card deadline/sort/filter UI: run `npx tsx scripts/check-award-facts.mts`.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 

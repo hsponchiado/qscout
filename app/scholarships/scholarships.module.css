@@ -169,3 +169,12 @@
   /* The deep-link ring degrades to a static visible ring, never to nothing. */
   .rowGlow{outline-color:var(--led-violet)}
 }
+.controls{display:grid;gap:8px;margin:10px 0 12px}
+.controls label{display:grid;gap:3px;font:500 11px 'DM Sans',sans-serif;color:var(--led-muted);text-transform:uppercase;letter-spacing:.06em}
+.controls select{width:100%;background:transparent;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:7px 9px;font:400 13px 'DM Sans',sans-serif;color:var(--led-ink);text-transform:none;letter-spacing:0}
+.controls select:focus-visible{border-color:var(--led-violet);box-shadow:0 0 0 3px var(--led-violet-soft);outline:none}
+.deadlineFact{margin:4px 0 0;max-width:230px}
+.deadlineLine{font:500 12.5px/1.4 'DM Sans',sans-serif;color:var(--led-ink);margin:0}
+.deadlineOpen b{color:var(--led-green)}
+.deadlineMeta{font:400 11px/1.4 'DM Sans',sans-serif;color:var(--led-muted);margin:2px 0 0}
+@media (max-width:760px){.controls{grid-template-columns:repeat(3,1fr)}.deadlineFact{max-width:none}}
