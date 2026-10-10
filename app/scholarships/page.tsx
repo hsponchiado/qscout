@@ -11,7 +11,7 @@ import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarshi
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { amountBucketLabel, awardFacts, deadlineSoonestCompare, type AmountBucket, type AwardFacts } from "../lib/award-facts";
 import { downloadDeadlineIcs } from "../lib/ics";
-import { applicationType, applicationTypeLabel, howToApply, type ApplicationType } from "../lib/application-guide";
+import { applicationType, applicationTypeLabel, howToApply, routeContext, type ApplicationType } from "../lib/application-guide";
 import HowToApply from "../components/HowToApply";
 import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
@@ -71,7 +71,7 @@ function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
 }
 
-function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineText, facts, actionHint, isGlowing, isFirstCard }: { scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; facts: AwardFacts; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
+function ScholarshipCard({ catalogue, scholarship, answers, saved, onToggleSave, deadlineText, facts, actionHint, isGlowing, isFirstCard }: { catalogue: CatalogueAward[]; scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; facts: AwardFacts; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
   const evaluation = scholarship.evaluate(answers);
   const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
   const passedDeadline = facts.deadline.status === "Closed";
@@ -99,7 +99,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
       </div>
       <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
         <div>
-          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} /></details>
+          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} routeInfo={routeContext(scholarship, catalogue)} /></details>
           <ul className={styles.requirementList}>{scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>
         </div>
       </div>
@@ -128,7 +128,7 @@ function eligibilityPhrase(status: EvaluationStatus) {
   return status === "match" ? "You appear eligible" : "Possibly eligible — needs more information";
 }
 
-function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineText, facts, actionHint, isGlowing, isFirstCard }: { award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; facts: AwardFacts; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
+function CatalogueCard({ catalogue, award, context, answers, saved, onToggleSave, deadlineText, facts, actionHint, isGlowing, isFirstCard }: { catalogue: CatalogueAward[]; award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; facts: AwardFacts; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
   const likelyEligible = initiallyLooksEligible(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
@@ -173,7 +173,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
               ))}
             </ul>
           </>}
-          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} /></details>
+          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} routeInfo={routeContext(award, catalogue)} /></details>
           <p className={styles.fullText}>{award.details}</p>
         </div>
       </div>
@@ -476,8 +476,8 @@ export default function ScholarshipMatchesPage() {
             const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
             const facts = itemFacts(item);
             return item.kind === "static"
-              ? <ScholarshipCard key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} facts={facts} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
-              : <CatalogueCard key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} facts={facts} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
+              ? <ScholarshipCard catalogue={catalogue} key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} facts={facts} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
+              : <CatalogueCard catalogue={catalogue} key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} facts={facts} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
           })}</div>
 
           {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">

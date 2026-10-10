@@ -1,6 +1,6 @@
 // Run with: npx tsx scripts/check-application-guide.mts
 // Fixtures are real sentences from the live catalogue (qscout.vercel.app/api/scholarships, fetched 2026-10-10).
-import { applicationType, howToApply, GENERIC_SOURCE_URL } from "../app/lib/application-guide.ts";
+import { applicationType, howToApply, applicationRoute, routeGroups, routeContext, GENERAL_BURSARY_QUOTE, GENERIC_SOURCE_URL } from "../app/lib/application-guide.ts";
 import { scholarships } from "../app/lib/scholarships-data.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 
@@ -68,6 +68,31 @@ for (const s of scholarships) {
   if (!s.sourceUrl) check(`${s.id} generic label`, h.destination.url === GENERIC_SOURCE_URL && h.destination.label === "Queen’s Scholarships & Awards page");
   if (!s.steps && s.applicationType !== "automatic") check(`${s.id} steps are its published application text`, h.steps.length === 1 && h.steps[0] === s.application);
 }
+
+// Shared routes (fixtures: real sentences; live counts read-only from the deployed catalogue)
+const formAward = (id: string) => ({ ...award("Founded by the late James H. Stitt, Q.C. Open to all undergraduate students. To apply please submit an Awards with Separate Application form."), id, title: id });
+const named = { ...award("The terms for this award are cross listed with Named General Bursaries, open to Students in Any Faculty and School."), id: "n1", title: "N1" };
+check("form route detected", applicationRoute(formAward("a"))?.id === "awards-separate-application-form");
+check("form route quotes published sentence", applicationRoute(formAward("a"))!.sourceQuote.includes("Awards with Separate Application form"));
+check("named bursary route", applicationRoute(named)?.id === "general-bursary-solus" && applicationRoute(named)!.sourceQuote.includes("Named General Bursaries"));
+check("no route wording -> null", applicationRoute(award("Established by a bequest and awarded on the basis of financial need.")) === null);
+check("static non-bursary -> null", applicationRoute(scholarships.find((s) => s.id === "bill-7-award")!) === null);
+check("General Bursary relationship", applicationRoute(gb)?.sourceQuote === GENERAL_BURSARY_QUOTE && applicationRoute(gb)!.explanation.includes("changes only the award’s name, not its value"));
+const grouped = routeGroups([formAward("a"), formAward("b"), award("Plain.")]);
+check("group of 2 kept", grouped.get("awards-separate-application-form")?.length === 2);
+check("group of 1 dropped", routeGroups([formAward("a"), award("Plain.")]).size === 0);
+check("routeContext excludes self", routeContext(formAward("a"), [formAward("a"), formAward("b")])!.others.map((o) => o.id).join() === "b");
+check("routeContext null for lone form award", routeContext(formAward("a"), [formAward("a")]) === null);
+check("General Bursary context lists named bursaries", routeContext(gb, [named, { ...named, id: "n2" }])!.others.length === 2);
+
+try {
+  const live: CatalogueAward[] = (await (await fetch("https://qscout.vercel.app/api/scholarships")).json()).scholarships;
+  const g = routeGroups(live);
+  console.log(`live: ${live.length} awards; form=${g.get("awards-separate-application-form")?.length ?? 0}, named-bursary=${g.get("general-bursary-solus")?.length ?? 0}`);
+  check("live: form group exists", (g.get("awards-separate-application-form")?.length ?? 0) >= 2);
+  check("live: every route has published quote", live.every((a) => { const r = applicationRoute(a); return !r || a.details.includes(r.sourceQuote); }));
+  check("live: non-route awards exist", live.some((a) => applicationRoute(a) === null));
+} catch (e) { console.warn(`live catalogue unreachable, skipped: ${e}`); }
 
 if (failures > 0) { console.error(`${failures} check(s) failed`); process.exit(1); }
 console.log("All application-guide checks passed");

@@ -78,3 +78,46 @@ export function howToApply(award: CatalogueAward | ScholarshipDefinition): HowTo
     verified: (award.steps?.length ?? 0) > 0,
   };
 }
+
+export const GENERAL_BURSARY_QUOTE = "By submitting a General Bursary application, you will automatically be considered for named general bursaries.";
+
+export type ApplicationRoute = { id: "awards-separate-application-form" | "general-bursary-solus"; label: string; explanation: string; sourceQuote: string };
+
+const separateForm = /Awards with Separate Application form/i;
+const namedGeneral = /cross[- ]listed with Named General Bursaries/i;
+
+/** The shared route an award's published text names, or null. Never guessed from anything but that text. */
+export function applicationRoute(award: CatalogueAward | ScholarshipDefinition): ApplicationRoute | null {
+  if (!isCatalogue(award)) {
+    return award.id === "general-bursary"
+      ? { id: "general-bursary-solus", label: "General Bursary application", explanation: "One application also considers you for named general bursaries. A named bursary changes only the award’s name, not its value.", sourceQuote: GENERAL_BURSARY_QUOTE }
+      : null;
+  }
+  const quote = (re: RegExp) => catalogueRequirementSentences(award).find((s) => re.test(s));
+  const form = quote(separateForm);
+  if (form) return { id: "awards-separate-application-form", label: "Awards with Separate Application form", explanation: "Each award is still assessed separately; the form doesn’t guarantee more than one award.", sourceQuote: form };
+  const named = quote(namedGeneral);
+  if (named) return { id: "general-bursary-solus", label: "General Bursary application", explanation: "This is a named general bursary: the General Bursary application also considers you for it. A named bursary changes only the award’s name, not its value.", sourceQuote: named };
+  return null;
+}
+
+/** Catalogue awards grouped by shared route id; only groups of 2+. */
+export function routeGroups(awards: CatalogueAward[]): Map<string, CatalogueAward[]> {
+  const groups = new Map<string, CatalogueAward[]>();
+  for (const a of awards) {
+    const r = applicationRoute(a);
+    if (r) groups.set(r.id, [...(groups.get(r.id) ?? []), a]);
+  }
+  for (const [id, list] of groups) if (list.length < 2) groups.delete(id);
+  return groups;
+}
+
+export type RouteContext = { route: ApplicationRoute; others: { id: string; title: string }[] };
+
+/** The route plus the other catalogue awards sharing it (for the static General Bursary: the named bursaries). */
+export function routeContext(award: CatalogueAward | ScholarshipDefinition, catalogue: CatalogueAward[]): RouteContext | null {
+  const route = applicationRoute(award);
+  if (!route) return null;
+  const others = (routeGroups(catalogue).get(route.id) ?? []).filter((a) => !isCatalogue(award) || a.id !== award.id).map(({ id, title }) => ({ id, title }));
+  return route.id === "general-bursary-solus" || others.length > 0 ? { route, others } : null;
+}
