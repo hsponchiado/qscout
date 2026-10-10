@@ -1,6 +1,7 @@
 // Server-only: calls the auth_throttle RPC via the service-role client. Never import
 // this file from a "use client" component or any code that could end up in a browser
-// bundle -- client code requests codes through the /api/auth/send-otp route instead.
+// bundle -- client code requests codes through /api/auth/send-otp and reset links through
+// /api/auth/send-reset instead.
 import { getSupabaseAdminClient } from "./supabase-admin";
 
 export const OTP_EMAIL_LIMIT = 5;
@@ -17,6 +18,15 @@ export function emailThrottleIdentifier(email: string) {
 
 export function ipThrottleIdentifier(ip: string) {
   return `email-otp-ip:${ip}`;
+}
+
+// Password-reset requests get their own namespace so they never spend sign-up budget.
+export function resetEmailThrottleIdentifier(email: string) {
+  return `email-reset:${normalizeEmail(email)}`;
+}
+
+export function resetIpThrottleIdentifier(ip: string) {
+  return `email-reset-ip:${ip}`;
 }
 
 export type ThrottleResult = { allowed: boolean; retryAfterSeconds: number };

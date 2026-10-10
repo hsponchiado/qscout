@@ -9,6 +9,8 @@ import {
   OTP_EMAIL_LIMIT,
   OTP_IP_LIMIT,
   OTP_WINDOW_SECONDS,
+  resetEmailThrottleIdentifier,
+  resetIpThrottleIdentifier,
 } from "../app/lib/auth-throttle.ts";
 
 let failures = 0;
@@ -39,6 +41,16 @@ check(
   OTP_IP_LIMIT > OTP_EMAIL_LIMIT
 );
 check("the throttle window is a positive number of seconds", OTP_WINDOW_SECONDS > 0);
+check(
+  "password-reset identifiers use their own namespace, so resets never spend sign-up budget",
+  resetEmailThrottleIdentifier("a@queensu.ca") !== emailThrottleIdentifier("a@queensu.ca") &&
+    resetIpThrottleIdentifier("1.2.3.4") !== ipThrottleIdentifier("1.2.3.4") &&
+    resetEmailThrottleIdentifier("1.2.3.4") !== resetIpThrottleIdentifier("1.2.3.4")
+);
+check(
+  "resetEmailThrottleIdentifier normalizes the email",
+  resetEmailThrottleIdentifier(" A@QueensU.ca ") === resetEmailThrottleIdentifier("a@queensu.ca")
+);
 
 // The counter is only an honest rate limit while spending it requires actually sending
 // mail. Two ways that pairing can silently break: the send route stops consuming budget
@@ -56,6 +68,17 @@ check(
   throttledAt !== -1 && signUpAt !== -1 && throttledAt < signUpAt
 );
 
+const SEND_RESET_ROUTE = "app/api/auth/send-reset/route.ts";
+const sendResetSource = readFileSync(SEND_RESET_ROUTE, "utf8");
+const resetThrottledAt = sendResetSource.indexOf("checkThrottle(");
+const resetSentAt = sendResetSource.indexOf("auth.resetPasswordForEmail(");
+check(`${SEND_RESET_ROUTE} uses the reset namespace`, /resetEmailThrottleIdentifier\(/.test(sendResetSource) && /resetIpThrottleIdentifier\(/.test(sendResetSource));
+check(
+  `${SEND_RESET_ROUTE} consumes the throttle before sending the reset link`,
+  resetThrottledAt !== -1 && resetSentAt !== -1 && resetThrottledAt < resetSentAt
+);
+check(`${SEND_RESET_ROUTE} redirects the link to /reset-password`, /redirectTo:\s*`\$\{getSiteUrl\(\)\}\/reset-password`/.test(sendResetSource));
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -70,6 +93,14 @@ const bypassers = sourceFiles("app").filter(
 check(
   `no file outside ${SEND_OTP_ROUTE} calls auth.signUp()/auth.resend() directly${bypassers.length ? ` (found: ${bypassers.join(", ")})` : ""}`,
   bypassers.length === 0
+);
+
+const resetBypassers = sourceFiles("app").filter(
+  (path) => path !== SEND_RESET_ROUTE && /resetPasswordForEmail\(/.test(readFileSync(path, "utf8"))
+);
+check(
+  `no file outside ${SEND_RESET_ROUTE} calls resetPasswordForEmail() directly${resetBypassers.length ? ` (found: ${resetBypassers.join(", ")})` : ""}`,
+  resetBypassers.length === 0
 );
 
 if (failures > 0) {

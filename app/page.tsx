@@ -62,7 +62,7 @@ export default function HomePage() {
   const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [greeting, setGreeting] = useState("Good morning");
-  const [authMode, setAuthMode] = useState<"teaser" | "sign-up" | "sign-in">("teaser");
+  const [authMode, setAuthMode] = useState<"teaser" | "sign-up" | "sign-in" | "forgot">("teaser");
   const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "offline">("loading");
   const [catalogueFetchedAt, setCatalogueFetchedAt] = useState<string | null>(null);
@@ -88,6 +88,8 @@ export default function HomePage() {
   useEffect(() => {
     const parsed = parsePostAuth(window.location.search);
     if (parsed) { setPostAuth(parsed); setAuthMode("sign-in"); }
+    // /reset-password's "request a new link" button lands here.
+    else if (new URLSearchParams(window.location.search).get("auth") === "forgot") setAuthMode("forgot");
   }, []);
 
   useEffect(() => {
