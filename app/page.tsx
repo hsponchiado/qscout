@@ -12,7 +12,8 @@ import { claimLocalScholarshipData, getSupabaseClient, loadProfile, markTourSeen
 import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { extractDeadline, isDeadlinePassed } from "./lib/deadline";
+import { extractDeadline } from "./lib/deadline";
+import { awardFacts } from "./lib/award-facts";
 import { deadlineRows, matchReasons, newMatchRows, pickOfTheDay, questionQueue, rankHomeAwards, recommendedAwards, MAX_ROWS, type ActionRow, type HomeAward, type QuestionCard, type SavedAwardInput } from "./lib/home-actions";
 import { MatchHero } from "./components/home/MatchHero";
 import { TodaysPick } from "./components/home/TodaysPick";
@@ -130,8 +131,8 @@ export default function HomePage() {
     : emptyContext, [profile]);
 
   // Awards whose deadline has passed this academic year are left out of every home block.
-  const openScholarships = useMemo(() => scholarships.filter((s) => !isDeadlinePassed(extractDeadline(`${s.application} ${s.requirements.join(" ")}`), today)), [today]);
-  const openCatalogue = useMemo(() => catalogue.filter((award) => !isDeadlinePassed(extractDeadline(award.details), today)), [catalogue, today]);
+  const openScholarships = useMemo(() => scholarships.filter((s) => awardFacts(s, today).deadline.status !== "Closed"), [today]);
+  const openCatalogue = useMemo(() => catalogue.filter((award) => awardFacts(award, today).deadline.status !== "Closed"), [catalogue, today]);
 
   const staticEvaluated = useMemo(() => {
     const defaults = deriveStaticAnswers(context);
@@ -212,7 +213,8 @@ export default function HomePage() {
 
     const saved = savedRefs.flatMap((ref): SavedAwardInput[] => {
       const deadlineText = deadlineTextFor(ref.kind, ref.id);
-      if (!deadlineText || isDeadlinePassed(deadlineText, today)) return [];
+      const savedAward = ref.kind === "static" ? scholarships.find((item) => item.id === ref.id) : catalogue.find((item) => item.id === ref.id);
+      if (!deadlineText || !savedAward || awardFacts(savedAward, today).deadline.status === "Closed") return [];
       const title = ref.kind === "static" ? scholarships.find((s) => s.id === ref.id)?.title : catalogue.find((a) => a.id === ref.id)?.title;
       if (!title) return [];
       return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];

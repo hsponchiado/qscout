@@ -1,6 +1,7 @@
 // Pure derivation behind /tracker. No fetch, no window, no React: app/tracker/page.tsx loads the
 // data and passes it in. Self-checked by scripts/check-tracker.mts.
 import { academicYearDeadline, isDeadlinePassed } from "./deadline";
+import type { DeadlineFacts } from "./award-facts";
 import type { ApplicationStatus } from "./saved-scholarships";
 
 export type TrackerStage = "to-apply" | "drafting" | "submitted" | "result";
@@ -27,6 +28,8 @@ export type TrackerAwardInput = {
   status: ApplicationStatus;
   title: string;
   deadlineText: string | null;
+  /** When given (award-facts), its date and Open/Closed status replace the parsed deadlineText, so every page agrees. */
+  deadlineFacts?: DeadlineFacts;
   officialUrl: string;
   description: string[]; // the award's published wording, shown when the student starts applying
   materials: string[]; // ApplicationMaterial ids (catalogue-matching.ts) the published text mentions
@@ -45,8 +48,8 @@ export function trackerRows(awards: TrackerAwardInput[], today: Date): TrackerRo
   return awards
     .map((award) => {
       const stage = stageOf(award.status);
-      const deadline = academicYearDeadline(award.deadlineText, today);
-      const passed = isDeadlinePassed(award.deadlineText, today);
+      const deadline = award.deadlineFacts ? award.deadlineFacts.date : academicYearDeadline(award.deadlineText, today);
+      const passed = award.deadlineFacts ? award.deadlineFacts.status === "Closed" : isDeadlinePassed(award.deadlineText, today);
       return {
         ...award,
         key: `${award.kind}:${award.id}`,

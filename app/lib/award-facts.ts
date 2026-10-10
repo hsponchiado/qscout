@@ -24,6 +24,8 @@ export type DeadlineFacts = {
   verified: boolean;
   /** Other verified cycles, for display only. */
   others?: string;
+  /** Shown when Closed and the next window is known from verified facts. */
+  note?: string;
 };
 
 export type AwardFacts = {
@@ -61,16 +63,28 @@ function generalBursaryDeadline(today: Date): DeadlineFacts {
   const dates = GENERAL_BURSARY_CYCLES.map((c) => ({ ...c, date: new Date(c.month >= 8 ? yearStart : yearStart + 1, c.month, c.day) }))
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const next = dates.find((c) => c.date >= startOfDay(today)) ?? dates[dates.length - 1];
-  return { ...factsFor(next.date, today, true), others: dates.filter((c) => c !== next).map((c) => `${shortDate(c.date)} (${c.name})`).join(", ") };
+  const afterAll = next.date < startOfDay(today);
+  const note = afterAll ? "Closed · next application opens early September (deadline Oct 31)" : undefined;
+  return { ...factsFor(next.date, today, true), note, others: dates.filter((c) => c !== next).map((c) => `${shortDate(c.date)} (${c.name})`).join(", ") };
 }
 
+// Sentences that state a threshold or condition rather than the award's value.
+const thresholdSentence = /\b(?:minimum|at least|income|gpa|average|no more than|not exceed)\b|\bfunding of\b/i;
+const valueWord = /\b(?:award|valued|value|worth|prize|bursary|scholarship|receive|each)\b/i;
+
 /**
- * Dollar amounts from published text only. A range ("$1,000 to $3,500") or several figures resolve to the
- * largest, so a range sits in the bucket of its upper bound. "Amount varies" and no figure give null.
+ * Dollar amounts from published text only. Sentences stating a threshold (minimum, at least, income,
+ * GPA, average, "funding of") are skipped. Among the rest, figures in sentences that talk about the
+ * award's value/prize are preferred; the largest of the chosen figures wins, so a range ("$1,000 to
+ * $3,500") sits in its upper bound's bucket. Ceiling: a keyword heuristic, so a value sentence that
+ * also names an unrelated larger figure could still win; "Amount varies" and no figure give null.
  */
 export function parseAmount(text: string | null | undefined): number | null {
-  const figures = [...(text ?? "").matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => n > 0);
-  return figures.length ? Math.max(...figures) : null;
+  const sentences = (text ?? "").split(/(?<=[.!?])\s+/).filter((s) => !thresholdSentence.test(s));
+  const figures = (list: string[]) => list.flatMap((s) => [...s.matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")))).filter((n) => n > 0);
+  const preferred = figures(sentences.filter((s) => valueWord.test(s)));
+  const all = preferred.length ? preferred : figures(sentences);
+  return all.length ? Math.max(...all) : null;
 }
 
 export function amountBucket(amount: number | null): AmountBucket {

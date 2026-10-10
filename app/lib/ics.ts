@@ -19,14 +19,16 @@ function escapeIcsText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\r\n|\r|\n/g, "\\n");
 }
 
-export type IcsEventInput = { id: string; title: string; date: Date; sourceUrl: string };
+export type IcsEventInput = { id: string; title: string; date: Date; sourceUrl: string; /** Date was read from the official page, not extracted from description text. */ verified?: boolean };
 
 export function buildIcsEvent(input: IcsEventInput): string {
-  const { id, title, date, sourceUrl } = input;
+  const { id, title, date, sourceUrl, verified } = input;
   const start = formatIcsDate(date);
   const end = formatIcsDate(addDays(date, 1));
   const description = escapeIcsText(
-    `QScout's best-effort deadline, extracted from this award's published description -- not an official confirmation. Always confirm the real deadline on the official page: ${sourceUrl}`
+    verified
+      ? `Deadline taken from the official page. Always confirm the current dates on the official page: ${sourceUrl}`
+      : `QScout's best-effort deadline, extracted from this award's published description -- not an official confirmation. Always confirm the real deadline on the official page: ${sourceUrl}`
   );
   const lines = [
     "BEGIN:VCALENDAR",

@@ -178,3 +178,4 @@
 .deadlineOpen b{color:var(--led-green)}
 .deadlineMeta{font:400 11px/1.4 'DM Sans',sans-serif;color:var(--led-muted);margin:2px 0 0}
 @media (max-width:760px){.controls{grid-template-columns:repeat(3,1fr)}.deadlineFact{max-width:none}}
+.rowValueMuted{font-weight:400;color:var(--led-muted);font-size:13px}

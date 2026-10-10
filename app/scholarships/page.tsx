@@ -92,7 +92,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
         {!passedDeadline && evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
         {!passedDeadline && evaluation.status === "match" && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>}
         {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
-        {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: guide.destination.url })}><CalendarPlus size={13} />Add to calendar</button>}
+        {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: guide.destination.url, verified: facts.deadline.verified })}><CalendarPlus size={13} />Add to calendar</button>}
       </div>
       <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
         <div>
@@ -115,6 +115,7 @@ function DeadlineFact({ facts, saved }: { facts: AwardFacts; saved: boolean }) {
   return <div className={styles.deadlineFact}>
     <p className={`${styles.deadlineLine} ${deadline.status === "Open" ? styles.deadlineOpen : ""}`}><b>{deadline.status}</b> · {deadline.label}</p>
     {deadline.others && <p className={styles.deadlineMeta}>Also {deadline.others}</p>}
+    {deadline.note && <p className={styles.deadlineMeta}>{deadline.note}</p>}
     {deadline.status === "Open" && <p className={styles.deadlineMeta}>{saved ? "Saved: reminder email ~7 days before, if on in Settings" : "Save to get a reminder and a calendar file"}</p>}
     <p className={styles.deadlineMeta}>{facts.provenance}</p>
   </div>;
@@ -176,7 +177,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
     </div>
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
-      <p className={styles.rowValue}>{amountBucketLabel[facts.amountBucket]}</p>
+      <p className={`${styles.rowValue}${facts.amount === null ? ` ${styles.rowValueMuted}` : ""}`}>{facts.amount === null ? "Amount not published" : `$${facts.amount.toLocaleString("en-CA")}`}</p>
       <DeadlineFact facts={facts} saved={saved} />
       <p className={styles.rowStatus}>{passedDeadline ? "Closed" : shortStatusText(evaluation.status)}</p>
       {evaluation.status !== "not-eligible" && <p className={styles.rowScore}>{model.notAssessed ? "Not assessed yet" : `${model.confirmed} of ${model.total} requirements confirmed`}</p>}
