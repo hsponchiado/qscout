@@ -48,9 +48,9 @@ const requirementGroups = [
 // About one clause: the full sentence when short, else cut at the last comma/semicolon under 140 characters.
 function excerpt(sentence: string) {
   if (sentence.length <= 140) return sentence;
-  const cut = sentence.slice(0, 140);
-  const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "));
-  return `${clause > 60 ? cut.slice(0, clause) : cut.replace(/\s+\S*$/, "")}…`;
+  const head = sentence.slice(0, 139);
+  const clause = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "));
+  return `${clause > 60 ? head.slice(0, clause) : head.replace(/\s+\S*$/, "")}…`;
 }
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
@@ -217,6 +217,8 @@ export default function ScholarshipCheckPage() {
   const showResult = resultRevealed || fullyResolved;
   const evaluation = award ? award.evaluate(answers) : null;
 
+  const claimed = new Set(model?.requirements.map((requirement) => requirement.questionId));
+  const orphanQuestions = award?.kind === "catalogue" ? openQuestions.filter((question) => !claimed.has(question.id)) : [];
   const shownEvidence = new Set<string>();
 
   const renderQuestion = (question: ScholarshipQuestion, showHelper: boolean) => {
@@ -257,7 +259,8 @@ export default function ScholarshipCheckPage() {
       {model && award.kind === "catalogue" ? <div className="scholarship-check-groups">
         {requirementGroups.map(({ status, heading }) => {
           const items = model.requirements.filter((requirement) => requirement.status === status);
-          if (items.length === 0) return null;
+          // No questions means the award failed an earlier hard condition; nothing here is answerable.
+          if (items.length === 0 || (status === "unanswered" && award.questions.length === 0)) return null;
           return <section className={`scholarship-check-group ${status}`} key={status} aria-label={heading}><h3>{heading}</h3><ul>{items.map((requirement) => {
             const question = openQuestions.find((candidate) => candidate.id === requirement.questionId);
             const firstUse = !shownEvidence.has(requirement.evidence);
@@ -270,6 +273,8 @@ export default function ScholarshipCheckPage() {
             </li>;
           })}</ul></section>;
         })}
+        {award.questions.length === 0 && <p className="scholarship-check-note">Based on your profile this award doesn’t look like a likely fit, so QScout isn’t asking further questions.</p>}
+        {orphanQuestions.length > 0 && <section className="scholarship-check-group unanswered" aria-label="Still needed"><h3>Still needed</h3><div className="scholarship-check-questions">{orphanQuestions.map((question) => renderQuestion(question, true))}</div></section>}
         {model.preferences.length > 0 && <section className="scholarship-check-group preferences" aria-label="How recipients are chosen"><h3>How recipients are chosen</h3><p>These are selection criteria, not requirements. They do not affect your result.</p><ul>{model.preferences.map((preference) => <li key={preference.signal}><b>{preference.label}</b></li>)}</ul></section>}
       </div> : openQuestions.length > 0 && <div className="scholarship-check-questions">{openQuestions.map((question) => renderQuestion(question, true))}</div>}
       {resolvedQuestions.length > 0 && <p className="scholarship-check-note"><Check size={14} />{resolvedQuestions.length === 1 ? "One question was" : `${resolvedQuestions.length} questions were`} answered from your profile. <Link href="/settings">Update in Settings</Link></p>}
