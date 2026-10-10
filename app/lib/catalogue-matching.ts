@@ -259,19 +259,31 @@ const cannotAssessRules: { signal: string; summary: string; keyword: RegExp }[] 
   { signal: "plans", summary: "Stated career or study plans", keyword: /\bintention of pursuing\b|\bintends? to pursue\b|\bplanning to\b/i },
 ];
 
-// "...who are participating members of the Queen's Dance Club" -> qualifier "participating",
-// org "the Queen's Dance Club". Anchored to the applicant ("students"/"who are"/"must be") so a
-// donor bio ("a member of the Department of English") or selection committee never matches.
+// "...students ..., who are participating members of the Queen's Dance Club" -> qualifier
+// "participating", org "the Queen's Dance Club". Anchored to the applicant: either an applicant
+// noun ("students", "applicants", "candidates", "recipients") directly before "member(s) of", or
+// "who are/is" preceded by an applicant noun in the same clause, or "must be". So a donor bio
+// ("friends of Jane Doe, who is a member of the Board") or a selection committee doesn't match.
 // Case-sensitive on purpose: the organization must be a capitalized proper name.
-const membershipPattern = /\b(?:who (?:are|is)|must be|[Ss]tudents?|[Aa]pplicants?|[Cc]andidates?)\s+(?:an?\s+|the\s+)?(?:(participating|active|current|registered)\s+)?members?\s+of\s+(the\s+)?([A-Z][\w'’&.-]*(?:\s+(?:of|and|for|&|[A-Z][\w'’&.-]*))*)/;
+// The applicant anchor is a lookbehind so the match (and its index, used for preference
+// detection) starts at the membership phrase itself, not at an earlier "student".
+const membershipPattern = /(?<=\b(?:(?:[Ss]tudents?|[Aa]pplicants?|[Cc]andidates?|[Rr]ecipients?)\b(?:[^.;]{0,120}?\bwho (?:are|is))?|must be)\s+)(?:an?\s+|the\s+)?(?:(participating|active|current|registered)\s+)?members?\s+of\s+(the\s+)?([A-Z][\w'’&.-]*(?:\s+(?:of|and|for|&|[A-Z][\w'’&.-]*))*)/;
 
-// Sentences that describe the award rather than who may receive it: renewal terms apply after
-// it is won, and "celebrates" sentences are tributes.
-const contextSentence = /\brenewable\b|\bcelebrates\b/i;
+// The part of a sentence that can state who may receive the award. Renewal terms apply only
+// after it is won, so everything from "(is) renewable for/provided/..." onward is dropped -- but
+// "A renewable award for Canadian citizens ..." keeps its conditions. A sentence that opens as a
+// tribute ("This award celebrates ...") states no conditions. The result is always a prefix of
+// the sentence, so match indexes still line up with it.
+function eligibilityText(sentence: string): string {
+  if (/^(?:this|the) (?:award|prize|scholarship|bursary|fund|fellowship) celebrates\b/i.test(sentence)) return "";
+  return sentence.replace(/\b(?:(?:is|are|be) )?renewable\b(?!\s+(?:award|scholarship|bursary|prize|grant|fellowship)s?\b)[\s\S]*$/i, "");
+}
 
 // Selection preferences: criteria used to choose among eligible applicants. An explicit
-// preference marker makes the rest of its sentence a preference for every signal.
+// preference marker makes the rest of its sentence a preference for every signal; a tie-breaker
+// sentence ("... will be used as the deciding factor") is a preference throughout.
 const preferenceMarker = /\bpreferences?\b|\bpreferential\b|\bpriority\b|\bconsideration (?:will|may|shall) be given\b/i;
+const tieBreaker = /\bdeciding factor\b|\btie[\s-]?break/i;
 // "awarded on the basis of academic excellence to students in X": the basis clause (up to the
 // recipient phrase) names merit criteria. Only merit signals become preferences there --
 // "on the basis of financial need" or of a group/program still restricts who is eligible.
@@ -280,6 +292,7 @@ const basisEnd = /\bto (?:an? |the )?(?:[\w-]+\s+){0,3}?(?:students?|candidates?
 const meritSignals = new Set(["academic", "impact", "experience"]);
 
 function isPreferenceClause(sentence: string, index: number, signal: string): boolean {
+  if (tieBreaker.test(sentence)) return true;
   const preference = sentence.search(preferenceMarker);
   if (preference !== -1 && index >= preference) return true;
   if (!meritSignals.has(signal)) return false;
@@ -294,14 +307,19 @@ function isPreferenceClause(sentence: string, index: number, signal: string): bo
 
 type DetectedCondition = { signal: string; summary: string; label?: string; evidence: string };
 
-// First requirement sentence for a condition, else first preference sentence.
-function findCondition(sentences: string[], signal: string, locate: (sentence: string) => number) {
+// First requirement sentence for a condition, else first preference sentence. Every keyword hit
+// in a sentence is examined: one hit outside a preference clause makes it a requirement, so a
+// merit word inside "on the basis of ..." can't hide a later mandatory mention ("a cumulative
+// GPA in the top 5%").
+function findCondition(sentences: string[], signal: string, pattern: RegExp, exclude?: RegExp) {
+  const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
   let preference: string | undefined;
   for (const sentence of sentences) {
-    if (contextSentence.test(sentence)) continue;
-    const index = locate(sentence);
-    if (index === -1) continue;
-    if (!isPreferenceClause(sentence, index, signal)) return { kind: "requirement" as const, evidence: sentence };
+    const text = eligibilityText(sentence);
+    if (exclude?.test(text)) continue;
+    const indexes = [...text.matchAll(global)].map((match) => match.index ?? 0);
+    if (indexes.length === 0) continue;
+    if (indexes.some((index) => !isPreferenceClause(text, index, signal))) return { kind: "requirement" as const, evidence: sentence };
     preference ??= sentence;
   }
   return preference ? { kind: "preference" as const, evidence: preference } : null;
@@ -319,22 +337,22 @@ export function catalogueConditions(award: CatalogueAward): { requirements: Dete
   };
 
   for (const rule of signalRules) {
-    add(findCondition(sentences, rule.signal, (sentence) => (rule.exclude?.test(sentence) ? -1 : sentence.search(rule.keyword))), { signal: rule.signal, summary: rule.summary, label: rule.label });
+    add(findCondition(sentences, rule.signal, rule.keyword, rule.exclude), { signal: rule.signal, summary: rule.summary, label: rule.label });
   }
 
-  const membershipSentence = sentences.find((sentence) => !contextSentence.test(sentence) && membershipPattern.test(sentence));
+  const membershipSentence = sentences.find((sentence) => membershipPattern.test(eligibilityText(sentence)));
   if (membershipSentence) {
-    const [, qualifier, article = "", rawOrg] = membershipPattern.exec(membershipSentence)!;
+    const [, qualifier, article = "", rawOrg] = membershipPattern.exec(eligibilityText(membershipSentence))!;
     const org = article + rawOrg.replace(/(?:[\s.]+|\s+(?:of|and|for|&))+$/, "");
-    add(findCondition([membershipSentence], "membership", (sentence) => sentence.search(membershipPattern)), {
+    add(findCondition([membershipSentence], "membership", membershipPattern), {
       signal: "membership",
       summary: `Member of ${org}`,
-      label: `Are you a ${qualifier ? `${qualifier} ` : ""}member of ${org}?`,
+      label: `Are you ${qualifier ? `${/^[aeiou]/i.test(qualifier) ? "an" : "a"} ${qualifier}` : "a"} member of ${org}?`,
     });
   }
 
   for (const rule of cannotAssessRules) {
-    add(findCondition(sentences, rule.signal, (sentence) => sentence.search(rule.keyword)), { signal: rule.signal, summary: rule.summary });
+    add(findCondition(sentences, rule.signal, rule.keyword), { signal: rule.signal, summary: rule.summary });
   }
   return { requirements, preferences };
 }

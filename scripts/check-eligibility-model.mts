@@ -47,6 +47,35 @@ check("a renewal condition ('remain enrolled in full-time study') is not an entr
 const materials = makeAward("materials", "Applicants must submit an essay and a portfolio.");
 check("application materials (essay, portfolio) never become eligibility requirements", catalogueEligibility(materials, emptyContext).requirements.length === 0);
 
+// Verbatim `details` of "Frank B. Lee Memorial Scholarship in Engineering" from the live catalogue
+// (/api/scholarships, 2026-10-10). "academic excellence" sits inside the "on the basis of" clause,
+// but "a cumulative GPA in the top 5%" after the recipient phrase is mandatory.
+const frankLee = makeAward(
+  "frank-lee",
+  "Established in 2001 and revised in October 2013 by friends and family of Frank B. Lee, B.Sc. 1945 and awarded on the basis of academic excellence, creative and original thinking, proven leadership skills, and involvement in school or community activities to a student with a cumulative GPA in the top 5% of their class entering the third year of any engineering program in Smith Engineering. If, after all other consideration, two or more students are considered equivalent, and if applicable, financial need will be used as the deciding factor. Applicants are to submit a letter of application, resume, and two letters of reference to Smith Engineering by March 31. Selection will be made by the Operations Committee (Scholarships) in Smith Engineering, in consultation with the Office of the University Registrar, Financial Aid, and Awards if financial need is to be considered as a deciding factor."
+);
+const frankLeeProfile: ScholarshipContext = { ...emptyContext, hasProfile: true, year: "2", academicStanding: "unsure" };
+const frankLeeModel = catalogueEligibility(frankLee, frankLeeProfile);
+check("Frank B. Lee: a later mandatory GPA mention makes academic a requirement despite the basis clause", frankLeeModel.requirements.some((r) => r.signal === "academic"));
+check("Frank B. Lee: a real profile with unsure standing does NOT produce a match", frankLeeModel.status !== "match" && catalogueEvaluation(frankLee, frankLeeProfile, {}).status !== "match");
+check("Frank B. Lee: the financial-need tie-breaker is a preference, not a requirement", !frankLeeModel.requirements.some((r) => r.signal === "need"));
+
+const renewableWithRequirement = makeAward("renewable-req", "A renewable award for Canadian citizens entering first year, renewable for three years provided students remain enrolled in full-time study.");
+const renewableModel = catalogueEligibility(renewableWithRequirement, emptyContext);
+check("a renewable-award sentence still carries its mandatory residency condition", renewableModel.requirements.some((r) => r.signal === "residency"));
+check("...and its year condition", renewableModel.requirements.some((r) => r.signal === "year"));
+check("...but the renewal clause's full-time wording is not an entry requirement", !renewableModel.requirements.some((r) => r.signal === "enrolment"));
+const tribute = makeAward("tribute", "Awarded to students in any year. This award celebrates students who show leadership in the community.");
+check("a tribute sentence ('This award celebrates ...') states no requirement", !catalogueEligibility(tribute, emptyContext).requirements.some((r) => r.signal === "impact"));
+
+const donorBio = makeAward("donor", "Established by friends of Jane Doe, who is a member of the Board of Trustees. Awarded to students in any year.");
+check("a donor bio ('who is a member of the Board') is not a membership requirement", !catalogueEligibility(donorBio, emptyContext).requirements.some((r) => r.signal === "membership"));
+const singular = makeAward("singular", "Awarded to a student who is an active member of the Queen's Rowing Club.");
+check("'a student who is an active member of X' is a membership requirement", catalogueQuestions(singular).find((q) => q.signal === "membership")?.label === "Are you an active member of the Queen's Rowing Club?");
+
+const mclean = makeAward("mclean", "Awarded to an upper-year student in Smith Engineering who is actively involved on a student design team, with preference to students who are members of the Solar Team.");
+check("membership after a preference marker is a preference, even when 'student' appears earlier", catalogueEligibility(mclean, emptyContext).preferences.some((p) => p.signal === "membership") && !catalogueEligibility(mclean, emptyContext).requirements.some((r) => r.signal === "membership"));
+
 // --- Missing profile resolves nothing ---
 const residencyAward = makeAward("residency", "Applicants must be Canadian citizens or permanent residents.");
 check("no profile: catalogueProfileDefaults resolves nothing", Object.keys(catalogueProfileDefaults(residencyAward, emptyContext)).length === 0);
