@@ -114,10 +114,22 @@ export function routeGroups(awards: CatalogueAward[]): Map<string, CatalogueAwar
 
 export type RouteContext = { route: ApplicationRoute; others: { id: string; title: string }[] };
 
-/** The route plus the other catalogue awards sharing it (for the static General Bursary: the named bursaries). */
-export function routeContext(award: CatalogueAward | ScholarshipDefinition, catalogue: CatalogueAward[]): RouteContext | null {
+/** The route plus the other catalogue awards sharing it (for the static General Bursary: the named bursaries). `groups` = routeGroups(catalogue), computed once per page. */
+export function routeContext(award: CatalogueAward | ScholarshipDefinition, groups: Map<string, CatalogueAward[]>): RouteContext | null {
   const route = applicationRoute(award);
   if (!route) return null;
-  const others = (routeGroups(catalogue).get(route.id) ?? []).filter((a) => !isCatalogue(award) || a.id !== award.id).map(({ id, title }) => ({ id, title }));
+  const others = (groups.get(route.id) ?? []).filter((a) => !isCatalogue(award) || a.id !== award.id).map(({ id, title }) => ({ id, title }));
   return route.id === "general-bursary-solus" || others.length > 0 ? { route, others } : null;
+}
+
+/** Note text for the route. The verified Queen's quote is attributed to Queen's only for the static General Bursary; a catalogue award shows its own published sentence. */
+export function routeNoteText({ route, others }: RouteContext): { text: string; published?: string } {
+  if (route.id === "awards-separate-application-form") {
+    const n = others.length;
+    return { text: `Uses the ${route.label}, the same form as ${n} other ${n === 1 ? "award" : "awards"}. ${route.explanation}` };
+  }
+  if (route.sourceQuote === GENERAL_BURSARY_QUOTE) {
+    return { text: `One application also considers you for named general bursaries (Queen’s: “${GENERAL_BURSARY_QUOTE}”). A named bursary changes only the award’s name, not its value.` };
+  }
+  return { published: route.sourceQuote, text: "Queen’s says a General Bursary application automatically considers you for named general bursaries; check this award’s official page for how it’s awarded." };
 }

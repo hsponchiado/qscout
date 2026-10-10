@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
 import Logo from "../components/Logo";
 import HowToApply from "../components/HowToApply";
-import { applicationTypeLabel, howToApply, routeContext } from "../lib/application-guide";
+import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
 import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
 import { deriveStaticAnswers, isResolvedFromProfile, scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
 import {
@@ -124,6 +124,7 @@ export default function ScholarshipCheckPage() {
   }, [userId]);
 
   const staticScholarship = kind === "static" && id ? scholarships.find((scholarship) => scholarship.id === id) ?? null : null;
+  const groups = useMemo(() => routeGroups(catalogue), [catalogue]);
   const catalogueAward = kind === "catalogue" && id ? catalogue.find((award) => award.id === id) ?? null : null;
 
   const award: ResolvedAward | null = useMemo(() => {
@@ -282,7 +283,7 @@ export default function ScholarshipCheckPage() {
       {resolvedQuestions.length > 0 && <p className="scholarship-check-note"><Check size={14} />{resolvedQuestions.length === 1 ? "One question was" : `${resolvedQuestions.length} questions were`} answered from your profile. <Link href="/settings">Update in Settings</Link></p>}
       {openQuestions.length > 0 && <button className="scholarship-check-button" type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}<Sparkles size={15} /></button>}
       {showResult && <div className={`scholarship-check-result ${evaluation.status}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>}
-      {guide && <section className="how-to-apply-section" aria-labelledby="how-to-apply-title"><h3 id="how-to-apply-title">How to apply: {applicationTypeLabel[guide.type]}</h3><HowToApply guide={guide} showDocuments={showMaterials} routeInfo={guideSource ? routeContext(guideSource, catalogue) : null} />
+      {guide && <section className="how-to-apply-section" aria-labelledby="how-to-apply-title"><h3 id="how-to-apply-title">How to apply: {applicationTypeLabel[guide.type]}</h3><HowToApply guide={guide} showDocuments={showMaterials} routeInfo={guideSource ? routeContext(guideSource, groups) : null} />
         {showMaterials && award.kind === "catalogue" && guide.documents.length === 0 && <p>This award’s published page doesn’t specify supporting materials beyond the application itself. Check the official page for full instructions.</p>}
       </section>}
       <details className="scholarship-check-requirements"><summary>Requirements shown in QScout</summary><ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></details>

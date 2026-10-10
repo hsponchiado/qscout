@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { applicationTypeLabel, type HowToApply as HowToApplyModel, type RouteContext } from "../lib/application-guide";
+import { applicationTypeLabel, type HowToApply as HowToApplyModel, routeNoteText, type RouteContext } from "../lib/application-guide";
 
 // Shared by /eligibility and the scholarship cards; styled by the global .how-to-apply rules.
 export default function HowToApply({ guide, showDocuments = true, routeInfo }: { guide: HowToApplyModel; showDocuments?: boolean; routeInfo?: RouteContext | null }) {
@@ -16,13 +16,14 @@ export default function HowToApply({ guide, showDocuments = true, routeInfo }: {
   </div>;
 }
 
-function RouteNote({ info: { route, others } }: { info: RouteContext }) {
+function RouteNote({ info }: { info: RouteContext }) {
+  const { route, others } = info;
   const bursary = route.id === "general-bursary-solus";
   const n = others.length;
+  const { text, published } = routeNoteText(info);
   return <div className="how-to-apply-route">
-    <p>{bursary
-      ? <>One application also considers you for named general bursaries (Queen’s: “{route.sourceQuote}”). A named bursary changes only the award’s name, not its value.</>
-      : <>Uses the {route.label}, the same form as {n} other {n === 1 ? "award" : "awards"}. {route.explanation}</>}</p>
+    {published && <p>Published wording: “{published}”</p>}
+    <p>{text}</p>
     {n > 0 && <details><summary>{bursary ? "Named general bursaries" : "Other awards using this form"} ({n})</summary>
       <ul>{others.map((o) => <li key={o.id}><Link href={`/scholarships?highlight=${encodeURIComponent(o.id)}&highlightKind=catalogue`}>{o.title}</Link></li>)}</ul>
     </details>}
