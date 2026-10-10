@@ -44,6 +44,12 @@ check("default next action", bare.nextAction === "Open the official page for app
 // descriptive sentences are not steps
 const desc = howToApply(award("Recipients are chosen from submitted portfolios. Selection is made by the committee from submitted applications."));
 check("recipient/selection sentences are not steps", desc.steps.length === 0);
+const imperative = howToApply(award("Submit your portfolio to the selection committee by March 1."));
+check("imperative mentioning selection is still a step", imperative.steps.length === 1 && imperative.type === "application");
+check("recipient-subject sentence is not a step", howToApply(award("Recipients are selected by the committee. Winners will be chosen in May.")).steps.length === 0);
+const bill7 = scholarships.find((s) => s.id === "bill-7-award")!;
+check("static without steps surfaces application text", howToApply(bill7).steps[0] === bill7.application && !howToApply(bill7).verified);
+check("automatic static has no application-text step", howToApply(scholarships.find((s) => s.id === "automatic-awards")!).steps.length === 0);
 check("no double period in next action", !howToApply(award("x", false)).nextAction.endsWith("."));
 
 // static: General Bursary verified facts
@@ -60,7 +66,7 @@ check("athletic static unknown", applicationType(scholarships.find((s) => s.id =
 for (const s of scholarships) {
   const h = howToApply(s);
   if (!s.sourceUrl) check(`${s.id} generic label`, h.destination.url === GENERIC_SOURCE_URL && h.destination.label === "Queen’s Scholarships & Awards page");
-  if (!s.steps) check(`${s.id} no invented steps`, h.steps.length === 0);
+  if (!s.steps && s.applicationType !== "automatic") check(`${s.id} steps are its published application text`, h.steps.length === 1 && h.steps[0] === s.application);
 }
 
 if (failures > 0) { console.error(`${failures} check(s) failed`); process.exit(1); }

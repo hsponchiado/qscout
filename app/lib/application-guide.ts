@@ -31,7 +31,8 @@ const isCatalogue = (award: CatalogueAward | ScholarshipDefinition): award is Ca
 // "Awards with Separate Application form" is excluded: it appears alongside nomination letters too.
 const studentApply = /\bto apply\b(?!.*separate application form)|\bletters? of application\b|\bstudents? should apply\b|\bapplications? (?:are to be|should be|must be) (?:made|submitted)\b|\bor by application\b|\binstructions for application\b/i;
 const nominationWording = /\bnominat/i;
-const notAStep = /\brecipients?\b|\bselect(?:ed|ion)\b|\bchosen\b/i;
+// Descriptive selection sentences only: recipients/winners as subject, passive chosen/selected, or "selection is made". Imperatives to the applicant still count.
+const notAStep = /^(?:recipients?|winners?)\b|\b(?:are|is|will be|may be)\s+(?:chosen|selected)\b|\bselection (?:is|will be) made\b/i;
 const instructionWording = /\bto apply\b|\bsubmit(?:ted)?\b|\bapplications? (?:are to|should|must|can)\b|\bnominations? (?:forms?|letters?|may|should|must)\b|\bletters? of (?:application|nomination)\b|\binstructions for application\b|\bapplication forms?\b/i;
 
 const instruction = { test: (s: string) => instructionWording.test(s) && !notAStep.test(s) };
@@ -66,13 +67,14 @@ export function howToApply(award: CatalogueAward | ScholarshipDefinition): HowTo
       verified: steps.length > 0,
     };
   }
-  const steps = award.steps ?? [];
+  // Curated steps come from a fetched official page; otherwise the award's own published application text is the instruction.
+  const steps = award.steps ?? (type === "automatic" || !award.application ? [] : [award.application]);
   return {
     type,
     destination: { url: award.sourceUrl ?? GENERIC_SOURCE_URL, label: award.sourceLabel ?? GENERIC_SOURCE_LABEL },
     steps,
     documents: (award.documents ?? []).map((label) => ({ label })),
     nextAction: steps.length > 0 ? "Follow the steps above, then confirm on the official page" : defaultNext[type],
-    verified: steps.length > 0,
+    verified: (award.steps?.length ?? 0) > 0,
   };
 }
