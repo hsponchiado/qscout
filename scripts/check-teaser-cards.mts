@@ -60,7 +60,7 @@ check("live award shows an application type", liveCards[0].applicationType.lengt
 check("live award keeps remaining text as about", liveCards[0].about === "Applications are due in March.");
 check("static award has deadline and application type", staticCards[0].deadline.length > 0 && staticCards[0].applicationType.length > 0);
 const moneyCard = buildTeaserCards([], [liveAward({ details: "Recipients receive an award valued at $2,500. Established by the Smith family." })])[0];
-check("live award value comes from the published amount", moneyCard.value === "Up to $2,500");
+check("live award value comes from the published amount", moneyCard.value === "$2,500");
 check("unconfirmed live deadline says so", moneyCard.deadline === "Date unconfirmed");
 
 const combined = buildTeaserCards([staticAward()], [liveAward()]);

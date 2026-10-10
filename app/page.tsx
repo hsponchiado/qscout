@@ -290,9 +290,9 @@ export default function HomePage() {
     if (!user || !profile || !postAuth) return;
     const dest = postAuth;
     setPostAuth(null);
-    const go = () => router.replace(dest.next);
-    if (dest.save) saveAward(user.id, dest.save.kind, dest.save.id).catch(() => {}).finally(go);
-    else go();
+    const go = (failed: boolean) => router.replace(failed ? `${dest.next}${dest.next.includes("?") ? "&" : "?"}saveFailed=1` : dest.next);
+    if (dest.save) saveAward(user.id, dest.save.kind, dest.save.id).then(() => go(false), () => go(true));
+    else go(false);
   }, [user, profile, postAuth, router]);
 
   const completeOnboarding = async (nextProfile: StudentProfile) => {

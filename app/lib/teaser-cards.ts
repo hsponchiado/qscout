@@ -27,8 +27,8 @@ export function buildTeaserCards(staticAwards: ScholarshipDefinition[], liveAwar
     return {
       title: award.title,
       blurb: sentences[0] ?? award.details,
-      // Largest figure in the published text; "Up to" because a range reports its upper bound.
-      value: facts.amount === null ? undefined : `Up to $${facts.amount.toLocaleString("en-CA")}`,
+      // Same figure and format the catalogue cards show.
+      value: facts.amount === null ? undefined : `$${facts.amount.toLocaleString("en-CA")}`,
       deadline: facts.deadline.label,
       applicationType: applicationTypeLabel[applicationType(award)],
       about: sentences.slice(1).join(" ") || undefined,

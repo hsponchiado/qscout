@@ -58,12 +58,14 @@ function eligibilityHref(kind: "static" | "catalogue", id: string) {
 
 const defaultAnswers = Object.fromEntries(scholarships.map((scholarship) => [scholarship.id, {}])) as Record<string, Record<string, AnswerValue>>;
 
-const SCHOLARSHIPS_TOUR_STEPS: TourStep[] = [
-  { target: "summary", title: "Your numbers at a glance", body: "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." },
-  { target: "tabs", title: "Filter your matches", body: "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." },
-  { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
-  { target: "card", title: "Reading a result", body: "Each row shows its match status, the published evidence behind it, a bookmark to keep the award in Saved, and an eligibility check for the questions that decide whether you qualify." },
-];
+function scholarshipsTourSteps(personalized: boolean): TourStep[] {
+  return [
+    { target: "summary", title: personalized ? "Your numbers at a glance" : "What QScout tracks", body: personalized ? "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." : "How many funding routes QScout tracks in total. A free profile adds your own match counts." },
+    { target: "tabs", title: personalized ? "Filter your matches" : "Browse and save", body: personalized ? "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." : "All routes lists every award; Saved keeps the ones you bookmark. A profile unlocks the personalized views." },
+    { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
+    { target: "card", title: "Reading a result", body: personalized ? "Each row shows its match status, the published evidence behind it, a bookmark to keep the award in Saved, and an eligibility check for the questions that decide whether you qualify." : "Each row shows the published value and deadline, a bookmark to keep the award in Saved, and an eligibility check for the questions that decide whether you qualify." },
+  ];
+}
 
 function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
@@ -213,6 +215,7 @@ export default function ScholarshipMatchesPage() {
   // A chat-assistant deep link is already scrolling, focusing and glow-highlighting one card --
   // auto-opening the tour on top of that would lock scroll, dim the page, break the focus trap
   // (the highlighted card is outside the tooltip), and expire the glow before the tour ends.
+  const [saveFailed, setSaveFailed] = useState(false);
   const hasHighlightParam = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("highlight");
 
   useEffect(() => {
@@ -254,6 +257,7 @@ export default function ScholarshipMatchesPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setSaveFailed(params.has("saveFailed"));
     const highlightId = params.get("highlight");
     const highlightKind = params.get("highlightKind");
     if (highlightId && (highlightKind === "static" || highlightKind === "catalogue")) {
@@ -431,7 +435,7 @@ export default function ScholarshipMatchesPage() {
         <span className={styles.tallySep}>·</span></>}
         <span><span className={styles.tallyNum}>{totalRoutes}</span> funding routes</span>
       </p>
-      <ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
+      <ProductTour steps={scholarshipsTourSteps(personalized)} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
     </header>
 
     <div className={styles.body}>
@@ -456,10 +460,11 @@ export default function ScholarshipMatchesPage() {
       </div>
 
       <div>
-        {authChecked && !userId && !personalized && <div className={styles.notice}>
-          <span className={styles.noticeText}>Create a free profile to see which scholarships fit you. You can browse every award without one.</span>
-          <Link href="/">Create a free profile</Link>
+        {authChecked && !personalized && <div className={styles.notice}>
+          <span className={styles.noticeText}>{userId ? "Finish your profile to see which scholarships fit you. You can browse every award without one." : "Create a free profile to see which scholarships fit you. You can browse every award without one."}</span>
+          <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link>
         </div>}
+        {saveFailed && <div className={styles.notice} role="status"><span className={styles.noticeText}>Couldn&apos;t save that award after sign-in. Tap its bookmark to try again.</span></div>}
         {userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
           <span className={styles.noticeText}>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open its eligibility check to find out.</span>
           <details className={styles.noticeList}><summary>Show best matches <ChevronDown size={14} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details>
