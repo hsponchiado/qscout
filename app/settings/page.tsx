@@ -85,7 +85,7 @@ export default function SettingsPage() {
 
     <header className={styles.masthead}>
       <h1 className={styles.title}>Shape your scholarship matches</h1>
-      <p className={styles.lede}>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you.</p>
+      <p className={styles.lede}>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you. Your profile and saved scholarships sync to your account; eligibility answers are saved on this device.</p>
     </header>
 
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>

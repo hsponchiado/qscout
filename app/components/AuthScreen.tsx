@@ -154,6 +154,7 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
         </div>
       </form>}
       {configured && step === "credentials" && <p className={styles.switch}>{mode === "sign-up" ? "Already have an account?" : "New to QScout?"} <button type="button" onClick={changeMode}>{mode === "sign-up" ? "Sign in" : "Create one"}</button></p>}
+      {step === "credentials" && <p className={styles.switch}><Link href="/scholarships">Browse scholarships without an account</Link></p>}
       <p className={styles.footer}>Your profile stays private and is only used to personalize QScout.</p>
     </section>
   </main>;

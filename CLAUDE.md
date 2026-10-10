@@ -262,6 +262,13 @@ Sign-in (`signInWithPassword`) and the existing-account/enumeration-prevention h
 
 Signed-out visitors to `/` see `ScholarshipTeaser` before `AuthScreen` — a swipeable preview of real scholarship titles/blurbs/values (mixed from the static list and the live `/api/scholarships` catalogue, randomly sampled per page load) with no personalization or eligibility claims. It always shows, even for a returning user who just signed out, but keeps an always-visible "Sign in" link so that never adds real friction. Its two buttons just set which mode `AuthScreen` opens in (`initialMode` prop) — no new route, no `localStorage` "seen" flag.
 
+## Signed-out experience
+
+- `ScholarshipTeaser` cards (`app/lib/teaser-cards.ts`) lead with who qualifies, published value (static value, or `awardFacts` amount shown as "Up to $X"), deadline label and application type (both from `award-facts` / `application-guide`, never re-derived); remaining catalogue text (donor history) sits in a native `<details>` "About this award". The teaser and `AuthScreen` both link to `/scholarships` ("Browse scholarships without an account").
+- Guest `/scholarships` (no real profile, `context.hasProfile` false): the effective view falls back to All routes, the Recommended/Strong matches/Needs review tabs and the strong/review counts are hidden (never "0 strong matches"), and a notice invites a free profile. The derived `view` comes from the `chosenView` state, so it switches back once a profile loads.
+- Destination preservation: `app/lib/post-auth.ts` parses `/?next=<same-origin path>&save=<static|catalogue>:<id>` (`safeNext` rejects `//`, backslashes, absolute URLs, `javascript:`). Saving while signed out links to `saveSignInHref`; `app/page.tsx` opens sign-in, and once signed in with a saved profile (including after onboarding) it performs `saveAward`, then `router.replace(next)`. Lost on a full reload mid-sign-up. Self-checked by `scripts/check-post-auth.mts` (`npx tsx`).
+- Storage copy (on `/eligibility` and `/settings`): profile (`profiles`) and saved awards (`saved_scholarships`) sync to the account; eligibility answers are device-local.
+
 ## Onboarding
 
 The current onboarding is scholarship-focused and has five stages:

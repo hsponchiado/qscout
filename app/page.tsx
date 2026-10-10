@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Onboarding } from "./components/Onboarding";
@@ -9,7 +10,8 @@ import { AuthScreen } from "./components/AuthScreen";
 import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
 import { ProductTour, type TourStep } from "./components/ProductTour";
 import { claimLocalScholarshipData, getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
-import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
+import { parsePostAuth, type PostAuth } from "./lib/post-auth";
+import { loadSavedAwards, saveAward, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
 import { extractDeadline } from "./lib/deadline";
@@ -71,6 +73,9 @@ export default function HomePage() {
   // Captured once per mount so the daily pick can't change under the student mid-session.
   const [today] = useState(() => new Date());
   const seenMatchesDiffedRef = useRef(false);
+  const router = useRouter();
+  // Where to send the student once signed in and onboarded (e.g. back to an award they tried to save).
+  const [postAuth, setPostAuth] = useState<PostAuth | null>(null);
   const hasProfile = Boolean(profile);
 
   useEffect(() => {
@@ -78,6 +83,11 @@ export default function HomePage() {
     updateGreeting();
     const interval = window.setInterval(updateGreeting, 60_000);
     return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const parsed = parsePostAuth(window.location.search);
+    if (parsed) { setPostAuth(parsed); setAuthMode("sign-in"); }
   }, []);
 
   useEffect(() => {
@@ -274,6 +284,16 @@ export default function HomePage() {
     setNewMatches(seedOnly ? [] : rows);
     void saveSeenMatches(user.id, matchKeys);
   }, [user, profile, catalogueStatus, matchKeys, awardTitles]);
+
+  // Signed in with a saved profile (straight from sign-in, or after onboarding): finish the save, then go.
+  useEffect(() => {
+    if (!user || !profile || !postAuth) return;
+    const dest = postAuth;
+    setPostAuth(null);
+    const go = () => router.replace(dest.next);
+    if (dest.save) saveAward(user.id, dest.save.kind, dest.save.id).catch(() => {}).finally(go);
+    else go();
+  }, [user, profile, postAuth, router]);
 
   const completeOnboarding = async (nextProfile: StudentProfile) => {
     if (!user) return;

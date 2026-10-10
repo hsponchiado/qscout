@@ -6,6 +6,7 @@ import { ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, CircleHelp, Exte
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
+import { saveSignInHref } from "../lib/post-auth";
 import { loadSavedAwards, saveAward, unsaveAward } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { amountBucketLabel, awardFacts, deadlineSoonestCompare, type AmountBucket, type AwardFacts } from "../lib/award-facts";
@@ -85,7 +86,7 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
       <p className={styles.rowSummary}>{scholarship.summary}</p>
       <p className={styles.rowReason}>{evaluation.reason}</p>
       {passedDeadline && <p className={styles.rowClosedNote}>Closed: the {facts.deadline.label} deadline has passed.</p>}
-      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
+      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref("static", scholarship.id)}>Sign in</Link></p>}
       {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
@@ -147,7 +148,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
       <p className={styles.rowSummary}>{requirementSentences.slice(0, 2).join(" ")}</p>
       <p className={styles.rowReason}>{evaluation.reason}</p>
       {passedDeadline && <p className={styles.rowClosedNote}>Closed: the {facts.deadline.label} deadline has passed.</p>}
-      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href="/">Sign in</Link></p>}
+      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref("catalogue", award.id)}>Sign in</Link></p>}
       {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
@@ -187,7 +188,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
 
 export default function ScholarshipMatchesPage() {
   const [answers, setAnswers] = useState(defaultAnswers);
-  const [view, setView] = useState<"recommended" | "all" | "matches" | "review" | "saved">("recommended");
+  const [chosenView, setView] = useState<"recommended" | "all" | "matches" | "review" | "saved">("recommended");
   const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
   const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [context, setContext] = useState<ScholarshipContext>(emptyContext);
@@ -302,6 +303,9 @@ export default function ScholarshipMatchesPage() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  // Without a real profile nothing was assessed: no personalized tab, no match counts, All routes by default.
+  const personalized = context.hasProfile === true;
+  const view = !personalized && (chosenView === "recommended" || chosenView === "matches" || chosenView === "review") ? "all" : chosenView;
   const evaluations = useMemo(() => Object.fromEntries(scholarships.map((scholarship) => [scholarship.id, scholarship.evaluate(answers[scholarship.id] ?? {})])) as Record<string, Evaluation>, [answers]);
   const matches = scholarships.filter((scholarship) => evaluations[scholarship.id].status === "match");
   const reviewCount = scholarships.filter((scholarship) => evaluations[scholarship.id].status === "review").length;
@@ -421,10 +425,10 @@ export default function ScholarshipMatchesPage() {
       <h1 className={styles.title}>Find funding that fits</h1>
       <p className={styles.lede}>QScout asks different questions for every scholarship, then explains which requirements you meet, which need review, and what to prepare next.</p>
       <p className={styles.tally} data-tour-step="summary">
-        <span><span className={styles.tallyNum}>{totalMatches}</span> strong {totalMatches === 1 ? "match" : "matches"}</span>
+        {personalized && <><span><span className={styles.tallyNum}>{totalMatches}</span> strong {totalMatches === 1 ? "match" : "matches"}</span>
         <span className={styles.tallySep}>·</span>
         <span><span className={styles.tallyNum}>{totalReviews}</span> to review</span>
-        <span className={styles.tallySep}>·</span>
+        <span className={styles.tallySep}>·</span></>}
         <span><span className={styles.tallyNum}>{totalRoutes}</span> funding routes</span>
       </p>
       <ProductTour steps={SCHOLARSHIPS_TOUR_STEPS} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
@@ -439,7 +443,7 @@ export default function ScholarshipMatchesPage() {
           <label>Amount<select value={amountFilter} onChange={(event) => setAmountFilter(event.target.value as "any" | AmountBucket)}><option value="any">Any</option>{(Object.keys(amountBucketLabel) as AmountBucket[]).map((bucket) => <option key={bucket} value={bucket}>{amountBucketLabel[bucket]}</option>)}</select></label>
         </div>
         <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
-          {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).map(([key, label, count]) => (
+          {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).filter(([key]) => personalized || key === "all" || key === "saved").map(([key, label, count]) => (
             <button key={key} type="button" aria-pressed={view === key} className={`${styles.filterItem}${view === key ? ` ${styles.filterItemActive}` : ""}`} onClick={() => setView(key)}>
               {label}<span className={styles.filterCount}>{count}</span>
             </button>
@@ -452,6 +456,10 @@ export default function ScholarshipMatchesPage() {
       </div>
 
       <div>
+        {authChecked && !userId && !personalized && <div className={styles.notice}>
+          <span className={styles.noticeText}>Create a free profile to see which scholarships fit you. You can browse every award without one.</span>
+          <Link href="/">Create a free profile</Link>
+        </div>}
         {userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
           <span className={styles.noticeText}>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open its eligibility check to find out.</span>
           <details className={styles.noticeList}><summary>Show best matches <ChevronDown size={14} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details>
