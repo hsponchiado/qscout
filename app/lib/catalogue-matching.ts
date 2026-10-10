@@ -588,23 +588,6 @@ export function catalogueApplicationChecklist(award: CatalogueAward): Applicatio
   return items;
 }
 
-// Superseded by catalogueEligibility's confirmed/total counts; kept only until the card UI
-// switches to "N of M requirements confirmed".
-export function catalogueMatchScore(checklist: ChecklistItem[]): number | null {
-  const known = checklist.filter((item) => item.status !== "unknown");
-  if (known.length === 0) return null;
-  const met = known.filter((item) => item.status === "met").length;
-  return Math.round((met / known.length) * 100);
-}
-
-export function catalogueConfidence(checklist: ChecklistItem[]): "high" | "medium" | "low" | null {
-  if (checklist.length === 0) return null;
-  const resolvedShare = checklist.filter((item) => item.status !== "unknown").length / checklist.length;
-  if (resolvedShare >= 0.75) return "high";
-  if (resolvedShare >= 0.4) return "medium";
-  return "low";
-}
-
 export function catalogueEvaluation(award: CatalogueAward, context: ScholarshipContext, studentAnswers: Record<string, AnswerValue>): Evaluation {
   if (!initiallyLooksEligible(award, context)) return { status: "not-eligible", reason: "Based on your program, year, study stage, or residency, this award does not look like a likely fit, so QScout is not asking the extra questions." };
   const model = catalogueEligibility(award, context, studentAnswers);

@@ -10,6 +10,7 @@ import { deriveStaticAnswers, isResolvedFromProfile, scholarships, type AnswerVa
 import {
   catalogueApplicationChecklist,
   catalogueApplicationHint,
+  catalogueEligibility,
   catalogueEvaluation,
   catalogueProfileDefaults,
   catalogueQuestions,
@@ -36,6 +37,21 @@ type ResolvedAward = {
   sourceUrl?: string;
   sourceLabel?: string;
 };
+
+const requirementGroups = [
+  { status: "confirmed", heading: "Confirmed" },
+  { status: "unanswered", heading: "Still needed" },
+  { status: "unmet", heading: "Not met" },
+  { status: "cannot-assess", heading: "QScout can't check this" },
+] as const;
+
+// About one clause: the full sentence when short, else cut at the last comma/semicolon under 140 characters.
+function excerpt(sentence: string) {
+  if (sentence.length <= 140) return sentence;
+  const cut = sentence.slice(0, 140);
+  const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "));
+  return `${clause > 60 ? cut.slice(0, clause) : cut.replace(/\s+\S*$/, "")}…`;
+}
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
@@ -146,7 +162,8 @@ export default function ScholarshipCheckPage() {
   }, [staticScholarship, catalogueAward, context]);
 
   const profileDefaults: Record<string, AnswerValue> = useMemo(() => {
-    if (!award) return {};
+    // Nothing resolves from the profile until a real saved profile has loaded.
+    if (!award || !context.hasProfile) return {};
     if (award.kind === "static" && staticScholarship) {
       const raw = deriveStaticAnswers(context)[staticScholarship.id] ?? {};
       const validOptionValues: Record<string, Set<string>> = Object.fromEntries(staticScholarship.questions.map((question) => [question.id, new Set(question.options.map((option) => option.value))]));
@@ -157,6 +174,8 @@ export default function ScholarshipCheckPage() {
   }, [award, staticScholarship, catalogueAward, context]);
 
   const answers: Record<string, string> = useMemo(() => ({ ...profileDefaults, ...manualAnswers }), [profileDefaults, manualAnswers]);
+
+  const model = useMemo(() => (catalogueAward ? catalogueEligibility(catalogueAward, context, answers) : null), [catalogueAward, context, answers]);
 
   const materials = useMemo(
     () => (catalogueAward ? catalogueApplicationChecklist(catalogueAward) : []),
@@ -198,6 +217,13 @@ export default function ScholarshipCheckPage() {
   const showResult = resultRevealed || fullyResolved;
   const evaluation = award ? award.evaluate(answers) : null;
 
+  const shownEvidence = new Set<string>();
+
+  const renderQuestion = (question: ScholarshipQuestion, showHelper: boolean) => {
+    const unanswered = checkAttempted && !answers[question.id];
+    return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{showHelper && question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setManualAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>;
+  };
+
   const checkEligibility = () => {
     setCheckAttempted(true);
     if (!award) return;
@@ -228,7 +254,24 @@ export default function ScholarshipCheckPage() {
       <div className="scholarship-check-heading"><div><span className="scholarship-page-label">{award.label}</span><h2 id="check-title">{award.title}</h2><p>{award.summary}</p></div>{openQuestions.length > 0 && <span className="scholarship-check-count">{answeredCount}/{openQuestions.length} answered</span>}</div>
       <div className="scholarship-check-meta"><span><b>Value:</b> {award.value}</span><span><b>Application:</b> {award.application}</span></div>
       <div className={`scholarship-check-status ${statusClass}`}><Sparkles size={16} /><span>{statusMessage}</span></div>
-      {openQuestions.length > 0 && <div className="scholarship-check-questions">{openQuestions.map((question) => { const unanswered = checkAttempted && !answers[question.id]; return <label className={unanswered ? "unanswered" : ""} data-question-id={question.id} key={question.id}>{question.label}{question.helper && <small>{question.helper}</small>}{unanswered && <small className="scholarship-check-required">Choose an answer to continue.</small>}<select className={unanswered ? "unanswered" : ""} value={answers[question.id] ?? ""} onChange={(event) => { setManualAnswers((current) => ({ ...current, [question.id]: event.target.value })); setResultRevealed(false); }}><option value="" disabled>Choose an answer</option>{question.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>; })}</div>}
+      {model && award.kind === "catalogue" ? <div className="scholarship-check-groups">
+        {requirementGroups.map(({ status, heading }) => {
+          const items = model.requirements.filter((requirement) => requirement.status === status);
+          if (items.length === 0) return null;
+          return <section className={`scholarship-check-group ${status}`} key={status} aria-label={heading}><h3>{heading}</h3><ul>{items.map((requirement) => {
+            const question = openQuestions.find((candidate) => candidate.id === requirement.questionId);
+            const firstUse = !shownEvidence.has(requirement.evidence);
+            shownEvidence.add(requirement.evidence);
+            const short = excerpt(requirement.evidence);
+            return <li key={requirement.signal}>
+              <b>{requirement.label}</b>
+              {firstUse && <div className="scholarship-check-evidence">“{short}”{short !== requirement.evidence && <details><summary>Show published wording</summary><p>{requirement.evidence}</p></details>}</div>}
+              {question && <div className="scholarship-check-questions">{renderQuestion(question, false)}</div>}
+            </li>;
+          })}</ul></section>;
+        })}
+        {model.preferences.length > 0 && <section className="scholarship-check-group preferences" aria-label="How recipients are chosen"><h3>How recipients are chosen</h3><p>These are selection criteria, not requirements. They do not affect your result.</p><ul>{model.preferences.map((preference) => <li key={preference.signal}><b>{preference.label}</b></li>)}</ul></section>}
+      </div> : openQuestions.length > 0 && <div className="scholarship-check-questions">{openQuestions.map((question) => renderQuestion(question, true))}</div>}
       {resolvedQuestions.length > 0 && <p className="scholarship-check-note"><Check size={14} />{resolvedQuestions.length === 1 ? "One question was" : `${resolvedQuestions.length} questions were`} answered from your profile. <Link href="/settings">Update in Settings</Link></p>}
       {openQuestions.length > 0 && <button className="scholarship-check-button" type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}<Sparkles size={15} /></button>}
       {showResult && <div className={`scholarship-check-result ${evaluation.status}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>}

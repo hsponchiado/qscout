@@ -11,10 +11,8 @@ import { deadlineSortKey, extractDeadline, isDeadlinePassed, resolveDeadlineDate
 import { downloadDeadlineIcs } from "../lib/ics";
 import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
-  catalogueChecklist,
-  catalogueConfidence,
+  catalogueEligibility,
   catalogueEvaluation,
-  catalogueMatchScore,
   catalogueQuestions,
   catalogueRequirementSentences,
   emptyContext,
@@ -22,7 +20,6 @@ import {
   initiallyLooksEligible,
   recommendedAward,
   type CatalogueAward,
-  type ChecklistItem,
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
 import styles from "./scholarships.module.css";
@@ -109,12 +106,6 @@ function ScholarshipCard({ scholarship, answers, saved, onToggleSave, deadlineTe
   </article>;
 }
 
-function confidenceLabel(confidence: "high" | "medium" | "low" | null) {
-  if (confidence === "high") return "High";
-  if (confidence === "medium") return "Medium";
-  return "Low";
-}
-
 function eligibilityPhrase(status: EvaluationStatus) {
   return status === "match" ? "You appear eligible" : "Possibly eligible — needs more information";
 }
@@ -124,9 +115,9 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
   const requirementSentences = catalogueRequirementSentences(award);
-  const checklist: ChecklistItem[] = evaluation.status === "not-eligible" ? [] : catalogueChecklist(award, context, answers);
-  const matchScore = catalogueMatchScore(checklist);
-  const confidence = catalogueConfidence(checklist);
+  const model = catalogueEligibility(award, context, answers);
+  const requirements = evaluation.status === "not-eligible" ? [] : model.requirements;
+  const statusLabel = { confirmed: "Confirmed", unanswered: "Still needed", unmet: "Not met", "cannot-assess": "QScout can't check this" } as const;
   const deadlineDate = deadlineText ? resolveDeadlineDate(deadlineText) : null;
   const [open, setOpen] = useState(false);
   const panelId = `requirements-catalogue-${award.id}`;
@@ -150,14 +141,14 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
       </div>
       <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
         <div>
-          {matchScore !== null && <>
+          {requirements.length > 0 && <>
             <p className={styles.applyNote}><b>Eligibility:</b> {eligibilityPhrase(evaluation.status)}</p>
             <ul className={styles.checklist}>
-              {checklist.map((item) => (
-                <li key={item.signal} className={`${styles.checklistItem} ${item.status === "met" ? styles.met : item.status === "flagged" ? styles.flagged : styles.unknown}`} aria-label={`${item.status === "met" ? "Met" : item.status === "flagged" ? "Needs review" : "Unknown"}: ${item.label}`}>
-                  {item.status === "met" && <Check size={14} />}
-                  {item.status === "flagged" && <TriangleAlert size={14} />}
-                  {item.status === "unknown" && <CircleHelp size={14} />}
+              {requirements.map((item) => (
+                <li key={item.signal} className={`${styles.checklistItem} ${item.status === "confirmed" ? styles.met : item.status === "unmet" ? styles.flagged : styles.unknown}`} aria-label={`${statusLabel[item.status]}: ${item.label}`}>
+                  {item.status === "confirmed" && <Check size={14} />}
+                  {item.status === "unmet" && <TriangleAlert size={14} />}
+                  {(item.status === "unanswered" || item.status === "cannot-assess") && <CircleHelp size={14} />}
                   <span>{item.label}</span>
                 </li>
               ))}
@@ -170,7 +161,7 @@ function CatalogueCard({ award, context, answers, saved, onToggleSave, deadlineT
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
       <p className={styles.rowStatus}>{passedDeadline ? "Deadline passed" : shortStatusText(evaluation.status)}</p>
-      {matchScore !== null && <p className={styles.rowScore}>{matchScore}% match · {confidenceLabel(confidence)} confidence</p>}
+      {evaluation.status !== "not-eligible" && <p className={styles.rowScore}>{model.notAssessed ? "Not assessed yet" : `${model.confirmed} of ${model.total} requirements confirmed`}</p>}
     </div>
   </article>;
 }

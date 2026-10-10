@@ -2,13 +2,10 @@
 import {
   catalogueChecklist,
   catalogueEvaluation,
-  catalogueMatchScore,
-  catalogueConfidence,
   emptyContext,
   findQuickWins,
   initiallyLooksEligible,
   type CatalogueAward,
-  type ChecklistItem,
   type ScholarshipContext,
 } from "../app/lib/catalogue-matching.ts";
 
@@ -72,30 +69,6 @@ check(
 const sparseAward = makeAward("sparse-award", "Please visit the official website for more information.");
 const sparseChecklist = catalogueChecklist(sparseAward, baseContext);
 check("sparse award has an empty checklist", sparseChecklist.length === 0);
-check("empty checklist has a null match score", catalogueMatchScore(sparseChecklist) === null);
-
-// catalogueMatchScore excludes unknown items from the denominator.
-const mixedChecklist: ChecklistItem[] = [
-  { signal: "a", label: "a", status: "met", evidence: "" },
-  { signal: "b", label: "b", status: "met", evidence: "" },
-  { signal: "c", label: "c", status: "flagged", evidence: "" },
-  { signal: "d", label: "d", status: "unknown", evidence: "" },
-  { signal: "e", label: "e", status: "unknown", evidence: "" },
-];
-check(
-  "match score excludes unknown items from the denominator (2 met of 3 known = 67%)",
-  catalogueMatchScore(mixedChecklist) === 67
-);
-
-// catalogueConfidence crosses each threshold correctly.
-const allUnknownChecklist: ChecklistItem[] = [{ signal: "a", label: "a", status: "unknown", evidence: "" }];
-check("an all-unknown checklist has low confidence", catalogueConfidence(allUnknownChecklist) === "low");
-
-const allResolvedChecklist: ChecklistItem[] = [
-  { signal: "a", label: "a", status: "met", evidence: "" },
-  { signal: "b", label: "b", status: "flagged", evidence: "" },
-];
-check("an all-resolved checklist has high confidence", catalogueConfidence(allResolvedChecklist) === "high");
 
 // The checklist's core safety invariant depends on catalogueEvaluation flipping
 // an award to not-eligible on any "no" answer, so the checklist function itself
