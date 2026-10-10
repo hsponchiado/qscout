@@ -77,7 +77,7 @@ check(
   `${SEND_RESET_ROUTE} consumes the throttle before sending the reset link`,
   resetThrottledAt !== -1 && resetSentAt !== -1 && resetThrottledAt < resetSentAt
 );
-check(`${SEND_RESET_ROUTE} redirects the link to /reset-password`, /redirectTo:\s*`\$\{getSiteUrl\(\)\}\/reset-password`/.test(sendResetSource));
+check(`${SEND_RESET_ROUTE} redirects the link to /reset-password`, /redirectTo:\s*`\$\{resetOrigin\(\)\}\/reset-password`/.test(sendResetSource));
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

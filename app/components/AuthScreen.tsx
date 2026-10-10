@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { clearLocalScholarshipData, getSupabaseClient } from "../lib/profile";
@@ -84,6 +84,13 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const configured = Boolean(getSupabaseClient());
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(false);
+  // Opening "Forgot password?" or going back removes the button that had focus; move focus
+  // to the new step's heading so keyboard and screen-reader users land somewhere sensible.
+  useEffect(() => {
+    if (focusHeading.current) { focusHeading.current = false; headingRef.current?.focus(); }
+  }, [step]);
   const signUpEmail = `${signUpLocalPart.trim().replace(/@.*$/, "")}${QUEENSU_SUFFIX}`;
   const activeEmail = mode === "sign-up" ? signUpEmail : email;
 
@@ -157,15 +164,15 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
   };
 
   const changeMode = () => { setMode(mode === "sign-up" ? "sign-in" : "sign-up"); setStep("credentials"); setMessage(""); };
-  const changeEmail = () => { setStep("credentials"); setMessage(""); setCode(""); };
-  const openForgot = () => { setStep("forgot"); setMessage(""); };
+  const changeEmail = () => { focusHeading.current = true; setStep("credentials"); setMessage(""); setCode(""); };
+  const openForgot = () => { focusHeading.current = true; setStep("forgot"); setMessage(""); };
 
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i/><i/><i/><i/></div>
     <section className={styles.card}>
       <div className={styles.brand}><Logo /></div>
       <p className={styles.eyebrow}>BUILT FOR QUEEN’S STUDENTS</p>
-      {step === "forgot" ? <><h1>Reset your password.</h1><p className={styles.intro}>Enter the email you signed up with. If it has an account, we’ll email you a link to choose a new password.</p></> : step === "credentials" ? <><h1>{mode === "sign-up" ? "Your scholarships, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a 6-digit code to your inbox." : "Sign in with your email and password to see your personal scholarship matches."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Enter your code.</h1><p className={styles.intro}>We sent a 6-digit code to <b>{activeEmail}</b>. Enter it below to confirm your account.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
+      {step === "forgot" ? <><h1 ref={headingRef} tabIndex={-1}>Reset your password.</h1><p className={styles.intro}>Enter the email you signed up with. If it has an account, we’ll email you a link to choose a new password.</p></> : step === "credentials" ? <><h1 ref={headingRef} tabIndex={-1}>{mode === "sign-up" ? "Your scholarships, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a 6-digit code to your inbox." : "Sign in with your email and password to see your personal scholarship matches."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Enter your code.</h1><p className={styles.intro}>We sent a 6-digit code to <b>{activeEmail}</b>. Enter it below to confirm your account.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
       {!configured ? <div className={styles.setup}><b>Supabase needs to be connected first.</b><p>Add your project URL and publishable key to <code>.env.local</code>, then restart the app.</p></div> : step === "forgot" ? <form onSubmit={submitForgot}>
         <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>
         {message && <p className={styles.message} role="status">{message}</p>}

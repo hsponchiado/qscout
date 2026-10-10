@@ -53,7 +53,12 @@ export default function ResetPasswordPage() {
     setSubmitting(true); setMessage("");
     const { error } = await supabase.auth.updateUser({ password });
     setSubmitting(false);
-    if (!error) { setState("success"); return; }
+    if (!error) {
+      // Best-effort: whoever triggered the reset may also hold an old session elsewhere.
+      await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
+      setState("success");
+      return;
+    }
     if (error.status === 401 || error.status === 403) setState("invalid");
     else setMessage(error.message || "We could not update your password. Please try again.");
   };

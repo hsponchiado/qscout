@@ -10,6 +10,16 @@ import {
   resetIpThrottleIdentifier,
 } from "../../../lib/auth-throttle";
 
+// The reset link must point at an allow-listed Redirect URL. getSiteUrl()'s VERCEL_URL
+// fallback is the per-deployment hostname, which isn't allow-listed (Supabase would then
+// send the student to the Site URL and they'd never see the form), so prefer the stable
+// production domain here. Not changed in getSiteUrl() itself: cron/chat rely on it.
+function resetOrigin() {
+  if (process.env.SITE_URL) return process.env.SITE_URL;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return getSiteUrl();
+}
+
 const SENT_MESSAGE = "If an account exists for that email, we've sent a reset link.";
 
 // Same throttle-then-send pairing as /api/auth/send-otp (see the comment there), with its
@@ -49,7 +59,7 @@ export async function POST(request: Request) {
   // Default (implicit) flow on purpose: a PKCE flow would store the code verifier in this
   // short-lived server client, and the browser opening the link could never exchange it.
   const supabase = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } });
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${getSiteUrl()}/reset-password` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${resetOrigin()}/reset-password` });
   // Logged, never surfaced: an error here can depend on whether the account exists.
   if (error) console.error("[send-reset] resetPasswordForEmail failed:", error.message);
 
