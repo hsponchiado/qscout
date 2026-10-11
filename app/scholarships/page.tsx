@@ -79,11 +79,11 @@ function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
 }
 
-function ScholarshipCard({ compare, groups, scholarship, answers, saved, onToggleSave, deadlineText, facts, savedStatus, actionHint, isGlowing, isFirstCard }: { compare: CompareToggle; groups: Map<string, CatalogueAward[]>; scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; facts: AwardFacts; savedStatus?: ApplicationStatus; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
+function ScholarshipCard({ compare, groups, scholarship, answers, saved, onToggleSave, calendar, facts, savedStatus, actionHint, isGlowing, isFirstCard }: { compare: CompareToggle; groups: Map<string, CatalogueAward[]>; scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; calendar?: boolean; facts: AwardFacts; savedStatus?: ApplicationStatus; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
   const evaluation = scholarship.evaluate(answers);
   const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
   const passedDeadline = facts.deadline.status === "Closed";
-  const deadlineDate = deadlineText && facts.deadline.status === "Open" ? facts.deadline.date : null;
+  const deadlineDate = calendar && facts.deadline.status === "Open" ? facts.deadline.date : null;
   const [open, setOpen] = useState(false);
   const panelId = `requirements-static-${scholarship.id}`;
   const guide = howToApply(scholarship);
@@ -103,7 +103,7 @@ function ScholarshipCard({ compare, groups, scholarship, answers, saved, onToggl
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
         {!passedDeadline && evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
         {!passedDeadline && evaluation.status === "match" && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>}
-        {/* deadlineText (and therefore this button) is only ever set on the Saved tab -- see the "view === \"saved\"" check where it's populated. */}
+        {/* calendar (and therefore this button) is only ever set on the Saved tab; the date comes from awardFacts, so the verified General Bursary dates get one too. */}
         {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: guide.destination.url, verified: facts.deadline.verified })}><CalendarPlus size={13} />Add to calendar</button>}
         <CompareButton compare={compare} />
       </div>
@@ -117,19 +117,20 @@ function ScholarshipCard({ compare, groups, scholarship, answers, saved, onToggl
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
       <p className={styles.rowValue}>{scholarship.value}</p>
-      <DeadlineFact facts={facts} saved={saved} />
+      <DeadlineFact facts={facts} saved={saved} reminders={false} />
       <p className={styles.rowStatus}>{passedDeadline ? "Closed" : shortStatusText(evaluation.status)}</p>
     </div>
   </article>;
 }
 
-function DeadlineFact({ facts, saved }: { facts: AwardFacts; saved: boolean }) {
+// reminders: only catalogue awards get the one reminder email (the cron reads catalogue details only).
+function DeadlineFact({ facts, saved, reminders }: { facts: AwardFacts; saved: boolean; reminders: boolean }) {
   const { deadline } = facts;
   return <div className={styles.deadlineFact}>
     <p className={`${styles.deadlineLine} ${deadline.status === "Open" ? styles.deadlineOpen : ""}`}><b>{deadline.status}</b> · {deadline.label}</p>
     {deadline.others && <p className={styles.deadlineMeta}>Also {deadline.others}</p>}
     {deadline.note && <p className={styles.deadlineMeta}>{deadline.note}</p>}
-    {deadline.status === "Open" && <p className={styles.deadlineMeta}>{saved ? "Saved: reminder email ~7 days before, if on in Settings" : "Save to get a reminder and a calendar file"}</p>}
+    {deadline.status === "Open" && (reminders || !saved) && <p className={styles.deadlineMeta}>{reminders ? (saved ? "Saved: one reminder email ~7 days before, if on in Settings" : "Save to get one reminder email and a calendar file") : "Save to get a calendar file"}</p>}
     <p className={styles.deadlineMeta}>{facts.provenance}</p>
   </div>;
 }
@@ -138,7 +139,7 @@ function eligibilityPhrase(status: EvaluationStatus) {
   return status === "match" ? "You appear eligible" : "Possibly eligible — needs more information";
 }
 
-function CatalogueCard({ compare, groups, award, context, answers, saved, onToggleSave, deadlineText, facts, savedStatus, actionHint, isGlowing, isFirstCard }: { compare: CompareToggle; groups: Map<string, CatalogueAward[]>; award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; deadlineText?: string | null; facts: AwardFacts; savedStatus?: ApplicationStatus; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
+function CatalogueCard({ compare, groups, award, context, answers, saved, onToggleSave, calendar, facts, savedStatus, actionHint, isGlowing, isFirstCard }: { compare: CompareToggle; groups: Map<string, CatalogueAward[]>; award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; calendar?: boolean; facts: AwardFacts; savedStatus?: ApplicationStatus; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
   const likelyEligible = initiallyLooksEligible(award, context);
   const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
   const evaluation = catalogueEvaluation(award, context, answers);
@@ -147,7 +148,7 @@ function CatalogueCard({ compare, groups, award, context, answers, saved, onTogg
   const requirements = evaluation.status === "not-eligible" ? [] : model.requirements;
   const statusLabel = { confirmed: "Confirmed", unanswered: "Still needed", unmet: "Not met", "cannot-assess": "QScout can't check this" } as const;
   const passedDeadline = facts.deadline.status === "Closed";
-  const deadlineDate = deadlineText && facts.deadline.status === "Open" ? facts.deadline.date : null;
+  const deadlineDate = calendar && facts.deadline.status === "Open" ? facts.deadline.date : null;
   const [open, setOpen] = useState(false);
   const panelId = `requirements-catalogue-${award.id}`;
   const guide = howToApply(award);
@@ -193,7 +194,7 @@ function CatalogueCard({ compare, groups, award, context, answers, saved, onTogg
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
       <p className={`${styles.rowValue}${facts.amount === null ? ` ${styles.rowValueMuted}` : ""}`}>{facts.amount === null ? "Amount not published" : `$${facts.amount.toLocaleString("en-CA")}`}</p>
-      <DeadlineFact facts={facts} saved={saved} />
+      <DeadlineFact facts={facts} saved={saved} reminders />
       <p className={styles.rowStatus}>{passedDeadline ? "Closed" : shortStatusText(evaluation.status)}</p>
       {evaluation.status !== "not-eligible" && <p className={styles.rowScore}>{model.notAssessed ? "Not assessed yet" : `${model.confirmed} of ${model.total} requirements confirmed`}</p>}
     </div>
@@ -489,7 +490,7 @@ export default function ScholarshipMatchesPage() {
           <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link>
         </div>}
         {saveFailed && <div className={styles.notice} role="status"><span className={styles.noticeText}>Couldn&apos;t save that award after sign-in. Tap its bookmark to try again.</span></div>}
-        {userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
+        {personalized && userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
           <span className={styles.noticeText}>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open its eligibility check to find out.</span>
           <details className={styles.noticeList}><summary>Show best matches <ChevronDown size={14} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details>
           <button type="button" className={styles.noticeDismiss} onClick={() => setNudgeDismissed(true)}>Dismiss</button>
@@ -497,11 +498,10 @@ export default function ScholarshipMatchesPage() {
 
         <section aria-label="Scholarship results">
           <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
-            const deadlineText = view === "saved" ? itemDeadlineText(item) : undefined;
             const facts = itemFacts(item);
             return item.kind === "static"
-              ? <ScholarshipCard compare={{ on: compareKeys.includes(compareKey("static", item.scholarship.id)), toggle: () => toggleCompare("static", item.scholarship.id) }} groups={groups} key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} deadlineText={deadlineText} facts={facts} savedStatus={view === "saved" ? savedStatus[savedKey("static", item.scholarship.id)] ?? "not-started" : undefined} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
-              : <CatalogueCard compare={{ on: compareKeys.includes(compareKey("catalogue", item.award.id)), toggle: () => toggleCompare("catalogue", item.award.id) }} groups={groups} key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} deadlineText={deadlineText} facts={facts} savedStatus={view === "saved" ? savedStatus[savedKey("catalogue", item.award.id)] ?? "not-started" : undefined} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
+              ? <ScholarshipCard compare={{ on: compareKeys.includes(compareKey("static", item.scholarship.id)), toggle: () => toggleCompare("static", item.scholarship.id) }} groups={groups} key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} calendar={view === "saved"} facts={facts} savedStatus={view === "saved" ? savedStatus[savedKey("static", item.scholarship.id)] ?? "not-started" : undefined} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} />
+              : <CatalogueCard compare={{ on: compareKeys.includes(compareKey("catalogue", item.award.id)), toggle: () => toggleCompare("catalogue", item.award.id) }} groups={groups} key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} calendar={view === "saved"} facts={facts} savedStatus={view === "saved" ? savedStatus[savedKey("catalogue", item.award.id)] ?? "not-started" : undefined} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} />;
           })}</div>
 
           {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">

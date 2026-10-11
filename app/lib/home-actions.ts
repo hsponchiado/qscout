@@ -12,7 +12,8 @@ import {
 
 export type ActionRow = { key: string; title: string; detail: string; href: string };
 
-export type SavedAwardInput = { key: string; title: string; deadlineText: string; href: string; tag?: string };
+// date: a hand-verified deadline (General Bursary) used as-is instead of parsing deadlineText.
+export type SavedAwardInput = { key: string; title: string; deadlineText: string; date?: Date; href: string; tag?: string };
 export type QuickWinInput = { key: string; title: string; unresolvedCount: number; href: string };
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -27,7 +28,7 @@ export type DeadlineRow = ActionRow & { date: Date; daysLeft: number; tag?: stri
 export function deadlineRows(saved: SavedAwardInput[], today: Date): DeadlineRow[] {
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const resolved = saved
-    .map((award) => ({ award, date: resolveDeadlineDate(award.deadlineText, today) }))
+    .map((award) => ({ award, date: award.date ?? resolveDeadlineDate(award.deadlineText, today) }))
     .filter((x): x is { award: SavedAwardInput; date: Date } => x.date !== null)
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   return resolved.map(({ award, date }) => {

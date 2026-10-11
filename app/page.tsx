@@ -226,10 +226,13 @@ export default function HomePage() {
     const saved = savedRefs.flatMap((ref): SavedAwardInput[] => {
       const deadlineText = deadlineTextFor(ref.kind, ref.id);
       const savedAward = ref.kind === "static" ? scholarships.find((item) => item.id === ref.id) : catalogue.find((item) => item.id === ref.id);
-      if (!deadlineText || !savedAward || awardFacts(savedAward, today).deadline.status === "Closed") return [];
+      const facts = savedAward ? awardFacts(savedAward, today).deadline : null;
+      // Hand-verified dates (General Bursary) have no deadline text but a known date.
+      const date = facts?.verified && facts.date ? facts.date : undefined;
+      if ((!deadlineText && !date) || !savedAward || facts?.status === "Closed") return [];
       const title = ref.kind === "static" ? scholarships.find((s) => s.id === ref.id)?.title : catalogue.find((a) => a.id === ref.id)?.title;
       if (!title) return [];
-      return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];
+      return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText: date ? facts!.label : deadlineText!, date, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];
     });
     const byKey = new Map(saved.map((item) => [item.key, item]));
     for (const award of homeAwards) {
