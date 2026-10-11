@@ -198,7 +198,8 @@
   .filterDetails>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font:600 15px 'DM Sans',sans-serif;color:var(--led-ink)}
   .backLink{min-height:44px;padding:0 8px 0 0}
   .notice>a{display:inline-flex;align-items:center;min-height:44px}
-  .controls{grid-template-columns:1fr}
+  .controls{grid-template-columns:1fr;display:none}
+  .filterDetails[open]+.controls{display:grid}
   .controls label{font-size:12px}
   .controls select{min-height:44px;font-size:16px}
   .rowTitle{font-size:19px}

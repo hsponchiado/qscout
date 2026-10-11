@@ -103,8 +103,8 @@ function ScholarshipCard({ compare, groups, scholarship, answers, saved, onToggl
       {savedStatus && <ApplicationProgress awardKey={savedKey("static", scholarship.id)} guide={guide} status={savedStatus} deadlineClosed={passedDeadline} />}
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
-        {!passedDeadline && assessed && evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>Open eligibility check</Link>}
-        {!passedDeadline && assessed && evaluation.status === "match" && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>}
+        {!passedDeadline && (assessed ? evaluation.status === "review" : true) && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>{assessed ? "Open eligibility check" : "Check your eligibility"}</Link>}
+        {!passedDeadline && (!assessed || evaluation.status === "match") && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>}
         {/* calendar (and therefore this button) is only ever set on the Saved tab; the date comes from awardFacts, so the verified General Bursary dates get one too. */}
         {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: guide.destination.url, verified: facts.deadline.verified })}><CalendarPlus size={13} />Add to calendar</button>}
         <CompareButton compare={compare} />
@@ -168,8 +168,8 @@ function CatalogueCard({ compare, groups, award, context, answers, saved, onTogg
       {savedStatus && <ApplicationProgress awardKey={savedKey("catalogue", award.id)} guide={guide} status={savedStatus} deadlineClosed={passedDeadline} />}
       <div className={styles.rowActions}>
         <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
-        {!passedDeadline && assessed && evaluation.status === "review" && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("catalogue", award.id)}>Open eligibility check</Link>}
-        {!passedDeadline && assessed && evaluation.status === "match" && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={13} /></a>}
+        {!passedDeadline && (assessed ? evaluation.status === "review" : true) && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("catalogue", award.id)}>{assessed ? "Open eligibility check" : "Check your eligibility"}</Link>}
+        {!passedDeadline && (!assessed || evaluation.status === "match") && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={13} /></a>}
         {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("catalogue", award.id), title: award.title, date: deadlineDate, sourceUrl: award.sourceUrl })}><CalendarPlus size={13} />Add to calendar</button>}
         <CompareButton compare={compare} />
       </div>
@@ -227,7 +227,6 @@ export default function ScholarshipMatchesPage() {
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
   const [compareHint, setCompareHint] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(true); // closed by default on <=640px only; the summary is hidden above that
   const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
   // Read in the render body, not an effect: ProductTour's own auto-start effect runs before the
   // effect below that parses this param into state, so the decision has to be ready at mount time.
@@ -235,13 +234,6 @@ export default function ScholarshipMatchesPage() {
   // auto-opening the tour on top of that would lock scroll, dim the page, break the focus trap
   // (the highlighted card is outside the tooltip), and expire the glow before the tour ends.
   const [saveFailed, setSaveFailed] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(max-width:640px)");
-    const sync = () => setFiltersOpen(!query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
   const hasHighlightParam = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("highlight");
 
   useEffect(() => {
@@ -478,14 +470,13 @@ export default function ScholarshipMatchesPage() {
     <div className={styles.body}>
       <div className={styles.rail}>
         <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <details className={styles.filterDetails} open={filtersOpen} onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
-        <summary>Filters &amp; sort{activeFilters > 0 ? ` (${activeFilters})` : ""}</summary>
+        {/* Mobile: the summary toggles the sibling .controls via CSS (closed on first paint, no JS). Desktop: summary hidden, controls always shown. */}
+        <details className={styles.filterDetails}><summary>Filters &amp; sort{activeFilters > 0 ? ` (${activeFilters})` : ""}</summary></details>
         <div className={styles.controls}>
           <label>Sort<select value={sort} onChange={(event) => setSort(event.target.value as "match" | "deadline")}><option value="match">{personalized ? "Best match" : "A to Z"}</option><option value="deadline">Deadline soonest</option></select></label>
           <label>How to apply<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as "any" | ApplicationType)}><option value="any">Any</option>{(Object.keys(applicationTypeLabel) as ApplicationType[]).map((type) => <option key={type} value={type}>{applicationTypeLabel[type]}</option>)}</select></label>
           <label>Amount<select value={amountFilter} onChange={(event) => setAmountFilter(event.target.value as "any" | AmountBucket)}><option value="any">Any</option>{(Object.keys(amountBucketLabel) as AmountBucket[]).map((bucket) => <option key={bucket} value={bucket}>{amountBucketLabel[bucket]}</option>)}</select></label>
         </div>
-        </details>
         <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
           {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).filter(([key]) => personalized || key === "all" || key === "saved").map(([key, label, count]) => (
             <button key={key} type="button" aria-pressed={view === key} className={`${styles.filterItem}${view === key ? ` ${styles.filterItemActive}` : ""}`} onClick={() => setView(key)}>
