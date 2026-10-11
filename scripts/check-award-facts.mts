@@ -33,6 +33,8 @@ check("GB Sept 1 reopens to Oct 31", gbFacts(d(2027, 9, 1)).deadline.status === 
 check("GB no note while open", gbFacts(d(2026, 10, 10)).deadline.note === undefined);
 check("GB lists other cycles", (gbFacts(d(2026, 10, 10)).deadline.others ?? "").includes("Feb 15") && (gbFacts(d(2026, 10, 10)).deadline.others ?? "").includes("Aug 4"));
 check("GB provenance verified", gbFacts(d(2026, 10, 10)).provenance === "Verified on official page");
+const stepsOnly = scholarships.find((s) => s.id !== "general-bursary" && (s.steps?.length ?? 0) > 0);
+check("static with verified steps but unverified date says only the steps are verified", !stepsOnly || awardFacts(stepsOnly, d(2026, 10, 10)).provenance === "How to apply verified on official page");
 check("catalogue provenance", awardFacts(a, d(2026, 10, 10)).provenance === "From the published description");
 
 check("range -> upper bound", parseAmount("$1,000 to $3,500 (set by the institution)") === 3500);

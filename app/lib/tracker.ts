@@ -57,7 +57,8 @@ export function trackerRows(awards: TrackerAwardInput[], today: Date): TrackerRo
         stage,
         deadline,
         // Missed is derived, never stored: the deadline went by before the student submitted.
-        missed: passed && (stage === "to-apply" || stage === "drafting"),
+        // Automatic awards have nothing to submit, so they're never missed (same as taskProgress).
+        missed: passed && (stage === "to-apply" || stage === "drafting") && award.guide.type !== "automatic",
         open: deadline !== null && !passed,
       };
     })

@@ -90,7 +90,8 @@ check("routeContext excludes self", routeContext(formAward("a"), routeGroups([fo
 check("routeContext null for lone form award", routeContext(formAward("a"), routeGroups([formAward("a")])) === null);
 check("General Bursary context lists named bursaries", routeContext(gb, routeGroups([named, { ...named, id: "n2" }]))!.others.length === 2);
 
-try {
+// Live production checks are opt-in so the default run stays offline: QSCOUT_LIVE_CHECKS=1 npx tsx ...
+if (process.env.QSCOUT_LIVE_CHECKS === "1") try {
   const live: CatalogueAward[] = (await (await fetch("https://qscout.vercel.app/api/scholarships")).json()).scholarships;
   const g = routeGroups(live);
   console.log(`live: ${live.length} awards; form=${g.get("awards-separate-application-form")?.length ?? 0}, named-bursary=${g.get("general-bursary-solus")?.length ?? 0}`);
@@ -98,6 +99,7 @@ try {
   check("live: every route has published quote", live.every((a) => { const r = applicationRoute(a); return !r || a.details.includes(r.sourceQuote); }));
   check("live: non-route awards exist", live.some((a) => applicationRoute(a) === null));
 } catch (e) { console.warn(`live catalogue unreachable, skipped: ${e}`); }
+else console.log("live catalogue checks skipped (set QSCOUT_LIVE_CHECKS=1 to run)");
 
 if (failures > 0) { console.error(`${failures} check(s) failed`); process.exit(1); }
 console.log("All application-guide checks passed");

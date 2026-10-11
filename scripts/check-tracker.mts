@@ -31,6 +31,7 @@ const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
 check("missed: passed deadline while still to apply", byId.minkler.missed && !byId.minkler.open);
 check("missed: passed deadline after submitting is not missed", !byId.lorimer.missed);
 check("missed: future deadline is open, not missed", !byId.clarkson.missed && byId.clarkson.open);
+check("missed: an automatic award past its deadline is never missed", !trackerRows([award({ id: "auto", deadlineText: "1 October", guide: { type: "automatic", documents: [] } })], oct5)[0].missed);
 check("missed: no deadline is never missed or open", !byId.undated.missed && !byId.undated.open);
 check("deadline: passed date is not rolled forward to next year", byId.minkler.deadline?.getFullYear() === 2026);
 check("deadline: spring deadline falls in the next calendar year", byId.asus.deadline?.getFullYear() === 2027);
@@ -68,7 +69,7 @@ check("missed: closed but submitted is not missed", !taskProgress(app, "submitte
 const all = taskProgress(app, "submitted", true, ["doc:Transcript", "doc:Reference letter", "doc:Personal statement"]);
 check("progress: everything done is complete", all.complete && all.summary === "All 4 done");
 const src = (await import("node:fs")).readFileSync(new URL("../app/lib/profile.ts", import.meta.url), "utf8");
-check("local data: checklist key registered for sign-out/ownership clearing", /LOCAL_SCHOLARSHIP_DATA_KEYS = \[[^\]]*"qscout-application-checklist"/.test(src));
+check("local data: checklist key registered for sign-out/ownership clearing", /APPLICATION_CHECKLIST_KEY = "qscout-application-checklist"/.test(src) && /LOCAL_SCHOLARSHIP_DATA_KEYS: readonly string\[\] = \[[^\]]*APPLICATION_CHECKLIST_KEY/.test(src));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

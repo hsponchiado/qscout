@@ -15,9 +15,8 @@ import {
 // send the student to the Site URL and they'd never see the form), so prefer the stable
 // production domain here. Not changed in getSiteUrl() itself: cron/chat rely on it.
 function resetOrigin() {
-  if (process.env.SITE_URL) return process.env.SITE_URL;
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  return getSiteUrl();
+  const origin = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : getSiteUrl());
+  return origin.replace(/\/+$/, "");
 }
 
 const SENT_MESSAGE = "If an account exists for that email, we've sent a reset link.";

@@ -35,7 +35,7 @@ export type AwardFacts = {
   /** The value to display: a static award's published value phrase, else amountDisplay, else "Amount not published". */
   amountLabel: string;
   amountBucket: AmountBucket;
-  provenance: "From the published description" | "Verified on official page";
+  provenance: "From the published description" | "Verified on official page" | "How to apply verified on official page";
 };
 
 // Verified on the official General Bursary page (fetched 2026-10-09). month is 0-based.
@@ -126,7 +126,8 @@ export function awardFacts(award: Award, today: Date = new Date()): AwardFacts {
     ? generalBursaryDeadline(today)
     : factsFor(academicYearDeadline(extractDeadline(text), today), today, false);
   const amountLabel = isStatic(award) ? award.value : amountDisplay(award.details) ?? "Amount not published";
-  return { deadline, amount, amountLabel, amountBucket: amountBucket(amount), provenance: staticVerified ? "Verified on official page" : "From the published description" };
+  return { deadline, amount, amountLabel, amountBucket: amountBucket(amount), // Only a hand-verified deadline earns the unqualified label; verified steps alone say so.
+    provenance: deadline.verified ? "Verified on official page" : staticVerified ? "How to apply verified on official page" : "From the published description" };
 }
 
 /** Open by date ascending, then Date unconfirmed, then Closed. */

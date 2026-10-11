@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { readJson } from "../lib/profile";
+import { APPLICATION_CHECKLIST_KEY as KEY, readJson } from "../lib/profile";
 import { SUBMIT_TASK_ID, taskProgress, type TaskGuide } from "../lib/tracker";
 import type { ApplicationStatus } from "../lib/saved-scholarships";
-
-const KEY = "qscout-application-checklist"; // listed in profile.ts LOCAL_SCHOLARSHIP_DATA_KEYS
 
 type Store = Record<string, string[]>;
 const read = (): Store => { try { return readJson<Store>(window.localStorage.getItem(KEY), {}); } catch { return {}; } };
