@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, Bookmark, ChevronDown, CircleHelp, ExternalLink } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
@@ -16,8 +15,8 @@ import { loadSavedAwards, saveAward, unsaveAward, type ApplicationStatus } from 
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { awardFacts, deadlineSoonestCompare, type AwardFacts } from "../lib/award-facts";
 import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
-import { compareHref, MAX_COMPARE } from "../lib/compare";
-import { awardHref, catalogueAudience, parseAwardParam } from "../lib/award-route";
+import { compareHref, compareKey as savedKey, MAX_COMPARE } from "../lib/compare";
+import { awardHref, catalogueAudience, listStateHref, parseAwardParam, parseListState, type ListView } from "../lib/award-route";
 import AwardDetail from "./AwardDetail";
 import { deriveStaticAnswers, isResolvedFromProfile, scholarships, staticProfileDefaults, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
@@ -71,10 +70,6 @@ function scholarshipsTourSteps(personalized: boolean): TourStep[] {
   ];
 }
 
-function savedKey(kind: "static" | "catalogue", id: string) {
-  return `${kind}:${id}`;
-}
-
 function SaveButton({ saved, title, onClick }: { saved: boolean; title: string; onClick: () => void }) {
   return <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onClick} aria-pressed={saved} aria-label={saved ? `Remove ${title} from saved` : `Save ${title}`}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>;
 }
@@ -95,7 +90,7 @@ function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, s
         <MetaSep />
         <span className={styles.rowStatus}>{rowStatusText(status, assessed)}</span>
       </p>
-      {note}
+      <div role="status">{note}</div>
     </div>
     <div className={styles.rowSide}>
       {compare && <label className={styles.compareCheck}><input type="checkbox" checked={compare.checked} onChange={compare.onChange} aria-label={`Compare ${title}`} /><span aria-hidden="true">Compare</span></label>}
@@ -107,7 +102,7 @@ function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, s
 
 export default function ScholarshipMatchesPage() {
   const [answers, setAnswers] = useState(defaultAnswers);
-  const [chosenView, setView] = useState<"recommended" | "all" | "matches" | "review" | "saved">("recommended");
+  const [chosenView, setChosenView] = useState<ListView>("recommended");
   const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
   const [catalogueAnswers, setCatalogueAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   const [context, setContext] = useState<ScholarshipContext>(emptyContext);
@@ -137,7 +132,6 @@ export default function ScholarshipMatchesPage() {
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches);
   const openedInAppRef = useRef(false);
   const lastAwardRef = useRef<string | null>(null);
-  const router = useRouter();
   const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
   // The same snapshot as state, for render (the detail panel's eligibility progress).
   const [manualStaticAnswers, setManualStaticAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
@@ -146,8 +140,15 @@ export default function ScholarshipMatchesPage() {
   // A chat-assistant deep link is already scrolling, focusing and glow-highlighting one card --
   // auto-opening the tour on top of that would lock scroll, dim the page, break the focus trap
   // (the highlighted card is outside the tooltip), and expire the glow before the tour ends.
+  // Snapshotted once: the URL changes later (award/list params), and the tour must not auto-start mid-visit.
+  const [entrySearch] = useState(() => typeof window === "undefined" ? "" : window.location.search);
+  const hasHighlightParam = new URLSearchParams(entrySearch).has("highlight");
+  const hasAwardParam = new URLSearchParams(entrySearch).has("award");
   const [saveFailed, setSaveFailed] = useState(false);
-  const hasHighlightParam = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("highlight");
+  // List state is mirrored into the URL (replaceState) only after it was read from the URL on mount.
+  const [listLoaded, setListLoaded] = useState(false);
+  const [urlTick, setUrlTick] = useState(0); // bumped on popstate so the restored URL gets the live list state
+  const resultsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const specific = readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-specific-answers"), {});
@@ -191,15 +192,19 @@ export default function ScholarshipMatchesPage() {
     const params = new URLSearchParams(window.location.search);
     setSaveFailed(params.has("saveFailed"));
     setAwardParam(params.get("award"));
+    setListLoaded(true);
     const highlightId = params.get("highlight");
     const highlightKind = params.get("highlightKind");
     if (highlightId && (highlightKind === "static" || highlightKind === "catalogue")) {
       setHighlightTarget({ id: highlightId, kind: highlightKind });
-      setView("all");
+      setChosenView("all");
       return;
     }
-    const requestedView = params.get("view");
-    if (requestedView === "all" || requestedView === "matches" || requestedView === "review" || requestedView === "recommended" || requestedView === "saved") setView(requestedView);
+    const list = parseListState(params);
+    setChosenView(list.view);
+    setSearch(list.q);
+    setSort(list.sort);
+    setPage(list.page);
   }, []);
 
   useEffect(() => {
@@ -219,6 +224,7 @@ export default function ScholarshipMatchesPage() {
   }, [userId]);
 
   useEffect(() => {
+    setRemindersOn(null);
     if (!userId) { setTourSeenScholarships(null); return; }
     loadProfile(userId).then((profile) => {
       if (!profile) return;
@@ -300,9 +306,21 @@ export default function ScholarshipMatchesPage() {
   const activePage = Math.min(page, pageCount);
   const paginatedCards = orderedCards.slice((activePage - 1) * pageSize, activePage * pageSize);
 
+  // Changing view/search/sort starts again at page 1 (done in the handlers, so a page restored from the URL survives).
+  const setView = (next: ListView) => { setChosenView(next); setPage(1); };
+
   useEffect(() => {
-    setPage(1);
-  }, [view, search, sort, catalogue.length]);
+    if (!listLoaded) return;
+    const href = listStateHref(window.location.search, { view: chosenView, q: search, sort, page });
+    if (href !== window.location.pathname + window.location.search) window.history.replaceState(null, "", href);
+  }, [listLoaded, chosenView, search, sort, page, urlTick]);
+
+  // Closing the panel (Back/X/Escape) must keep the list where it is, not jump to where it was when opened.
+  useEffect(() => {
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => { window.history.scrollRestoration = previous; };
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -345,6 +363,16 @@ export default function ScholarshipMatchesPage() {
       if (wasSaved) next.delete(key); else next.add(key);
       return next;
     });
+    // The row leaves the Saved tab: hand focus to the row now in its place (or the one before), else the results.
+    if (wasSaved && origin === "row" && view === "saved") {
+      const index = paginatedCards.findIndex((item) => item.kind === kind && (item.kind === "static" ? item.scholarship.id : item.award.id) === id);
+      const neighbour = paginatedCards[index + 1] ?? paginatedCards[index - 1];
+      const neighbourKey = neighbour ? savedKey(neighbour.kind, neighbour.kind === "static" ? neighbour.scholarship.id : neighbour.award.id) : null;
+      requestAnimationFrame(() => {
+        const button = neighbourKey ? document.getElementById(`view-${neighbourKey}`) : null;
+        if (button) button.focus(); else resultsRef.current?.focus({ preventScroll: true });
+      });
+    }
     const action = wasSaved ? unsaveAward(userId, kind, id) : saveAward(userId, kind, id);
     action.catch(() => {
       setSavedKeys((current) => {
@@ -357,7 +385,7 @@ export default function ScholarshipMatchesPage() {
   };
 
   useEffect(() => {
-    const onPop = () => { openedInAppRef.current = false; setAwardParam(new URLSearchParams(window.location.search).get("award")); };
+    const onPop = () => { openedInAppRef.current = false; setAwardParam(new URLSearchParams(window.location.search).get("award")); setUrlTick((n) => n + 1); };
     const query = window.matchMedia("(max-width: 900px)");
     const onQuery = () => setIsMobile(query.matches);
     onQuery();
@@ -369,21 +397,26 @@ export default function ScholarshipMatchesPage() {
   // Closing (by button, Escape or browser Back) returns focus to the row that opened it, when it's on screen.
   useEffect(() => {
     if (awardParam) { lastAwardRef.current = awardParam; return; }
-    if (lastAwardRef.current) document.getElementById(`view-${lastAwardRef.current}`)?.focus();
+    if (lastAwardRef.current) {
+      const opener = document.getElementById(`view-${lastAwardRef.current}`);
+      if (opener) opener.focus({ preventScroll: true }); else resultsRef.current?.focus({ preventScroll: true });
+    }
     lastAwardRef.current = null;
   }, [awardParam]);
 
+  // Native history (Next 15 keeps useSearchParams in sync): a search-param-only router.push would
+  // still fetch the RSC payload, and fall back to a full navigation when that fails (offline).
   const openAward = (key: string) => {
     if (key === awardParam) return;
     // Switching awards while the panel is open replaces, so one Back always closes the panel.
-    if (awardParam && openedInAppRef.current) router.replace(awardHref(window.location.search, key), { scroll: false });
-    else router.push(awardHref(window.location.search, key), { scroll: false });
+    if (awardParam && openedInAppRef.current) window.history.replaceState(null, "", awardHref(window.location.search, key));
+    else window.history.pushState(null, "", awardHref(window.location.search, key));
     openedInAppRef.current = true;
     setAwardParam(key);
   };
   const closeAward = () => {
-    if (openedInAppRef.current) router.back();
-    else { router.replace(awardHref(window.location.search, null), { scroll: false }); setAwardParam(null); }
+    if (openedInAppRef.current) window.history.back();
+    else { window.history.replaceState(null, "", awardHref(window.location.search, null)); setAwardParam(null); }
     openedInAppRef.current = false;
   };
 
@@ -402,18 +435,27 @@ export default function ScholarshipMatchesPage() {
     const id = item.kind === "static" ? item.scholarship.id : item.award.id;
     const key = savedKey(item.kind, id);
     if (saveNote?.key !== key || saveNote.origin !== origin) return null;
-    if (saveNote.type === "error") return <p className={`${styles.hint} ${styles.hintError}`} role="status">Couldn&apos;t save that right now, try again.</p>;
-    if (saveNote.type === "signin") return <p className={styles.hint} role="status">Sign in to save scholarships. <Link href={saveSignInHref(item.kind, id)}>Sign in</Link></p>;
-    if (saveNote.type === "removed") return <p className={styles.hint} role="status">Removed from saved.</p>;
+    if (saveNote.type === "error") return <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>;
+    if (saveNote.type === "signin") return <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref(item.kind, id, origin === "panel")}>Sign in</Link></p>;
+    if (saveNote.type === "removed") return <p className={styles.hint}>Removed from saved.</p>;
     const facts = itemFacts(item);
     const open = facts.deadline.status === "Open" && facts.deadline.date;
     const when = open ? facts.deadline.date!.toLocaleDateString("en-CA", { month: "long", day: "numeric" }) : "";
-    return <p className={styles.hint} role="status">Saved.
+    return <p className={styles.hint}>Saved.
       {open && item.kind === "catalogue" && (remindersOn === true ? ` We'll email one reminder before ${when}.` : remindersOn === false ? <> Reminder emails are off — <Link href="/settings">turn them on in Settings</Link>.</> : null)}
-      {open && <> <button type="button" className={styles.hintButton} onClick={() => downloadDeadlineIcs({ id: key, title: titleOf(item), date: facts.deadline.date!, sourceUrl: (item.kind === "static" ? item.scholarship.sourceUrl : item.award.sourceUrl) ?? officialScholarshipsUrl, verified: facts.deadline.verified })}>Add to calendar</button></>}
+      {open && <> {calendarButton(item)}</>}
     </p>;
   };
 
+  // Only for an Open deadline with a date (awardFacts); the .ics says the date is QScout's extraction unless verified.
+  const calendarButton = (item: ScholarshipListItem) => {
+    const { deadline } = itemFacts(item);
+    if (deadline.status !== "Open" || !deadline.date) return null;
+    const id = item.kind === "static" ? item.scholarship.id : item.award.id;
+    return <button type="button" className={styles.hintButton} onClick={() => downloadDeadlineIcs({ id: savedKey(item.kind, id), title: titleOf(item), date: deadline.date!, sourceUrl: (item.kind === "static" ? item.scholarship.sourceUrl : item.award.sourceUrl) ?? officialScholarshipsUrl, verified: deadline.verified })}>Add to calendar</button>;
+  };
+
+  const compareMessage = compareHint ? `You can compare up to ${MAX_COMPARE} awards.${compareHint % 2 ? "" : "\u00a0"}` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`;
   const toggleCompare = (key: string) => {
     if (compareKeys.includes(key)) { setCompareKeys((current) => current.filter((existing) => existing !== key)); setCompareHint(0); }
     else if (compareKeys.length >= MAX_COMPARE) setCompareHint((n) => n + 1);
@@ -441,7 +483,7 @@ export default function ScholarshipMatchesPage() {
     const showCheck = !closed && questions.length > 0;
     const officialUrl = source.sourceUrl ?? officialScholarshipsUrl;
     return <>
-      {noteFor(item, "panel")}
+      <div role="status">{noteFor(item, "panel")}</div>
       <section className={styles.detailSection} aria-labelledby="detail-overview">
         <h3 id="detail-overview" className={styles.detailHeading}>Overview</h3>
         {audience && <p className={styles.detailAudience}>{audience}</p>}
@@ -460,7 +502,7 @@ export default function ScholarshipMatchesPage() {
         <h3 id="detail-qualify" className={styles.detailHeading}>Do I qualify?</h3>
         {personalized
           ? <p className={styles.detailText}><b>{rowStatusText(status, true)}.</b> {reason}</p>
-          : <p className={styles.detailText}>{userId ? "Finish your profile" : "Create a free profile"} to see if you qualify. <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link></p>}
+          : <p className={styles.detailText}>A free profile shows whether you qualify. <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link></p>}
         {model && <div className="scholarship-check-groups"><RequirementGroups model={model} likelyFit={likelyFit} headingLevel={4} collapseEvidence /></div>}
         {item.kind === "static" && <><h4 className={styles.detailSubheading}>Published requirements</h4><ul className={styles.detailList}>{item.scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></>}
         {showCheck && (personalized
@@ -480,6 +522,7 @@ export default function ScholarshipMatchesPage() {
           ? <p className={styles.detailText}>{facts.deadline.status}: {facts.deadline.label}.{facts.deadline.others && <> Other cycles: {facts.deadline.others}.</>}{facts.deadline.note && <> {facts.deadline.note}.</>}</p>
           : <p className={styles.detailText}>Date unconfirmed. QScout couldn&apos;t find a deadline date in the published description, so check the official page for when applications are due.</p>}
         <p className={styles.detailNote}>{facts.provenance}.{!facts.deadline.verified && facts.deadline.date && " Confirm the date on the official page before you apply."}</p>
+        {savedKeys.has(key) && calendarButton(item) && <p className={styles.detailText}>{calendarButton(item)}</p>}
         {officialUrl !== guide.destination.url && <a className={styles.actionLink} href={officialUrl} target="_blank" rel="noreferrer">{item.kind === "static" ? item.scholarship.sourceLabel ?? "View official Queen’s scholarship page" : "View official Queen’s scholarship page"} <ExternalLink size={13} /></a>}
       </section>
     </>;
@@ -502,14 +545,14 @@ export default function ScholarshipMatchesPage() {
         <span className={styles.tallySep}>·</span></>}
         <span><span className={styles.tallyNum}>{totalRoutes}</span> funding routes</span>
       </p>
-      <ProductTour steps={scholarshipsTourSteps(personalized)} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
+      <ProductTour steps={scholarshipsTourSteps(personalized)} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && !hasAwardParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
     </header>
 
     <div className={`${styles.body}${detailOpen ? ` ${styles.bodyWithDetail}` : ""}`}>
       <div className={styles.rail}>
-        <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
         <div className={styles.controls}>
-          <label>Sort<select value={sort} onChange={(event) => setSort(event.target.value as "match" | "deadline")}><option value="match">{personalized ? "Best match" : "A to Z"}</option><option value="deadline">Closest deadline</option></select></label>
+          <label>Sort<select value={sort} onChange={(event) => { setSort(event.target.value as "match" | "deadline"); setPage(1); }}><option value="match">{personalized ? "Best match" : "A to Z"}</option><option value="deadline">Closest deadline</option></select></label>
         </div>
         <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
           {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).filter(([key]) => personalized || key === "all" || key === "saved").map(([key, label, count]) => (
@@ -537,7 +580,7 @@ export default function ScholarshipMatchesPage() {
           <button type="button" className={styles.noticeDismiss} onClick={() => setNudgeDismissed(true)}>Dismiss</button>
         </div>}
 
-        <section aria-label="Scholarship results">
+        <section ref={resultsRef} tabIndex={-1} className={styles.results} aria-label="Scholarship results">
           <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
             const id = item.kind === "static" ? item.scholarship.id : item.award.id;
             const key = savedKey(item.kind, id);
@@ -546,8 +589,8 @@ export default function ScholarshipMatchesPage() {
 
           {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">
             <span className={styles.pageInfo}>Showing {(activePage - 1) * pageSize + 1}–{Math.min(activePage * pageSize, orderedCards.length)} of {orderedCards.length}</span>
-            <button type="button" className={styles.pageButton} disabled={activePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
-            <button type="button" className={styles.pageButton} disabled={activePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+            <button type="button" className={styles.pageButton} disabled={activePage === 1} onClick={() => setPage(Math.max(1, activePage - 1))}>Previous</button>
+            <button type="button" className={styles.pageButton} disabled={activePage === pageCount} onClick={() => setPage(Math.min(pageCount, activePage + 1))}>Next</button>
           </nav>}
         </section>
 
@@ -580,8 +623,10 @@ export default function ScholarshipMatchesPage() {
       </AwardDetail>}
     </div>
 
+    {/* Always mounted so screen readers announce changes; the nbsp alternation re-announces a repeated refusal. */}
+    <p role="status" className={styles.srOnly}>{compareMode && compareKeys.length > 0 ? compareMessage : ""}</p>
     {compareMode && compareKeys.length > 0 && <div className={styles.compareBar} role="region" aria-label="Compare awards">
-      <span role="status">{compareHint ? `You can compare up to ${MAX_COMPARE} awards.${compareHint % 2 ? "" : "\u00a0"}` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
+      <span>{compareMessage}</span>
       {compareKeys.length >= 2 ? <Link className={styles.compareGo} href={compareHref(compareKeys)}>Compare ({compareKeys.length})</Link> : <span className={styles.compareGo} aria-disabled="true">Compare ({compareKeys.length})</span>}
       <button type="button" onClick={() => { setCompareKeys([]); setCompareHint(0); }}>Clear</button>
     </div>}

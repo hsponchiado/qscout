@@ -20,6 +20,10 @@ check("parse: invalid save kind dropped", parsePostAuth("?next=/scholarships&sav
 check("parse: save id with slash dropped", parsePostAuth("?next=/scholarships&save=static:a/b")?.save === null);
 const round = parsePostAuth(saveSignInHref("static", "general-bursary").slice(1));
 check("saveSignInHref round-trips", round?.save?.id === "general-bursary" && round.next.startsWith("/scholarships?highlight=general-bursary"));
+const panel = parsePostAuth(saveSignInHref("catalogue", "minkler-f-w", true).slice(1));
+check("saveSignInHref from panel keeps award", panel?.save?.id === "minkler-f-w" && new URLSearchParams(panel.next.split("?")[1]).get("award") === "catalogue:minkler-f-w");
+check("saveSignInHref from panel next is still safe", safeNext(panel?.next) === panel?.next);
+check("saveSignInHref from row has no award", !round?.next.includes("award="));
 
 if (failures) { console.error(`${failures} check(s) failed.`); process.exit(1); }
 console.log("All checks passed.");

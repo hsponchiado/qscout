@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/check-award-route.mts
-import { awardHref, catalogueAudience, parseAwardParam } from "../app/lib/award-route.ts";
+import { awardHref, catalogueAudience, DEFAULT_LIST_STATE, listStateHref, parseAwardParam, parseListState } from "../app/lib/award-route.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 
 let failures = 0;
@@ -17,10 +17,20 @@ check("reject empty id", parseAwardParam("static:") === null);
 check("reject no separator", parseAwardParam("static") === null);
 check("reject leading colon", parseAwardParam(":x") === null);
 
-check("href adds award, keeps other params", awardHref("?view=saved&highlight=x", "static:a") === "/scholarships?view=saved&highlight=x&award=static%3Aa");
+check("href adds award, keeps other params", awardHref("?view=saved&q=x", "static:a") === "/scholarships?view=saved&q=x&award=static%3Aa");
 check("href replaces existing award", awardHref("view=all&award=static%3Aa", "catalogue:b") === "/scholarships?view=all&award=catalogue%3Ab");
 check("href removes award", awardHref("?view=all&award=static%3Aa", null) === "/scholarships?view=all");
 check("href removes last param to bare path", awardHref("?award=static%3Aa", null) === "/scholarships");
+check("href drops chat highlight params", awardHref("?highlight=x&highlightKind=static&view=all", "static:x") === "/scholarships?view=all&award=static%3Ax");
+
+check("list: empty search is defaults", JSON.stringify(parseListState("")) === JSON.stringify(DEFAULT_LIST_STATE));
+check("list: parses all params", JSON.stringify(parseListState("?view=saved&q=nursing&sort=deadline&page=3")) === JSON.stringify({ view: "saved", q: "nursing", sort: "deadline", page: 3 }));
+check("list: invalid values fall back", JSON.stringify(parseListState("?view=evil&sort=x&page=-2")) === JSON.stringify(DEFAULT_LIST_STATE));
+check("list: non-integer page falls back", parseListState("?page=2.5").page === 1 && parseListState("?page=abc").page === 1);
+check("list: defaults stay out of the URL", listStateHref("", DEFAULT_LIST_STATE) === "/scholarships");
+check("list: writes non-defaults, keeps award", listStateHref("?award=static%3Aa", { view: "all", q: "a b", sort: "deadline", page: 2 }) === "/scholarships?award=static%3Aa&view=all&q=a+b&sort=deadline&page=2");
+check("list: resetting to defaults removes params", listStateHref("?view=all&q=x&sort=deadline&page=4&award=static%3Aa", DEFAULT_LIST_STATE) === "/scholarships?award=static%3Aa");
+check("list: round-trips", JSON.stringify(parseListState(listStateHref("", { view: "review", q: "Ünï & co", sort: "match", page: 5 }).split("?")[1])) === JSON.stringify({ view: "review", q: "Ünï & co", sort: "match", page: 5 }));
 check("href round-trips through parse", parseAwardParam(new URLSearchParams(awardHref("", "catalogue:x-y").split("?")[1]).get("award"))?.id === "x-y");
 
 check("audience: open to", catalogueAudience(award("Founded by the late James H. Stitt, Q.C. Open to all undergraduate students, including those in the graduating year. Apply by 1 February.")) === "Open to all undergraduate students, including those in the graduating year.");

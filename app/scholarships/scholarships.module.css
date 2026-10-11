@@ -187,6 +187,7 @@
 .detailHeader{display:flex;justify-content:flex-end;align-items:center;gap:4px}
 .detailActions{display:inline-flex}
 .detailModal .detailActions{margin-left:auto}
+.results:focus{outline:none}
 .hintButton{background:none;border:none;padding:0;font:inherit;color:var(--led-violet);text-decoration:underline;cursor:pointer}
 .compareToggle{margin-top:12px;padding:8px 14px;border-radius:999px;border:1px solid var(--led-hairline);background:none;font:500 13px 'DM Sans',sans-serif;color:var(--led-ink);cursor:pointer}
 .compareToggleOn{background:var(--led-violet-soft);color:var(--led-violet);border-color:var(--led-violet)}
@@ -203,7 +204,6 @@
 .detailFacts dt{font:500 11px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--led-muted);padding-top:2px}
 .detailFacts dd{margin:0;font:500 14px/1.45 'DM Sans',sans-serif;color:var(--led-ink)}
 .detailNote{display:block;font-weight:400;font-size:12.5px;color:var(--led-muted)}
-.detailActions{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:16px}
 @media (prefers-reduced-motion:no-preference){.detail{animation:detailIn .22s cubic-bezier(.16,1,.3,1)}}
 @keyframes detailIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 /* Too narrow for three columns: the rail stacks above the list, the panel keeps the right column. */
@@ -234,4 +234,3 @@
 .detailCheck{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:16px}
 .detailCta{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:var(--radius-pill);background:var(--led-violet-soft);color:var(--led-violet);border:1px solid var(--led-violet);font:600 14px 'DM Sans',sans-serif;text-decoration:none}
 .detailCta:hover{filter:brightness(1.08)}
-.detailFacts{margin-bottom:12px}

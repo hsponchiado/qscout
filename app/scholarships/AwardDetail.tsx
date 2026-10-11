@@ -27,7 +27,7 @@ export default function AwardDetail({ awardKey, title, modal, onClose, action, c
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
+      if (target?.closest("input:not([type=checkbox]):not([type=radio]):not([type=button]), select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
       if (document.querySelector("[role='dialog']:not([aria-hidden='true']), dialog[open]")) return;
       onClose();
     };

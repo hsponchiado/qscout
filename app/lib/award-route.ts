@@ -15,12 +15,52 @@ export function parseAwardParam(value: string | null | undefined): AwardKey | nu
   return { kind, id };
 }
 
-/** The current URL's search with `award` set (or removed when key is null); every other param is kept as-is. */
-export function awardHref(currentSearch: string | URLSearchParams, key: string | null, pathname = "/scholarships"): string {
-  const params = new URLSearchParams(currentSearch);
-  if (key) params.set("award", key); else params.delete("award");
+function href(params: URLSearchParams, pathname: string) {
   const query = params.toString();
   return query ? `${pathname}?${query}` : pathname;
+}
+
+/**
+ * The current URL's search with `award` set (or removed when key is null). The chat deep-link
+ * `highlight`/`highlightKind` params are dropped so an award URL never replays the glow; every
+ * other param is kept as-is.
+ */
+export function awardHref(currentSearch: string | URLSearchParams, key: string | null, pathname = "/scholarships"): string {
+  const params = new URLSearchParams(currentSearch);
+  params.delete("highlight");
+  params.delete("highlightKind");
+  if (key) params.set("award", key); else params.delete("award");
+  return href(params, pathname);
+}
+
+export const LIST_VIEWS = ["recommended", "all", "matches", "review", "saved"] as const;
+export type ListView = (typeof LIST_VIEWS)[number];
+export type ListSort = "match" | "deadline";
+export type ListState = { view: ListView; q: string; sort: ListSort; page: number };
+export const DEFAULT_LIST_STATE: ListState = { view: "recommended", q: "", sort: "match", page: 1 };
+
+/** `?view=&q=&sort=&page=` → list state; missing or invalid values fall back to the defaults. */
+export function parseListState(search: string | URLSearchParams): ListState {
+  const params = new URLSearchParams(search);
+  const view = params.get("view");
+  const page = Number(params.get("page"));
+  return {
+    view: (LIST_VIEWS as readonly string[]).includes(view ?? "") ? view as ListView : DEFAULT_LIST_STATE.view,
+    q: params.get("q") ?? "",
+    sort: params.get("sort") === "deadline" ? "deadline" : "match",
+    page: Number.isInteger(page) && page > 1 ? page : 1,
+  };
+}
+
+/** The current URL's search with the list state written in; defaults are left out so URLs stay clean. Other params (award, ...) are kept. */
+export function listStateHref(currentSearch: string | URLSearchParams, state: ListState, pathname = "/scholarships"): string {
+  const params = new URLSearchParams(currentSearch);
+  const set = (name: string, value: string, fallback: string) => { if (value === fallback) params.delete(name); else params.set(name, value); };
+  set("view", state.view, DEFAULT_LIST_STATE.view);
+  set("q", state.q, "");
+  set("sort", state.sort, DEFAULT_LIST_STATE.sort);
+  set("page", String(state.page), "1");
+  return href(params, pathname);
 }
 
 const ELIGIBILITY_PHRASE = /\b(?:awarded|open to|available to|given to|granted to)\b/i;

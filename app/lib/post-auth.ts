@@ -16,8 +16,11 @@ export function parsePostAuth(search: string): PostAuth | null {
   return { next, save: m ? { kind: m[1] as PendingSave["kind"], id: m[2] } : null };
 }
 
-/** Sign-in link that returns to the award (highlighted) and completes the save afterwards. */
-export function saveSignInHref(kind: PendingSave["kind"], id: string): string {
-  const next = `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}`;
+/**
+ * Sign-in link that returns to the award (highlighted) and completes the save afterwards.
+ * `openPanel` (saving from the detail panel) also brings back `&award=<kind>:<id>` so the panel reopens.
+ */
+export function saveSignInHref(kind: PendingSave["kind"], id: string, openPanel = false): string {
+  const next = `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}${openPanel ? `&award=${encodeURIComponent(`${kind}:${id}`)}` : ""}`;
   return `/?next=${encodeURIComponent(next)}&save=${kind}:${encodeURIComponent(id)}`;
 }

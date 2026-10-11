@@ -41,21 +41,6 @@ export function statusText(status: EvaluationStatus) {
   return "Needs review: answer eligibility check";
 }
 
-export function staticLooksEligible(scholarship: ScholarshipDefinition, answers: Record<string, AnswerValue>) {
-  if (scholarship.id === "general-bursary") return answers.enrolled !== "no" && answers.need !== "no";
-  if (scholarship.id === "admission-bursaries") return answers.firstPostsecondary !== "no" && answers.enteringFirstYear !== "no";
-  if (scholarship.id === "commitment-bursary") return answers.enteringFirstYear !== "no" && answers.need !== "no" && answers.group !== "no";
-  if (scholarship.id === "automatic-awards") return answers.stage !== "graduate" && answers.registered !== "no";
-  if (scholarship.id === "ogs") return answers.graduate !== "no" && answers.year !== "not-graduate" && answers.academic !== "no";
-  if (scholarship.id === "athletic-awards") return answers.student !== "no" && answers.varsity !== "no";
-  if (scholarship.id === "ontario-indigenous-bursary") return answers.identify !== "no" && answers.need !== "no";
-  if (scholarship.id === "ontario-first-generation-bursary") return answers.firstGen !== "no" && answers.firstEntry !== "no" && answers.need !== "no";
-  if (scholarship.id === "bill-7-award") return answers.identify !== "no" && answers.firstProgram !== "no" && answers.need !== "no";
-  if (scholarship.id === "telus-student-bursary") return answers.age !== "no" && answers.firstDegree !== "no" && answers.programLength !== "no" && answers.socialImpact !== "no" && answers.criticalNeed !== "no";
-  if (scholarship.id === "cnf-nursing-bursary") return answers.nursing !== "no" && answers.need !== "no" && answers.citizenship !== "other";
-  return true;
-}
-
 const yesNoUnsure = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
