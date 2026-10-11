@@ -184,7 +184,14 @@
 .list{min-width:0}
 @media (min-width:901px){.bodyWithDetail{grid-template-columns:232px minmax(0,1fr) minmax(400px,480px)}}
 .detail{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;min-width:0;border-left:1px solid var(--led-hairline);padding-left:24px}
-.detailHeader{display:flex;justify-content:flex-end}
+.detailHeader{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.detailActions{display:inline-flex}
+.detailModal .detailActions{margin-left:auto}
+.hintButton{background:none;border:none;padding:0;font:inherit;color:var(--led-violet);text-decoration:underline;cursor:pointer}
+.compareToggle{margin-top:12px;padding:8px 14px;border-radius:999px;border:1px solid var(--led-hairline);background:none;font:500 13px 'DM Sans',sans-serif;color:var(--led-ink);cursor:pointer}
+.compareToggleOn{background:var(--led-violet-soft);color:var(--led-violet);border-color:var(--led-violet)}
+.compareCheck{display:inline-flex;align-items:center;gap:6px;font:500 12.5px 'DM Sans',sans-serif;color:var(--led-muted);cursor:pointer}
+.compareCheck input{width:18px;height:18px;accent-color:var(--led-violet)}
 .detailClose{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius-sm);color:var(--led-muted);cursor:pointer}
 .detailClose:hover{background:var(--led-hover);color:var(--led-ink)}
 .detailBack{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:none;border:none;padding:0 8px 0 0;font:500 15px 'DM Sans',sans-serif;color:var(--led-ink);cursor:pointer}

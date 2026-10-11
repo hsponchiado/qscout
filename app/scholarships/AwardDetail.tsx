@@ -11,7 +11,7 @@ import styles from "./scholarships.module.css";
  * takes focus whenever the selected award changes. Returning focus to the opener is the page's job,
  * since it also has to happen when the browser's Back button closes the panel.
  */
-export default function AwardDetail({ awardKey, title, modal, onClose, children }: { awardKey: string; title: string; modal: boolean; onClose: () => void; children: ReactNode }) {
+export default function AwardDetail({ awardKey, title, modal, onClose, action, children }: { action?: ReactNode; awardKey: string; title: string; modal: boolean; onClose: () => void; children: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -46,7 +46,8 @@ export default function AwardDetail({ awardKey, title, modal, onClose, children 
   const header = <div className={styles.detailHeader}>
     {modal
       ? <button type="button" className={styles.detailBack} onClick={onClose}><ArrowLeft size={16} />Back</button>
-      : <button type="button" className={styles.detailClose} onClick={onClose} aria-label="Close details"><X size={18} /></button>}
+      : <><span className={styles.detailActions}>{action}</span><button type="button" className={styles.detailClose} onClick={onClose} aria-label="Close details"><X size={18} /></button></>}
+    {modal && <span className={styles.detailActions}>{action}</span>}
   </div>;
   const body = <div className={styles.detailBody}>
     <h2 id="award-detail-title" ref={headingRef} tabIndex={-1} className={styles.detailTitle}>{title}</h2>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Bookmark, ChevronDown, CircleHelp, ExternalLink } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
+import { downloadDeadlineIcs } from "../lib/ics";
 import { saveSignInHref } from "../lib/post-auth";
 import ApplicationProgress from "../components/ApplicationProgress";
 import HowToApply from "../components/HowToApply";
@@ -74,10 +75,14 @@ function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
 }
 
+function SaveButton({ saved, title, onClick }: { saved: boolean; title: string; onClick: () => void }) {
+  return <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onClick} aria-pressed={saved} aria-label={saved ? `Remove ${title} from saved` : `Save ${title}`}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>;
+}
+
 // Visual " · " for sighted users, a spoken ", " so screen readers don't run the facts together.
 const MetaSep = () => <><span aria-hidden="true"> · </span><span className={styles.srOnly}>, </span></>;
 
-function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, selected, onToggleSave, onView, actionHint, isGlowing, isFirstCard }: { kind: "static" | "catalogue"; id: string; title: string; audience: string | null; facts: AwardFacts; status: EvaluationStatus; assessed: boolean; saved: boolean; selected: boolean; onToggleSave: () => void; onView: () => void; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
+function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, selected, onToggleSave, onView, note, compare, isGlowing, isFirstCard }: { kind: "static" | "catalogue"; id: string; title: string; audience: string | null; facts: AwardFacts; status: EvaluationStatus; assessed: boolean; saved: boolean; selected: boolean; onToggleSave: () => void; onView: () => void; note?: ReactNode; compare?: { checked: boolean; onChange: () => void }; isGlowing?: boolean; isFirstCard?: boolean }) {
   const key = savedKey(kind, id);
   return <article id={`card-${kind}-${id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(status, assessed)}${selected ? ` ${styles.rowSelected}` : ""}${isGlowing ? ` ${styles.rowGlow}` : ""}${facts.deadline.status === "Closed" ? ` ${styles.rowClosed}` : ""}`}>
     <div className={styles.rowMain}>
@@ -90,11 +95,11 @@ function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, s
         <MetaSep />
         <span className={styles.rowStatus}>{rowStatusText(status, assessed)}</span>
       </p>
-      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref(kind, id)}>Sign in</Link></p>}
-      {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
+      {note}
     </div>
     <div className={styles.rowSide}>
-      <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-pressed={saved} aria-label={`Save ${title}`}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
+      {compare && <label className={styles.compareCheck}><input type="checkbox" checked={compare.checked} onChange={compare.onChange} aria-label={`Compare ${title}`} /><span aria-hidden="true">Compare</span></label>}
+      <SaveButton saved={saved} title={title} onClick={onToggleSave} />
       <button type="button" id={`view-${key}`} className={styles.viewButton} onClick={onView} aria-label={`View details: ${title}`}>View details</button>
     </div>
   </article>;
@@ -116,7 +121,10 @@ export default function ScholarshipMatchesPage() {
   const [tourSeenScholarships, setTourSeenScholarships] = useState<boolean | null>(null); // null = signed out, or account flag not yet loaded
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [savedStatus, setSavedStatus] = useState<Record<string, ApplicationStatus>>({});
-  const [actionHint, setActionHint] = useState<{ key: string; type: "signin" | "error" } | null>(null);
+  // One confirmation at a time, shown beside whichever control (row or panel) triggered it.
+  const [saveNote, setSaveNote] = useState<{ key: string; origin: "row" | "panel"; type: "saved" | "removed" | "signin" | "error" } | null>(null);
+  const [remindersOn, setRemindersOn] = useState(true);
+  const [compareMode, setCompareMode] = useState(false);
   const [highlightTarget, setHighlightTarget] = useState<{ id: string; kind: "static" | "catalogue" } | null>(null);
   const [glowingId, setGlowingId] = useState<string | null>(null);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
@@ -216,6 +224,7 @@ export default function ScholarshipMatchesPage() {
       if (!profile) return;
       setContext((current) => ({ ...current, ...profile, hasProfile: true, interests: profile.interests ?? current.interests, skills: profile.skills ?? current.skills, opportunityTypes: profile.opportunityTypes ?? current.opportunityTypes }));
       setTourSeenScholarships(profile.tourSeenScholarships ?? false);
+      setRemindersOn(profile.deadlineRemindersEnabled ?? true);
       try { window.sessionStorage.setItem("qscout-scholarship-profile", JSON.stringify(profile)); } catch { /* keep in-memory context only */ }
     });
   }, [userId]);
@@ -326,10 +335,10 @@ export default function ScholarshipMatchesPage() {
     return () => clearTimeout(timeout);
   }, [glowingId]);
 
-  const toggleSave = (kind: "static" | "catalogue", id: string) => {
+  const toggleSave = (kind: "static" | "catalogue", id: string, origin: "row" | "panel" = "row") => {
     const key = savedKey(kind, id);
-    if (!userId) { setActionHint({ key, type: "signin" }); return; }
-    setActionHint(null);
+    if (!userId) { setSaveNote({ key, origin, type: "signin" }); return; }
+    setSaveNote({ key, origin, type: savedKeys.has(key) ? "removed" : "saved" });
     const wasSaved = savedKeys.has(key);
     setSavedKeys((current) => {
       const next = new Set(current);
@@ -343,7 +352,7 @@ export default function ScholarshipMatchesPage() {
         if (wasSaved) next.add(key); else next.delete(key);
         return next;
       });
-      setActionHint({ key, type: "error" });
+      setSaveNote({ key, origin, type: "error" });
     });
   };
 
@@ -389,6 +398,28 @@ export default function ScholarshipMatchesPage() {
   const detailLoading = !selectedItem && selected?.kind === "catalogue" && catalogueStatus === "loading";
   const detailOpen = awardParam !== null;
 
+  const noteFor = (item: ScholarshipListItem, origin: "row" | "panel") => {
+    const id = item.kind === "static" ? item.scholarship.id : item.award.id;
+    const key = savedKey(item.kind, id);
+    if (saveNote?.key !== key || saveNote.origin !== origin) return null;
+    if (saveNote.type === "error") return <p className={`${styles.hint} ${styles.hintError}`} role="status">Couldn&apos;t save that right now, try again.</p>;
+    if (saveNote.type === "signin") return <p className={styles.hint} role="status">Sign in to save scholarships. <Link href={saveSignInHref(item.kind, id)}>Sign in</Link></p>;
+    if (saveNote.type === "removed") return <p className={styles.hint} role="status">Removed from saved.</p>;
+    const facts = itemFacts(item);
+    const open = facts.deadline.status === "Open" && facts.deadline.date;
+    const when = open ? facts.deadline.date!.toLocaleDateString("en-CA", { month: "long", day: "numeric" }) : "";
+    return <p className={styles.hint} role="status">Saved.
+      {open && item.kind === "catalogue" && (remindersOn ? ` We'll email one reminder about 7 days before ${when}.` : <> Reminder emails are off — <Link href="/settings">turn them on in Settings</Link>.</>)}
+      {open && <> <button type="button" className={styles.hintButton} onClick={() => downloadDeadlineIcs({ id: key, title: titleOf(item), date: facts.deadline.date!, sourceUrl: (item.kind === "static" ? item.scholarship.sourceUrl : item.award.sourceUrl) ?? officialScholarshipsUrl, verified: facts.deadline.verified })}>Add to calendar</button></>}
+    </p>;
+  };
+
+  const toggleCompare = (key: string) => {
+    if (compareKeys.includes(key)) { setCompareKeys((current) => current.filter((existing) => existing !== key)); setCompareHint(false); }
+    else if (compareKeys.length >= MAX_COMPARE) setCompareHint(true);
+    else setCompareKeys((current) => [...current, key]);
+  };
+
   const detailContent = (item: ScholarshipListItem) => {
     const id = item.kind === "static" ? item.scholarship.id : item.award.id;
     const key = savedKey(item.kind, id);
@@ -410,7 +441,7 @@ export default function ScholarshipMatchesPage() {
     const showCheck = !closed && questions.length > 0;
     const officialUrl = source.sourceUrl ?? officialScholarshipsUrl;
     return <>
-      {/* Task 3: the Save toggle joins the panel header, beside Close/Back. */}
+      {noteFor(item, "panel")}
       <section className={styles.detailSection} aria-labelledby="detail-overview">
         <h3 id="detail-overview" className={styles.detailHeading}>Overview</h3>
         {audience && <p className={styles.detailAudience}>{audience}</p>}
@@ -487,6 +518,7 @@ export default function ScholarshipMatchesPage() {
             </button>
           ))}
         </nav>
+        <button type="button" className={`${styles.compareToggle}${compareMode ? ` ${styles.compareToggleOn}` : ""}`} aria-pressed={compareMode} onClick={() => { setCompareMode((on) => !on); setCompareKeys([]); setCompareHint(false); }}>Compare awards</button>
         <div className={styles.railNote}>
           <p className={styles.railNoteTitle}>Queen&apos;s scholarship catalogue</p>
           <p>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · Catalogue fetched ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</p>
@@ -509,7 +541,7 @@ export default function ScholarshipMatchesPage() {
           <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
             const id = item.kind === "static" ? item.scholarship.id : item.award.id;
             const key = savedKey(item.kind, id);
-            return <AwardRow key={key} kind={item.kind} id={id} title={titleOf(item)} audience={item.kind === "static" ? item.scholarship.summary : catalogueAudience(item.award)} facts={itemFacts(item)} status={statusOf(item)} assessed={personalized} saved={savedKeys.has(key)} selected={awardParam === key} onToggleSave={() => toggleSave(item.kind, id)} onView={() => openAward(key)} actionHint={actionHint?.key === key ? actionHint.type : undefined} isGlowing={glowingId === `card-${key.replace(":", "-")}`} isFirstCard={index === 0} />;
+            return <AwardRow key={key} kind={item.kind} id={id} title={titleOf(item)} audience={item.kind === "static" ? item.scholarship.summary : catalogueAudience(item.award)} facts={itemFacts(item)} status={statusOf(item)} assessed={personalized} saved={savedKeys.has(key)} selected={awardParam === key} onToggleSave={() => toggleSave(item.kind, id)} onView={() => openAward(key)} note={noteFor(item, "row")} compare={compareMode ? { checked: compareKeys.includes(key), onChange: () => toggleCompare(key) } : undefined} isGlowing={glowingId === `card-${key.replace(":", "-")}`} isFirstCard={index === 0} />;
           })}</div>
 
           {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">
@@ -539,7 +571,7 @@ export default function ScholarshipMatchesPage() {
         </div>
       </div>
 
-      {detailOpen && <AwardDetail awardKey={awardParam} title={selectedItem ? titleOf(selectedItem) : detailLoading ? "Loading award…" : selected?.kind === "catalogue" && catalogueStatus === "offline" ? "Catalogue unavailable" : "This award couldn’t be found"} modal={isMobile} onClose={closeAward}>
+      {detailOpen && <AwardDetail awardKey={awardParam} action={selectedItem ? <SaveButton saved={savedKeys.has(awardParam)} title={titleOf(selectedItem)} onClick={() => toggleSave(selectedItem.kind, selectedItem.kind === "static" ? selectedItem.scholarship.id : selectedItem.award.id, "panel")} /> : null} title={selectedItem ? titleOf(selectedItem) : detailLoading ? "Loading award…" : selected?.kind === "catalogue" && catalogueStatus === "offline" ? "Catalogue unavailable" : "This award couldn’t be found"} modal={isMobile} onClose={closeAward}>
         {selectedItem ? detailContent(selectedItem) : detailLoading
           ? <p className={styles.detailAudience} role="status">Loading the Queen&apos;s catalogue…</p>
           : selected?.kind === "catalogue" && catalogueStatus === "offline"
@@ -548,8 +580,8 @@ export default function ScholarshipMatchesPage() {
       </AwardDetail>}
     </div>
 
-    {compareKeys.length > 0 && <div className={styles.compareBar} role="region" aria-label="Compare awards">
-      <span role="status">{compareHint ? `You can compare up to ${MAX_COMPARE} awards. Remove one first.` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
+    {compareMode && <div className={styles.compareBar} role="region" aria-label="Compare awards">
+      <span role="status">{compareHint ? `You can compare up to ${MAX_COMPARE} awards.` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
       {compareKeys.length >= 2 ? <Link className={styles.compareGo} href={compareHref(compareKeys)}>Compare ({compareKeys.length})</Link> : <span className={styles.compareGo} aria-disabled="true">Compare ({compareKeys.length})</span>}
       <button type="button" onClick={() => { setCompareKeys([]); setCompareHint(false); }}>Clear</button>
     </div>}
