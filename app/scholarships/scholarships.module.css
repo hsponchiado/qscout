@@ -170,6 +170,7 @@
   /* The deep-link ring degrades to a static visible ring, never to nothing. */
   .rowGlow{outline-color:var(--led-violet)}
 }
+.filterDetails>summary{display:none}
 .controls{display:grid;gap:8px;margin:10px 0 12px}
 .controls label{display:grid;gap:3px;font:500 11px 'DM Sans',sans-serif;color:var(--led-muted);text-transform:uppercase;letter-spacing:.06em}
 .controls select{width:100%;background:transparent;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:7px 9px;font:400 13px 'DM Sans',sans-serif;color:var(--led-ink);text-transform:none;letter-spacing:0}
@@ -193,6 +194,10 @@
   .filterList{order:-1;flex-wrap:wrap;overflow:visible}
   .filterItem{min-height:44px;align-items:center;font-size:15px;width:auto;padding:8px 14px}
   .filterCount{font-size:12px}
+  .filterDetails{margin:8px 0}
+  .filterDetails>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font:600 15px 'DM Sans',sans-serif;color:var(--led-ink)}
+  .backLink{min-height:44px;padding:0 8px 0 0}
+  .notice>a{display:inline-flex;align-items:center;min-height:44px}
   .controls{grid-template-columns:1fr}
   .controls label{font-size:12px}
   .controls select{min-height:44px;font-size:16px}

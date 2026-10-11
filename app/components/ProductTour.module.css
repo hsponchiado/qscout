@@ -19,3 +19,4 @@
 .next:hover{background:var(--qc-184)}
 .next:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.spotlight{transition:none}}
+@media(max-width:640px){.trigger{min-height:44px;padding:0 4px}}
