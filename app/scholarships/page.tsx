@@ -10,9 +10,9 @@ import { saveSignInHref } from "../lib/post-auth";
 import ApplicationProgress from "../components/ApplicationProgress";
 import { loadSavedAwards, saveAward, unsaveAward, type ApplicationStatus } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
-import { amountBucketLabel, awardFacts, deadlineSoonestCompare, type AmountBucket, type AwardFacts } from "../lib/award-facts";
+import { awardFacts, deadlineSoonestCompare, type AwardFacts } from "../lib/award-facts";
 import { downloadDeadlineIcs } from "../lib/ics";
-import { applicationType, applicationTypeLabel, howToApply, routeContext, routeGroups, type ApplicationType } from "../lib/application-guide";
+import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
 import { compareHref, compareKey, MAX_COMPARE } from "../lib/compare";
 import HowToApply from "../components/HowToApply";
 import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
@@ -213,8 +213,6 @@ export default function ScholarshipMatchesPage() {
   const [catalogueFetchedAt, setCatalogueFetchedAt] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"match" | "deadline">("match");
-  const [typeFilter, setTypeFilter] = useState<"any" | ApplicationType>("any");
-  const [amountFilter, setAmountFilter] = useState<"any" | AmountBucket>("any");
   const [page, setPage] = useState(1);
   const [userId, setUserId] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -334,18 +332,17 @@ export default function ScholarshipMatchesPage() {
   const reviewCount = scholarships.filter((scholarship) => evaluations[scholarship.id].status === "review").length;
   const normalizedSearch = search.trim().toLowerCase();
   const today = new Date();
-  const passesFilters = (award: ScholarshipDefinition | CatalogueAward) => (typeFilter === "any" || applicationType(award) === typeFilter) && (amountFilter === "any" || awardFacts(award, today).amountBucket === amountFilter);
   const visibleScholarships = scholarships.filter((scholarship) => {
     const matchesSearch = normalizedSearch.length === 0 || `${scholarship.title} ${scholarship.label} ${scholarship.summary} ${scholarship.requirements.join(" ")}`.toLowerCase().includes(normalizedSearch);
     const status = evaluations[scholarship.id].status;
     const matchesView = view === "saved" ? savedKeys.has(savedKey("static", scholarship.id)) : normalizedSearch.length > 0 || view === "all" || (view === "recommended" ? status !== "not-eligible" : view === "matches" ? status === "match" : status === "review");
-    return matchesSearch && matchesView && passesFilters(scholarship);
+    return matchesSearch && matchesView;
   });
   const visibleCatalogue = catalogue.filter((award) => {
     const matchesSearch = normalizedSearch.length === 0 || `${award.title} ${award.section} ${award.details}`.toLowerCase().includes(normalizedSearch);
     const status = catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status;
     const matchesView = view === "saved" ? savedKeys.has(savedKey("catalogue", award.id)) : normalizedSearch.length > 0 || view === "all" || (view === "recommended" ? recommendedAward(award, context) : view === "matches" ? status === "match" : status === "review");
-    return matchesSearch && matchesView && passesFilters(award);
+    return matchesSearch && matchesView;
   });
   const catalogueMatches = catalogue.filter((award) => catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status === "match").length;
   const catalogueReviews = catalogue.filter((award) => catalogueEvaluation(award, context, catalogueAnswers[award.id] ?? {}).status === "review").length;
@@ -381,7 +378,7 @@ export default function ScholarshipMatchesPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [view, search, sort, typeFilter, amountFilter, catalogue.length]);
+  }, [view, search, sort, catalogue.length]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -442,7 +439,6 @@ export default function ScholarshipMatchesPage() {
     setCompareKeys((current) => current.includes(key) ? current.filter((k) => k !== key) : [...current, key]);
   };
 
-  const activeFilters = Number(sort !== "match") + Number(typeFilter !== "any") + Number(amountFilter !== "any");
   const groups = useMemo(() => routeGroups(catalogue), [catalogue]);
   const quickWins = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
   const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
@@ -470,12 +466,8 @@ export default function ScholarshipMatchesPage() {
     <div className={styles.body}>
       <div className={styles.rail}>
         <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-        {/* Mobile: the summary toggles the sibling .controls via CSS (closed on first paint, no JS). Desktop: summary hidden, controls always shown. */}
-        <details className={styles.filterDetails}><summary>Filters &amp; sort{activeFilters > 0 ? ` (${activeFilters})` : ""}</summary></details>
         <div className={styles.controls}>
           <label>Sort<select value={sort} onChange={(event) => setSort(event.target.value as "match" | "deadline")}><option value="match">{personalized ? "Best match" : "A to Z"}</option><option value="deadline">Deadline soonest</option></select></label>
-          <label>How to apply<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as "any" | ApplicationType)}><option value="any">Any</option>{(Object.keys(applicationTypeLabel) as ApplicationType[]).map((type) => <option key={type} value={type}>{applicationTypeLabel[type]}</option>)}</select></label>
-          <label>Amount<select value={amountFilter} onChange={(event) => setAmountFilter(event.target.value as "any" | AmountBucket)}><option value="any">Any</option>{(Object.keys(amountBucketLabel) as AmountBucket[]).map((bucket) => <option key={bucket} value={bucket}>{amountBucketLabel[bucket]}</option>)}</select></label>
         </div>
         <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
           {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).filter(([key]) => personalized || key === "all" || key === "saved").map(([key, label, count]) => (
