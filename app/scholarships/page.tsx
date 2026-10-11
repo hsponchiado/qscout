@@ -467,7 +467,7 @@ export default function ScholarshipMatchesPage() {
       <div className={styles.rail}>
         <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
         <div className={styles.controls}>
-          <label>Sort<select value={sort} onChange={(event) => setSort(event.target.value as "match" | "deadline")}><option value="match">{personalized ? "Best match" : "A to Z"}</option><option value="deadline">Deadline soonest</option></select></label>
+          <label>Sort<select value={sort} onChange={(event) => setSort(event.target.value as "match" | "deadline")}><option value="match">{personalized ? "Best match" : "A to Z"}</option><option value="deadline">Closest deadline</option></select></label>
         </div>
         <nav className={styles.filterList} aria-label="Filter scholarships" data-tour-step="tabs">
           {([["recommended", "Recommended for you", recommendedCount], ["all", "All routes", totalRoutes], ["matches", "Strong matches", totalMatches], ["review", "Needs review", totalReviews], ["saved", "Saved", savedKeys.size]] as const).filter(([key]) => personalized || key === "all" || key === "saved").map(([key, label, count]) => (
