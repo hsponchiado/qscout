@@ -33,6 +33,7 @@ export type TrackerAwardInput = {
   officialUrl: string;
   description: string[]; // the award's published wording, shown when the student starts applying
   materials: string[]; // ApplicationMaterial ids (catalogue-matching.ts) the published text mentions
+  guide: TaskGuide; // application type + documents (howToApply), source of the checklist
   strongMatch: boolean; // already a strong match, so there is nothing left for an eligibility check to settle
 };
 
@@ -119,4 +120,31 @@ const MATERIAL_TIPS: Record<string, string> = {
 // then general advice. Never claims a requirement the published text doesn't contain.
 export function draftingTips(materials: string[]): string[] {
   return [...materials.flatMap((id) => (MATERIAL_TIPS[id] ? [MATERIAL_TIPS[id]] : [])), ...GENERAL_TIPS];
+}
+
+// Per-award checklist behind the Saved tab and /tracker rows: one task per published document, then
+// the submit step. Ticks are device-local; only the tracker's own controls change the stored stage.
+export type TaskGuide = { type: "automatic" | "nomination" | "application" | "unknown"; documents: { label: string }[] };
+export type AppTask = { id: string; label: string };
+export type TaskProgress = { tasks: AppTask[]; done: number; total: number; next: AppTask | null; missed: boolean; complete: boolean; submitDone: boolean; summary: string };
+
+export const SUBMIT_TASK_ID = "submit";
+
+export function applicationTasks({ type, documents }: TaskGuide): AppTask[] {
+  if (type === "automatic") return [{ id: "auto", label: "Nothing to submit — you\u2019re considered automatically" }];
+  const docs = documents.map((d) => ({ id: `doc:${d.label}`, label: d.label }));
+  if (type === "unknown") return [...docs, { id: "check", label: "Check the official page for how to apply" }];
+  return [...docs, type === "nomination" ? { id: SUBMIT_TASK_ID, label: "Confirm your nomination with your faculty" } : { id: SUBMIT_TASK_ID, label: "Submit your application" }];
+}
+
+export function taskProgress(guide: TaskGuide, status: ApplicationStatus, deadlineClosed: boolean, doneIds: string[]): TaskProgress {
+  const tasks = applicationTasks(guide);
+  const submitted = stageOf(status) === "submitted" || stageOf(status) === "result";
+  const isDone = (t: AppTask) => t.id === "auto" || doneIds.includes(t.id) || (t.id === SUBMIT_TASK_ID && submitted);
+  const done = tasks.filter(isDone).length;
+  const next = tasks.find((t) => !isDone(t)) ?? null;
+  const missed = deadlineClosed && !submitted && guide.type !== "automatic";
+  const complete = next === null;
+  const summary = missed ? "Missed: the deadline has passed" : complete ? `All ${tasks.length} done` : `Next: ${next!.label} · ${done} of ${tasks.length} done`;
+  return { tasks, done, total: tasks.length, next, missed, complete, submitDone: submitted || doneIds.includes(SUBMIT_TASK_ID), summary };
 }
