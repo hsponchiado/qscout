@@ -123,13 +123,13 @@ export default function ScholarshipMatchesPage() {
   const [savedStatus, setSavedStatus] = useState<Record<string, ApplicationStatus>>({});
   // One confirmation at a time, shown beside whichever control (row or panel) triggered it.
   const [saveNote, setSaveNote] = useState<{ key: string; origin: "row" | "panel"; type: "saved" | "removed" | "signin" | "error" } | null>(null);
-  const [remindersOn, setRemindersOn] = useState(true);
+  const [remindersOn, setRemindersOn] = useState<boolean | null>(null); // null until a real profile row loads
   const [compareMode, setCompareMode] = useState(false);
   const [highlightTarget, setHighlightTarget] = useState<{ id: string; kind: "static" | "catalogue" } | null>(null);
   const [glowingId, setGlowingId] = useState<string | null>(null);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
-  const [compareHint, setCompareHint] = useState(false);
+  const [compareHint, setCompareHint] = useState(0); // count of refusals, so repeated ones re-announce
   // The `?award=` param mirrored into state: set directly when QScout pushes/replaces it, and re-read
   // on popstate so the browser's Back/Forward open and close the panel.
   const [awardParam, setAwardParam] = useState<string | null>(null);
@@ -409,14 +409,14 @@ export default function ScholarshipMatchesPage() {
     const open = facts.deadline.status === "Open" && facts.deadline.date;
     const when = open ? facts.deadline.date!.toLocaleDateString("en-CA", { month: "long", day: "numeric" }) : "";
     return <p className={styles.hint} role="status">Saved.
-      {open && item.kind === "catalogue" && (remindersOn ? ` We'll email one reminder about 7 days before ${when}.` : <> Reminder emails are off — <Link href="/settings">turn them on in Settings</Link>.</>)}
+      {open && item.kind === "catalogue" && (remindersOn === true ? ` We'll email one reminder before ${when}.` : remindersOn === false ? <> Reminder emails are off — <Link href="/settings">turn them on in Settings</Link>.</> : null)}
       {open && <> <button type="button" className={styles.hintButton} onClick={() => downloadDeadlineIcs({ id: key, title: titleOf(item), date: facts.deadline.date!, sourceUrl: (item.kind === "static" ? item.scholarship.sourceUrl : item.award.sourceUrl) ?? officialScholarshipsUrl, verified: facts.deadline.verified })}>Add to calendar</button></>}
     </p>;
   };
 
   const toggleCompare = (key: string) => {
-    if (compareKeys.includes(key)) { setCompareKeys((current) => current.filter((existing) => existing !== key)); setCompareHint(false); }
-    else if (compareKeys.length >= MAX_COMPARE) setCompareHint(true);
+    if (compareKeys.includes(key)) { setCompareKeys((current) => current.filter((existing) => existing !== key)); setCompareHint(0); }
+    else if (compareKeys.length >= MAX_COMPARE) setCompareHint((n) => n + 1);
     else setCompareKeys((current) => [...current, key]);
   };
 
@@ -518,7 +518,7 @@ export default function ScholarshipMatchesPage() {
             </button>
           ))}
         </nav>
-        <button type="button" className={`${styles.compareToggle}${compareMode ? ` ${styles.compareToggleOn}` : ""}`} aria-pressed={compareMode} onClick={() => { setCompareMode((on) => !on); setCompareKeys([]); setCompareHint(false); }}>Compare awards</button>
+        <button type="button" className={`${styles.compareToggle}${compareMode ? ` ${styles.compareToggleOn}` : ""}`} aria-pressed={compareMode} onClick={() => { setCompareMode((on) => !on); setCompareKeys([]); setCompareHint(0); }}>Compare awards</button>
         <div className={styles.railNote}>
           <p className={styles.railNoteTitle}>Queen&apos;s scholarship catalogue</p>
           <p>{catalogueStatus === "loading" ? "Loading every listed award…" : catalogueStatus === "ready" ? `${catalogue.length} awards loaded from the published catalogue${catalogueFetchedAt ? ` · Catalogue fetched ${new Date(catalogueFetchedAt).toLocaleDateString()}` : ""}` : "The live catalogue is unavailable; showing the core routes."}</p>
@@ -580,10 +580,10 @@ export default function ScholarshipMatchesPage() {
       </AwardDetail>}
     </div>
 
-    {compareMode && <div className={styles.compareBar} role="region" aria-label="Compare awards">
-      <span role="status">{compareHint ? `You can compare up to ${MAX_COMPARE} awards.` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
+    {compareMode && compareKeys.length > 0 && <div className={styles.compareBar} role="region" aria-label="Compare awards">
+      <span role="status">{compareHint ? `You can compare up to ${MAX_COMPARE} awards.${compareHint % 2 ? "" : "\u00a0"}` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
       {compareKeys.length >= 2 ? <Link className={styles.compareGo} href={compareHref(compareKeys)}>Compare ({compareKeys.length})</Link> : <span className={styles.compareGo} aria-disabled="true">Compare ({compareKeys.length})</span>}
-      <button type="button" onClick={() => { setCompareKeys([]); setCompareHint(false); }}>Clear</button>
+      <button type="button" onClick={() => { setCompareKeys([]); setCompareHint(0); }}>Clear</button>
     </div>}
 
     <p className={styles.disclaimer}>QScout&apos;s eligibility summaries help you decide where to spend your time. Requirements, deadlines, and award amounts can change, so QScout labels anything that needs a final confirmation before you submit.</p>
