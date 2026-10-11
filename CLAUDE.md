@@ -453,7 +453,7 @@ For UI or matching changes, also manually verify the relevant flows:
 24a. For changes to `app/lib/application-guide.ts`, `HowToApply.tsx`, or the static awards' `steps`/`documents`/`sourceUrl`: run `npx tsx scripts/check-application-guide.mts`, and manually confirm the General Bursary's How to apply shows the verified SOLUS path (Student Centre, Financial Aid tile, Online Award Applications) and the Oct 31 / Feb 15 / Aug 4 deadlines, on both `/eligibility` and its card.
 
 25. For changes to `app/lib/award-facts.ts` or the card deadline/sort/filter UI: run `npx tsx scripts/check-award-facts.mts`.
-24. For changes to `app/lib/compare.ts` or `/compare`: run `npx tsx scripts/check-compare.mts`, and manually select 2-3 awards on `/scholarships` (a 4th must be refused with a hint), follow "Compare (n)", and check the table on desktop and the stacked cards at 640px or narrower, signed in and as a guest.
+26. For changes to `app/lib/compare.ts` or `/compare`: run `npx tsx scripts/check-compare.mts`, and manually select 2-3 awards on `/scholarships` (a 4th must be refused with a hint), follow "Compare (n)", and check the table on desktop and the stacked cards at 640px or narrower, signed in and as a guest.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 

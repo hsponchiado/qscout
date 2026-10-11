@@ -528,7 +528,7 @@ export default function ScholarshipMatchesPage() {
     </div>
 
     {compareKeys.length > 0 && <div className={styles.compareBar} role="region" aria-label="Compare awards">
-      <span>{compareHint ? `You can compare up to ${MAX_COMPARE} awards. Remove one first.` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
+      <span role="status">{compareHint ? `You can compare up to ${MAX_COMPARE} awards. Remove one first.` : `${compareKeys.length} selected${compareKeys.length < 2 ? ". Pick one more to compare." : ""}`}</span>
       {compareKeys.length >= 2 ? <Link className={styles.compareGo} href={compareHref(compareKeys)}>Compare ({compareKeys.length})</Link> : <span className={styles.compareGo} aria-disabled="true">Compare ({compareKeys.length})</span>}
       <button type="button" onClick={() => { setCompareKeys([]); setCompareHint(false); }}>Clear</button>
     </div>}

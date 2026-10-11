@@ -19,8 +19,7 @@ export function parseCompareItems(param: string | null | undefined, statics: Sch
   const skipped: string[] = [];
   const seen = new Set<string>();
   for (const raw of (param ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
-    let entry = raw;
-    try { entry = decodeURIComponent(raw); } catch { /* keep raw */ }
+    const entry = raw; // already decoded by URLSearchParams
     const sep = entry.indexOf(":");
     const kind = sep > 0 ? entry.slice(0, sep) : "";
     const id = sep > 0 ? entry.slice(sep + 1) : "";

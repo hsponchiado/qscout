@@ -22,7 +22,10 @@ check("over limit reported", p.skipped.join() === "catalogue:c");
 const bad = parseCompareItems("foo:1,static:nope,catalogue:zzz,catalogue,:a,static:" + sid, scholarships, catalogue);
 check("bad kind/id skipped", bad.items.length === 1 && bad.skipped.length === 5);
 check("empty/null", parseCompareItems(null, scholarships, catalogue).items.length === 0 && parseCompareItems("", scholarships, catalogue).items.length === 0);
-check("encoded colon", parseCompareItems("catalogue%3Aa", scholarships, catalogue).items.length === 1);
+const odd = [...catalogue, cat("50% off/a b", "z")];
+check("literal % id", parseCompareItems("catalogue:50% off/a b", scholarships, odd).items.length === 1);
+const round = new URLSearchParams(compareHref(["catalogue:50% off/a b", "catalogue:a"]).split("?")[1]).get("items");
+check("href round-trips through URLSearchParams", parseCompareItems(round, scholarships, odd).items.length === 2);
 check("href", compareHref(["static:x", "catalogue:a b"]) === "/compare?items=static%3Ax,catalogue%3Aa%20b");
 
 const today = new Date(2026, 9, 10);

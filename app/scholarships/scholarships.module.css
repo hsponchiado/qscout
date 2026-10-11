@@ -213,3 +213,4 @@
 .compareBar button{background:transparent;border:none;color:var(--led-muted);font:inherit;cursor:pointer;text-decoration:underline}
 .compareGo{padding:6px 14px;border-radius:999px;background:var(--led-violet-soft);color:var(--led-violet);font-weight:600;text-decoration:none}
 .compareGo[aria-disabled="true"]{opacity:.5}
+@media (max-width:640px){.compareBar{bottom:calc(76px + env(safe-area-inset-bottom))}}
