@@ -1,0 +1,25 @@
+.page{position:relative;min-height:100vh;padding:24px clamp(16px,4vw,48px) 80px;color:var(--qc-2);font:400 14px/1.5 'DM Sans',sans-serif}
+.topBar,.title,.note,.tableWrap,.stack{position:relative;z-index:1;max-width:1180px;margin-left:auto;margin-right:auto}
+.topBar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--qc-89);text-decoration:none;font-weight:500}
+.back:hover{color:var(--qc-2)}
+.title{font-family:Newsreader,serif;font-size:clamp(28px,5vw,42px);font-weight:600;letter-spacing:-.02em;margin-bottom:20px}
+.note{color:var(--qc-89);margin-top:14px;margin-bottom:14px}
+.note a{color:inherit}
+.tableWrap{background:var(--qc-78);backdrop-filter:blur(14px);border:1px solid var(--qc-165);border-radius:var(--radius-xl);padding:8px 20px;overflow-x:auto}
+.table{width:100%;border-collapse:collapse;table-layout:fixed}
+.table th,.table td{text-align:left;vertical-align:top;padding:14px 12px;border-bottom:1px solid var(--qc-165)}
+.table tbody tr:last-child>*{border-bottom:none}
+.table thead th{font-family:Newsreader,serif;font-size:18px;font-weight:600}
+.table tbody th{width:130px;font-weight:600;color:var(--qc-89)}
+.table ul,.card ul{margin:0;padding-left:18px}
+.table small,.card small{display:block;color:var(--qc-89);font-size:12px;margin-top:2px}
+.table a,.card a{color:inherit}
+.unknown{color:var(--qc-89);font-style:italic}
+.statuses{margin-top:10px!important;padding-top:8px;border-top:1px dashed var(--qc-165);list-style:none;padding-left:0!important;font-size:13px}
+.stack{display:none;flex-direction:column;gap:16px}
+.card{background:var(--qc-78);backdrop-filter:blur(14px);border:1px solid var(--qc-165);border-radius:var(--radius-xl);padding:18px}
+.card h2{font-family:Newsreader,serif;font-size:20px;margin:0 0 8px}
+.card h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--qc-89);margin:14px 0 4px}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){.tableWrap{display:none}.stack{display:flex}}

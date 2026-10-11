@@ -73,6 +73,7 @@ Never commit `.env.local`, secret keys, service-role keys, SMTP credentials, or 
 | --- | --- |
 | `/` | Authentication, onboarding, and the scholarship-focused home experience |
 | `/scholarships` | Searchable, ranked scholarship catalogue and match workspace, including a Saved tab |
+| `/compare` | `?items=static:<id>,catalogue:<id>` (max 3). Side-by-side requirements, amount, deadline, how to apply, documents. Guests allowed; signed-in students with a profile also see per-requirement statuses for catalogue awards. Not in the nav or sitemap; reached from the sticky "Compare (n)" bar on `/scholarships` |
 | `/eligibility` | Scholarship-specific eligibility questions and results |
 | `/settings` | Update profile and scholarship matching answers; sign out |
 | `/tracker` | Application tracker: every saved award on a deadline timeline (this academic year's months, then "No deadline found") with a 4-step stage stepper (To apply, Drafting, Submitted, Result) and quick links. Account-only, so it's not in the sitemap |
@@ -95,6 +96,7 @@ The legacy general-opportunity routes (`/applications`, `/closing-soon`, `/new-t
 | File | Responsibility |
 | --- | --- |
 | `app/page.tsx` | Main authentication, onboarding, and — for a signed-in, onboarded student — the home action list: greeting, tally, and the three action blocks (deadlines, one answer away, new since last visit) |
+| `app/lib/compare.ts` | Pure helpers for `/compare`: `parseCompareItems` (dedupe, max 3, unknown kinds/ids reported in `skipped`) and `buildCompareColumn` (published values only; unknowns labelled "Amount not published", "Date unconfirmed", "None listed"). Selection state lives in `/scholarships` component state and the compare URL only. Self-checked by `scripts/check-compare.mts` (`npx tsx`) |
 | `app/lib/home-actions.ts` | Pure derivation helpers behind the home action blocks (`deadlineRows`, `quickWinRows`, `newMatchRows`, `subheadCount`). No fetch, no `window`, no React — `app/page.tsx` loads the data and passes it in. Self-checked by `scripts/check-home-actions.mts` (run with `npx tsx`) |
 | `app/tracker/page.tsx` | Application tracker page: loads saved awards, the static list and the live catalogue, and writes stages through `setApplicationStatus`. Picking Result only reveals Awarded / Not awarded; nothing saves until one is chosen. Styled by `app/tracker/tracker.module.css` over the shared `grainient` |
 | `app/lib/tracker.ts` | Pure tracker derivation: stage mapping onto the stored `application_status` values, rows with a derived (never stored) Missed state, and month grouping via `academicYearDeadline` (`app/lib/deadline.ts`, never rolled forward). Self-checked by `scripts/check-tracker.mts` (run with `npx tsx`) |
@@ -451,6 +453,7 @@ For UI or matching changes, also manually verify the relevant flows:
 24a. For changes to `app/lib/application-guide.ts`, `HowToApply.tsx`, or the static awards' `steps`/`documents`/`sourceUrl`: run `npx tsx scripts/check-application-guide.mts`, and manually confirm the General Bursary's How to apply shows the verified SOLUS path (Student Centre, Financial Aid tile, Online Award Applications) and the Oct 31 / Feb 15 / Aug 4 deadlines, on both `/eligibility` and its card.
 
 25. For changes to `app/lib/award-facts.ts` or the card deadline/sort/filter UI: run `npx tsx scripts/check-award-facts.mts`.
+24. For changes to `app/lib/compare.ts` or `/compare`: run `npx tsx scripts/check-compare.mts`, and manually select 2-3 awards on `/scholarships` (a 4th must be refused with a hint), follow "Compare (n)", and check the table on desktop and the stacked cards at 640px or narrower, signed in and as a guest.
 
 Do not claim a feature works solely because TypeScript compiles. Test the user-visible state transition that was changed.
 
