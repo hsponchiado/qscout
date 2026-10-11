@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./navigation-layout.css";
 import { ThemeToggle } from "./components/ThemeToggle";
@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: "/", siteName: "QScout", images: ["/qscout-logo.png"] },
   twitter: { card: "summary_large_image", title, description, images: ["/qscout-logo.png"] }
 };
+
+// viewport-fit=cover makes env(safe-area-inset-*) non-zero on notched phones; every fixed/sticky
+// bottom element (theme toggle, chat launcher/panel, compare bar, settings save bar) offsets by it.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 const themeInitScript = `try{if(localStorage.getItem("qscout-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
