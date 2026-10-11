@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, CircleHelp, ExternalLink, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Bookmark, ChevronDown, CircleHelp, ExternalLink } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
@@ -11,16 +12,14 @@ import ApplicationProgress from "../components/ApplicationProgress";
 import { loadSavedAwards, saveAward, unsaveAward, type ApplicationStatus } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { awardFacts, deadlineSoonestCompare, type AwardFacts } from "../lib/award-facts";
-import { downloadDeadlineIcs } from "../lib/ics";
-import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
-import { compareHref, compareKey, MAX_COMPARE } from "../lib/compare";
-import HowToApply from "../components/HowToApply";
+import { applicationTypeLabel, howToApply } from "../lib/application-guide";
+import { compareHref, MAX_COMPARE } from "../lib/compare";
+import { awardHref, catalogueAudience, parseAwardParam } from "../lib/award-route";
+import AwardDetail from "./AwardDetail";
 import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
-  catalogueEligibility,
   catalogueEvaluation,
   catalogueQuestions,
-  catalogueRequirementSentences,
   emptyContext,
   findQuickWins,
   initiallyLooksEligible,
@@ -35,20 +34,14 @@ function rowStatusClass(status: EvaluationStatus, assessed: boolean) {
   return status === "match" ? styles.rowMatch : status === "review" ? styles.rowReview : styles.rowNotEligible;
 }
 
-// Only the *review* label is shortened here: statusText()'s full "Needs review: answer
-// eligibility check" wrapped to two uppercase mono lines on every row. The instruction it carries
-// still reaches the student through evaluation.reason and the eligibility link. The other two
-// branches stay verbatim - in particular the "Doesn’t look eligible" hedge, which a keyword-based
-// matcher must keep ("Treat uncertainty honestly").
-function shortStatusText(status: EvaluationStatus) {
-  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Doesn’t look eligible";
+// Eligibility only; availability (Open/Closed/Date unconfirmed) is shown separately in the meta line.
+function rowStatusText(status: EvaluationStatus, assessed: boolean) {
+  if (!assessed) return "Not assessed";
+  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Not eligible";
 }
 
-function StatusMark({ status, assessed }: { status: EvaluationStatus; assessed: boolean }) {
-  // Guests were never assessed: keep the empty column so layout is unchanged, but draw no status.
-  return <span className={styles.rowMark} aria-hidden="true">
-    {!assessed ? null : status === "match" ? <Check size={16} /> : status === "review" ? <TriangleAlert size={16} /> : <CircleHelp size={16} />}
-  </span>;
+function deadlineText({ deadline }: AwardFacts) {
+  return deadline.date ? `${deadline.date.toLocaleDateString("en-CA", { month: "short", day: "numeric" })}, ${deadline.status}` : deadline.status;
 }
 
 type ScholarshipListItem =
@@ -67,138 +60,33 @@ function scholarshipsTourSteps(personalized: boolean): TourStep[] {
     { target: "summary", title: personalized ? "Your numbers at a glance" : "What QScout tracks", body: personalized ? "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." : "How many funding routes QScout tracks in total. A free profile adds your own match counts." },
     { target: "tabs", title: personalized ? "Filter your matches" : "Browse and save", body: personalized ? "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." : "All routes lists every award; Saved keeps the ones you bookmark. A profile unlocks the personalized views." },
     { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
-    { target: "card", title: "Reading a result", body: personalized ? "Each row shows its match status, the published evidence behind it, a bookmark to keep the award in Saved, and an eligibility check for the questions that decide whether you qualify." : "Each row shows the published value and deadline, a bookmark to keep the award in Saved, and an eligibility check for the questions that decide whether you qualify." },
+    { target: "card", title: "Reading a result", body: personalized ? "Each row shows the value, the deadline, and your match status. The bookmark keeps an award in Saved; View details opens its requirements and how to apply." : "Each row shows the published value and deadline. The bookmark keeps an award in Saved; View details opens its requirements and how to apply." },
   ];
-}
-
-type CompareToggle = { on: boolean; toggle: () => void };
-
-function CompareButton({ compare }: { compare: CompareToggle }) {
-  return <button type="button" className={styles.calendarButton} aria-pressed={compare.on} onClick={compare.toggle}>{compare.on ? "Selected to compare" : "Compare"}</button>;
 }
 
 function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
 }
 
-function ScholarshipCard({ compare, groups, scholarship, answers, saved, onToggleSave, calendar, facts, savedStatus, actionHint, isGlowing, isFirstCard, assessed }: { assessed: boolean; compare: CompareToggle; groups: Map<string, CatalogueAward[]>; scholarship: ScholarshipDefinition; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; calendar?: boolean; facts: AwardFacts; savedStatus?: ApplicationStatus; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
-  const evaluation = scholarship.evaluate(answers);
-  const eligibilityQuestions = staticLooksEligible(scholarship, answers) ? scholarship.questions : [];
-  const passedDeadline = facts.deadline.status === "Closed";
-  const deadlineDate = calendar && facts.deadline.status === "Open" ? facts.deadline.date : null;
-  const [open, setOpen] = useState(false);
-  const panelId = `requirements-static-${scholarship.id}`;
-  const guide = howToApply(scholarship);
-
-  return <article id={`card-static-${scholarship.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(evaluation.status, assessed)}${isGlowing ? ` ${styles.rowGlow}` : ""}${passedDeadline ? ` ${styles.rowClosed}` : ""}`}>
-    <StatusMark status={evaluation.status} assessed={assessed} />
+function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, selected, onToggleSave, onView, actionHint, isGlowing, isFirstCard }: { kind: "static" | "catalogue"; id: string; title: string; audience: string | null; facts: AwardFacts; status: EvaluationStatus; assessed: boolean; saved: boolean; selected: boolean; onToggleSave: () => void; onView: () => void; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
+  const key = savedKey(kind, id);
+  return <article id={`card-${kind}-${id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(status, assessed)}${selected ? ` ${styles.rowSelected}` : ""}${isGlowing ? ` ${styles.rowGlow}` : ""}${facts.deadline.status === "Closed" ? ` ${styles.rowClosed}` : ""}`}>
     <div className={styles.rowMain}>
-      <p className={styles.rowSection}>{scholarship.label}</p>
-      <h2 className={styles.rowTitle}>{scholarship.title}</h2>
-      <p className={styles.rowSummary}>{scholarship.summary}</p>
-      {assessed && <p className={styles.rowReason}>{evaluation.reason}</p>}
-      {passedDeadline && <p className={styles.rowClosedNote}>Closed: the {facts.deadline.label} deadline has passed.</p>}
-      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref("static", scholarship.id)}>Sign in</Link></p>}
+      <h2 className={styles.rowTitle}>{title}</h2>
+      {audience && <p className={styles.rowSummary}>{audience}</p>}
+      <p className={styles.rowMeta}>
+        <span className={facts.amount === null && kind === "catalogue" ? styles.rowValueMuted : styles.rowValue}>{facts.amountLabel}</span>
+        <span aria-hidden="true"> · </span>
+        <span className={facts.deadline.status === "Open" ? styles.deadlineOpen : undefined}>{deadlineText(facts)}</span>
+        <span aria-hidden="true"> · </span>
+        <span className={styles.rowStatus}>{rowStatusText(status, assessed)}</span>
+      </p>
+      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref(kind, id)}>Sign in</Link></p>}
       {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
-      {savedStatus && <ApplicationProgress awardKey={savedKey("static", scholarship.id)} guide={guide} status={savedStatus} deadlineClosed={passedDeadline} />}
-      <div className={styles.rowActions}>
-        <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
-        {!passedDeadline && (assessed ? evaluation.status === "review" : true) && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("static", scholarship.id)}>{assessed ? "Open eligibility check" : "Check your eligibility"}</Link>}
-        {!passedDeadline && (!assessed || evaluation.status === "match") && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>}
-        {/* calendar (and therefore this button) is only ever set on the Saved tab; the date comes from awardFacts, so the verified General Bursary dates get one too. */}
-        {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("static", scholarship.id), title: scholarship.title, date: deadlineDate, sourceUrl: guide.destination.url, verified: facts.deadline.verified })}><CalendarPlus size={13} />Add to calendar</button>}
-        <CompareButton compare={compare} />
-      </div>
-      <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
-        <div>
-          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} routeInfo={routeContext(scholarship, groups)} /></details>
-          <ul className={styles.requirementList}>{scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>
-        </div>
-      </div>
     </div>
     <div className={styles.rowSide}>
-      <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
-      <p className={styles.rowValue}>{scholarship.value}</p>
-      <DeadlineFact facts={facts} saved={saved} reminders={false} />
-      {(passedDeadline || assessed) && <p className={styles.rowStatus}>{passedDeadline ? "Closed" : shortStatusText(evaluation.status)}</p>}
-    </div>
-  </article>;
-}
-
-// reminders: only catalogue awards get the one reminder email (the cron reads catalogue details only).
-function DeadlineFact({ facts, saved, reminders }: { facts: AwardFacts; saved: boolean; reminders: boolean }) {
-  const { deadline } = facts;
-  return <div className={styles.deadlineFact}>
-    <p className={`${styles.deadlineLine} ${deadline.status === "Open" ? styles.deadlineOpen : ""}`}><b>{deadline.status}</b>{deadline.label !== deadline.status && <> · {deadline.label}</>}</p>
-    {deadline.others && <p className={styles.deadlineMeta}>Also {deadline.others}</p>}
-    {deadline.note && <p className={styles.deadlineMeta}>{deadline.note}</p>}
-    {deadline.status === "Open" && (reminders || !saved) && <p className={styles.deadlineMeta}>{reminders ? (saved ? "Saved: one reminder email ~7 days before, if on in Settings" : "Save to get one reminder email and a calendar file") : "Save to get a calendar file"}</p>}
-    <p className={styles.deadlineMeta}>{facts.provenance}</p>
-  </div>;
-}
-
-function eligibilityPhrase(status: EvaluationStatus) {
-  return status === "match" ? "You appear eligible" : "Possibly eligible — needs more information";
-}
-
-function CatalogueCard({ compare, groups, award, context, answers, saved, onToggleSave, calendar, facts, savedStatus, actionHint, isGlowing, isFirstCard, assessed }: { assessed: boolean; compare: CompareToggle; groups: Map<string, CatalogueAward[]>; award: CatalogueAward; context: ScholarshipContext; answers: Record<string, AnswerValue>; saved: boolean; onToggleSave: () => void; calendar?: boolean; facts: AwardFacts; savedStatus?: ApplicationStatus; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
-  const likelyEligible = initiallyLooksEligible(award, context);
-  const eligibilityQuestions = likelyEligible ? catalogueQuestions(award) : [];
-  const evaluation = catalogueEvaluation(award, context, answers);
-  const requirementSentences = catalogueRequirementSentences(award);
-  const model = catalogueEligibility(award, context, answers);
-  const requirements = !assessed || evaluation.status === "not-eligible" ? [] : model.requirements;
-  const statusLabel = { confirmed: "Confirmed", unanswered: "Still needed", unmet: "Not met", "cannot-assess": "QScout can't check this" } as const;
-  const passedDeadline = facts.deadline.status === "Closed";
-  const deadlineDate = calendar && facts.deadline.status === "Open" ? facts.deadline.date : null;
-  const [open, setOpen] = useState(false);
-  const panelId = `requirements-catalogue-${award.id}`;
-  const guide = howToApply(award);
-
-  return <article id={`card-catalogue-${award.id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(evaluation.status, assessed)}${isGlowing ? ` ${styles.rowGlow}` : ""}${passedDeadline ? ` ${styles.rowClosed}` : ""}`}>
-    <StatusMark status={evaluation.status} assessed={assessed} />
-    <div className={styles.rowMain}>
-      <p className={styles.rowSection}>{award.section}</p>
-      <h2 className={styles.rowTitle}>{award.title}</h2>
-      <p className={styles.rowSummary}>{requirementSentences.slice(0, 2).join(" ")}</p>
-      {assessed && <p className={styles.rowReason}>{evaluation.reason}</p>}
-      {passedDeadline && <p className={styles.rowClosedNote}>Closed: the {facts.deadline.label} deadline has passed.</p>}
-      {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref("catalogue", award.id)}>Sign in</Link></p>}
-      {actionHint === "error" && <p className={`${styles.hint} ${styles.hintError}`}>Couldn&apos;t save that right now, try again.</p>}
-      {savedStatus && <ApplicationProgress awardKey={savedKey("catalogue", award.id)} guide={guide} status={savedStatus} deadlineClosed={passedDeadline} />}
-      <div className={styles.rowActions}>
-        <button type="button" className={`${styles.expandToggle}${open ? ` ${styles.expandToggleOpen}` : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>Requirements <ChevronDown size={14} /></button>
-        {!passedDeadline && (assessed ? evaluation.status === "review" : true) && eligibilityQuestions.length > 0 && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref("catalogue", award.id)}>{assessed ? "Open eligibility check" : "Check your eligibility"}</Link>}
-        {!passedDeadline && (!assessed || evaluation.status === "match") && <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">View official Queen&apos;s scholarship page <ExternalLink size={13} /></a>}
-        {!passedDeadline && deadlineDate && <button type="button" className={styles.calendarButton} onClick={() => downloadDeadlineIcs({ id: savedKey("catalogue", award.id), title: award.title, date: deadlineDate, sourceUrl: award.sourceUrl })}><CalendarPlus size={13} />Add to calendar</button>}
-        <CompareButton compare={compare} />
-      </div>
-      <div id={panelId} className={styles.expandPanel} data-open={open ? "true" : "false"}>
-        <div>
-          {requirements.length > 0 && <>
-            <p className={styles.applyNote}><b>Eligibility:</b> {eligibilityPhrase(evaluation.status)}</p>
-            <ul className={styles.checklist}>
-              {requirements.map((item) => (
-                <li key={item.signal} className={`${styles.checklistItem} ${item.status === "confirmed" ? styles.met : item.status === "unmet" ? styles.flagged : styles.unknown}`} aria-label={`${statusLabel[item.status]}: ${item.label}`}>
-                  {item.status === "confirmed" && <Check size={14} />}
-                  {item.status === "unmet" && <TriangleAlert size={14} />}
-                  {(item.status === "unanswered" || item.status === "cannot-assess") && <CircleHelp size={14} />}
-                  <span>{item.label}</span>
-                </li>
-              ))}
-            </ul>
-          </>}
-          <details className="how-to-apply-details"><summary>How to apply: {applicationTypeLabel[guide.type]}</summary><HowToApply guide={guide} routeInfo={routeContext(award, groups)} /></details>
-          <p className={styles.fullText}>{award.details}</p>
-        </div>
-      </div>
-    </div>
-    <div className={styles.rowSide}>
-      <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
-      <p className={`${styles.rowValue}${facts.amount === null ? ` ${styles.rowValueMuted}` : ""}`}>{facts.amountLabel}</p>
-      <DeadlineFact facts={facts} saved={saved} reminders />
-      {(passedDeadline || assessed) && <p className={styles.rowStatus}>{passedDeadline ? "Closed" : shortStatusText(evaluation.status)}</p>}
-      {assessed && evaluation.status !== "not-eligible" && <p className={styles.rowScore}>{model.notAssessed ? "Not assessed yet" : `${model.confirmed} of ${model.total} requirements confirmed`}</p>}
+      <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-pressed={saved} aria-label={`Save ${title}`}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
+      <button type="button" id={`view-${key}`} className={styles.viewButton} onClick={onView} aria-label={`View details: ${title}`}>View details</button>
     </div>
   </article>;
 }
@@ -225,6 +113,13 @@ export default function ScholarshipMatchesPage() {
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
   const [compareHint, setCompareHint] = useState(false);
+  // The `?award=` param mirrored into state: set directly when QScout pushes/replaces it, and re-read
+  // on popstate so the browser's Back/Forward open and close the panel.
+  const [awardParam, setAwardParam] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const openedInAppRef = useRef(false);
+  const lastAwardRef = useRef<string | null>(null);
+  const router = useRouter();
   const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
   // Read in the render body, not an effect: ProductTour's own auto-start effect runs before the
   // effect below that parses this param into state, so the decision has to be ready at mount time.
@@ -274,6 +169,7 @@ export default function ScholarshipMatchesPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setSaveFailed(params.has("saveFailed"));
+    setAwardParam(params.get("award"));
     const highlightId = params.get("highlight");
     const highlightKind = params.get("highlightKind");
     if (highlightId && (highlightKind === "static" || highlightKind === "catalogue")) {
@@ -353,12 +249,13 @@ export default function ScholarshipMatchesPage() {
   const itemDeadlineText = (item: ScholarshipListItem) => extractDeadline(item.kind === "static" ? `${item.scholarship.application} ${item.scholarship.requirements.join(" ")}` : item.award.details);
   const itemFacts = (item: ScholarshipListItem) => awardFacts(item.kind === "static" ? item.scholarship : item.award, today);
   const titleOf = (item: ScholarshipListItem) => item.kind === "static" ? item.scholarship.title : item.award.title;
+  const statusOf = (item: ScholarshipListItem) => item.kind === "static" ? evaluations[item.scholarship.id].status : catalogueEvaluation(item.award, context, catalogueAnswers[item.award.id] ?? {}).status;
   const orderedCards: ScholarshipListItem[] = [
     ...visibleScholarships.map((scholarship) => ({ kind: "static" as const, scholarship })),
     ...visibleCatalogue.map((award) => ({ kind: "catalogue" as const, award })),
   ].sort((left, right) => {
-    const leftStatus = left.kind === "static" ? evaluations[left.scholarship.id].status : catalogueEvaluation(left.award, context, catalogueAnswers[left.award.id] ?? {}).status;
-    const rightStatus = right.kind === "static" ? evaluations[right.scholarship.id].status : catalogueEvaluation(right.award, context, catalogueAnswers[right.award.id] ?? {}).status;
+    const leftStatus = statusOf(left);
+    const rightStatus = statusOf(right);
     const priority = (status: EvaluationStatus) => !personalized ? 0 : status === "match" ? 0 : status === "review" ? 1 : 2;
     const leftFacts = itemFacts(left).deadline;
     const rightFacts = itemFacts(right).deadline;
@@ -432,16 +329,75 @@ export default function ScholarshipMatchesPage() {
     });
   };
 
-  const toggleCompare = (kind: "static" | "catalogue", id: string) => {
-    const key = compareKey(kind, id);
-    if (!compareKeys.includes(key) && compareKeys.length >= MAX_COMPARE) { setCompareHint(true); return; }
-    setCompareHint(false);
-    setCompareKeys((current) => current.includes(key) ? current.filter((k) => k !== key) : [...current, key]);
+  useEffect(() => {
+    const onPop = () => { openedInAppRef.current = false; setAwardParam(new URLSearchParams(window.location.search).get("award")); };
+    const query = window.matchMedia("(max-width: 900px)");
+    const onQuery = () => setIsMobile(query.matches);
+    onQuery();
+    window.addEventListener("popstate", onPop);
+    query.addEventListener("change", onQuery);
+    return () => { window.removeEventListener("popstate", onPop); query.removeEventListener("change", onQuery); };
+  }, []);
+
+  // Closing (by button, Escape or browser Back) returns focus to the row that opened it, when it's on screen.
+  useEffect(() => {
+    if (awardParam) { lastAwardRef.current = awardParam; return; }
+    if (lastAwardRef.current) document.getElementById(`view-${lastAwardRef.current}`)?.focus();
+    lastAwardRef.current = null;
+  }, [awardParam]);
+
+  const openAward = (key: string) => {
+    if (key === awardParam) return;
+    // Switching awards while the panel is open replaces, so one Back always closes the panel.
+    if (awardParam && openedInAppRef.current) router.replace(awardHref(window.location.search, key), { scroll: false });
+    else router.push(awardHref(window.location.search, key), { scroll: false });
+    openedInAppRef.current = true;
+    setAwardParam(key);
+  };
+  const closeAward = () => {
+    if (openedInAppRef.current) router.back();
+    else { router.replace(awardHref(window.location.search, null), { scroll: false }); setAwardParam(null); }
+    openedInAppRef.current = false;
   };
 
-  const groups = useMemo(() => routeGroups(catalogue), [catalogue]);
   const quickWins = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
   const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
+
+  const selected = parseAwardParam(awardParam);
+  const selectedScholarship = selected?.kind === "static" ? scholarships.find((scholarship) => scholarship.id === selected.id) : undefined;
+  const selectedAward = selected?.kind === "catalogue" ? catalogue.find((award) => award.id === selected.id) : undefined;
+  const selectedItem: ScholarshipListItem | null = selectedScholarship ? { kind: "static", scholarship: selectedScholarship } : selectedAward ? { kind: "catalogue", award: selectedAward } : null;
+  const detailLoading = !selectedItem && selected?.kind === "catalogue" && catalogueStatus === "loading";
+  const detailOpen = awardParam !== null;
+
+  // Shell content until Task 2's Overview / Do I qualify? / How to apply sections land here.
+  const detailContent = (item: ScholarshipListItem) => {
+    const id = item.kind === "static" ? item.scholarship.id : item.award.id;
+    const key = savedKey(item.kind, id);
+    const facts = itemFacts(item);
+    const status = statusOf(item);
+    const guide = howToApply(item.kind === "static" ? item.scholarship : item.award);
+    const closed = facts.deadline.status === "Closed";
+    const audience = item.kind === "static" ? item.scholarship.summary : catalogueAudience(item.award);
+    const questions = item.kind === "static"
+      ? (staticLooksEligible(item.scholarship, answers[id] ?? {}) ? item.scholarship.questions : [])
+      : (initiallyLooksEligible(item.award, context) ? catalogueQuestions(item.award) : []);
+    const showEligibility = !closed && (!personalized || status === "review") && questions.length > 0;
+    return <>
+      {audience && <p className={styles.detailAudience}>{audience}</p>}
+      <dl className={styles.detailFacts}>
+        <div><dt>Amount</dt><dd>{facts.amountLabel}</dd></div>
+        <div><dt>Deadline</dt><dd>{facts.deadline.status}{facts.deadline.label !== facts.deadline.status && <> · {facts.deadline.label}</>}{facts.deadline.note && <span className={styles.detailNote}>{facts.deadline.note}</span>}</dd></div>
+        <div><dt>Application</dt><dd>{applicationTypeLabel[guide.type]}</dd></div>
+        <div><dt>Eligibility</dt><dd>{rowStatusText(status, personalized)}</dd></div>
+      </dl>
+      <div className={styles.detailActions}>
+        {showEligibility && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref(item.kind, id)}>{personalized ? "Open eligibility check" : "Check your eligibility"}</Link>}
+        <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>
+      </div>
+      {savedKeys.has(key) && <ApplicationProgress awardKey={key} guide={guide} status={savedStatus[key] ?? "not-started"} deadlineClosed={closed} />}
+    </>;
+  };
 
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i /><i /><i /><i /></div>
@@ -463,7 +419,7 @@ export default function ScholarshipMatchesPage() {
       <ProductTour steps={scholarshipsTourSteps(personalized)} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
     </header>
 
-    <div className={styles.body}>
+    <div className={`${styles.body}${detailOpen ? ` ${styles.bodyWithDetail}` : ""}`}>
       <div className={styles.rail}>
         <input className={styles.searchInput} aria-label="Search scholarships" placeholder="Search awards" data-tour-step="search" value={search} onChange={(event) => setSearch(event.target.value)} />
         <div className={styles.controls}>
@@ -482,7 +438,7 @@ export default function ScholarshipMatchesPage() {
         </div>
       </div>
 
-      <div>
+      <div className={styles.list}>
         {authChecked && !personalized && <div className={styles.notice}>
           <span className={styles.noticeText}>{userId ? "Finish your profile to see which scholarships fit you. You can browse every award without one." : "Create a free profile to see which scholarships fit you. You can browse every award without one."}</span>
           <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link>
@@ -496,10 +452,9 @@ export default function ScholarshipMatchesPage() {
 
         <section aria-label="Scholarship results">
           <div className={styles.ledger} key={`${view}-${activePage}`}>{paginatedCards.map((item, index) => {
-            const facts = itemFacts(item);
-            return item.kind === "static"
-              ? <ScholarshipCard compare={{ on: compareKeys.includes(compareKey("static", item.scholarship.id)), toggle: () => toggleCompare("static", item.scholarship.id) }} groups={groups} key={item.scholarship.id} scholarship={item.scholarship} answers={answers[item.scholarship.id] ?? {}} saved={savedKeys.has(savedKey("static", item.scholarship.id))} onToggleSave={() => toggleSave("static", item.scholarship.id)} calendar={view === "saved"} facts={facts} savedStatus={view === "saved" ? savedStatus[savedKey("static", item.scholarship.id)] ?? "not-started" : undefined} actionHint={actionHint?.key === savedKey("static", item.scholarship.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-static-${item.scholarship.id}`} isFirstCard={index === 0} assessed={personalized} />
-              : <CatalogueCard compare={{ on: compareKeys.includes(compareKey("catalogue", item.award.id)), toggle: () => toggleCompare("catalogue", item.award.id) }} groups={groups} key={item.award.id} award={item.award} context={context} answers={catalogueAnswers[item.award.id] ?? {}} saved={savedKeys.has(savedKey("catalogue", item.award.id))} onToggleSave={() => toggleSave("catalogue", item.award.id)} calendar={view === "saved"} facts={facts} savedStatus={view === "saved" ? savedStatus[savedKey("catalogue", item.award.id)] ?? "not-started" : undefined} actionHint={actionHint?.key === savedKey("catalogue", item.award.id) ? actionHint.type : undefined} isGlowing={glowingId === `card-catalogue-${item.award.id}`} isFirstCard={index === 0} assessed={personalized} />;
+            const id = item.kind === "static" ? item.scholarship.id : item.award.id;
+            const key = savedKey(item.kind, id);
+            return <AwardRow key={key} kind={item.kind} id={id} title={titleOf(item)} audience={item.kind === "static" ? item.scholarship.summary : catalogueAudience(item.award)} facts={itemFacts(item)} status={statusOf(item)} assessed={personalized} saved={savedKeys.has(key)} selected={awardParam === key} onToggleSave={() => toggleSave(item.kind, id)} onView={() => openAward(key)} actionHint={actionHint?.key === key ? actionHint.type : undefined} isGlowing={glowingId === `card-${key.replace(":", "-")}`} isFirstCard={index === 0} />;
           })}</div>
 
           {orderedCards.length > 0 && pageCount > 1 && <nav className={styles.pagination} aria-label="Scholarship pages">
@@ -528,6 +483,12 @@ export default function ScholarshipMatchesPage() {
           <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href="/scholarship">Edit general answers</Link>
         </div>
       </div>
+
+      {detailOpen && <AwardDetail awardKey={awardParam} title={selectedItem ? titleOf(selectedItem) : detailLoading ? "Loading award…" : "This award couldn’t be found"} modal={isMobile} onClose={closeAward}>
+        {selectedItem ? detailContent(selectedItem) : detailLoading
+          ? <p className={styles.detailAudience} role="status">Loading the Queen&apos;s catalogue…</p>
+          : <><p className={styles.detailAudience}>It may have been renamed or removed from the catalogue, or the link is incomplete.</p><button type="button" className={styles.pageButton} onClick={closeAward}>Close</button></>}
+      </AwardDetail>}
     </div>
 
     {compareKeys.length > 0 && <div className={styles.compareBar} role="region" aria-label="Compare awards">
