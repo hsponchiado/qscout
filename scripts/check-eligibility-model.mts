@@ -107,6 +107,21 @@ check("one confirmation: 1 of 3 confirmed, assessed", !oneConfirmed.notAssessed 
 const empty = catalogueEligibility(makeAward("empty", "Please visit the official website for more information."), emptyContext);
 check("an award with no detected requirements is not assessed and never a match", empty.notAssessed && empty.total === 0 && empty.status === "review");
 
+// --- Profile confirms a requirement only on positive evidence (final review finding #1) ---
+const probe: ScholarshipContext = { ...emptyContext, hasProfile: true, program: "Computing", year: "1", academicStanding: "good", financialNeed: "yes", residency: "canadian" };
+const lawAward = makeAward("law", "Awarded to students in the Faculty of Law who have a minimum 85% average.");
+check("probe: an unrecognised program (Faculty of Law) + numeric average is NOT a match", catalogueEvaluation(lawAward, probe, {}).status !== "match");
+check("...program stays unanswered (no Computing keyword in the evidence)", catalogueEligibility(lawAward, probe).requirements.find((r) => r.signal === "program")?.status === "unanswered");
+const topFive = makeAward("top5", "Awarded to undergraduate students in their third year with a cumulative GPA in the top 5% of their class.");
+check("probe: 'GPA in the top 5%' with 'good' standing is NOT a match", catalogueEvaluation(topFive, probe, {}).status !== "match");
+check("...year stays unanswered when no explicit year phrase agrees ('in their third year' isn't one)", catalogueEligibility(topFive, probe).requirements.find((r) => r.signal === "year")?.status !== "confirmed");
+const gpa39 = makeAward("gpa39", "Awarded to a student with a minimum GPA of 3.9.");
+check("probe: 'minimum GPA of 3.9' is NOT a match even for 'strong' standing", catalogueEvaluation(gpa39, probe, {}).status !== "match" && catalogueEvaluation(gpa39, { ...probe, academicStanding: "strong" }, {}).status !== "match");
+check("positive: program confirmed when the student's own program keyword is in the evidence", catalogueEligibility(makeAward("cs", "Awarded to students enrolled in a computing program."), probe).requirements.find((r) => r.signal === "program")?.status === "confirmed");
+check("positive: year confirmed by an agreeing explicit year phrase", catalogueEligibility(makeAward("yr", "Awarded to a student in second year."), { ...probe, year: "2" }).requirements.find((r) => r.signal === "year")?.status === "confirmed");
+check("positive: generic 'academic excellence' confirmed only by 'strong' standing", catalogueEligibility(makeAward("ae", "Applicants must demonstrate academic excellence."), { ...probe, academicStanding: "strong" }).requirements.find((r) => r.signal === "academic")?.status === "confirmed"
+  && catalogueEligibility(makeAward("ae", "Applicants must demonstrate academic excellence."), probe).requirements.find((r) => r.signal === "academic")?.status === "unanswered");
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

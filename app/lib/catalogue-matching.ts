@@ -110,12 +110,13 @@ function programLooksRelevant(text: string, program: string) {
   return signals.some((signal) => text.includes(signal));
 }
 
-function yearLooksRelevant(text: string, year: string, studyStage?: string) {
-  if (!year) return true;
+// true: an explicit "in/entering/beyond/after <ordinal> year" phrase agrees with the student's
+// year; false: such phrases exist and none agree; null: no explicit phrase, so nothing is known.
+function yearMatch(text: string, year: string, studyStage?: string): boolean | null {
   const yearNumber = Number(year.match(/[1-4]/)?.[0]);
-  if (!yearNumber) return true;
+  if (!yearNumber) return null;
   const matches = [...text.matchAll(/(entering|in|beyond|after)\s+(?:the\s+)?(first|second|third|fourth|final|graduating)\s+year/g)];
-  if (matches.length === 0) return true;
+  if (matches.length === 0) return null;
   const ordinalNumber: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, final: 4, graduating: 4 };
   return matches.some(([, qualifier, ordinal]) => {
     const n = ordinalNumber[ordinal];
@@ -126,6 +127,10 @@ function yearLooksRelevant(text: string, year: string, studyStage?: string) {
     if (qualifier === "in") return yearNumber === n;
     return yearNumber > n; // "beyond" / "after": has progressed past year n
   });
+}
+
+function yearLooksRelevant(text: string, year: string, studyStage?: string) {
+  return !year || yearMatch(text, year, studyStage) !== false;
 }
 
 export function initiallyLooksEligible(award: CatalogueAward, context: ScholarshipContext) {
@@ -408,22 +413,31 @@ function resolveResidency(context: ScholarshipContext, evidence: string): Checkl
   return residencyMatches(evidence, context.residency) ? "met" : "flagged";
 }
 
-function resolveProgram(context: ScholarshipContext, text: string): ChecklistItemStatus {
+// Profile answers confirm a requirement only on positive evidence: the student's own program
+// keywords in the published sentence, an explicit year phrase that agrees, a generic academic
+// wording with a top standing. Anything else stays unanswered for the student to confirm.
+function resolveProgram(context: ScholarshipContext, text: string, evidence: string): ChecklistItemStatus {
   if (!context.program) return "unknown";
-  // initiallyLooksEligible already required this to be true for the award to reach the
-  // checklist at all, so this branch is defensive, not expected to ever return "flagged".
-  return programLooksRelevant(text, context.program) ? "met" : "flagged";
+  if (!programLooksRelevant(text, context.program)) return "flagged"; // defensive: initiallyLooksEligible rejects these
+  const lowerEvidence = evidence.toLowerCase();
+  return programSignals[context.program]?.some((signal) => lowerEvidence.includes(signal)) ? "met" : "unknown";
 }
 
-function resolveYear(context: ScholarshipContext, text: string): ChecklistItemStatus {
+function resolveYear(context: ScholarshipContext, text: string, evidence: string): ChecklistItemStatus {
   if (!context.year) return "unknown";
-  // Same defensive note as resolveProgram: initiallyLooksEligible already checked this.
-  return yearLooksRelevant(text, context.year, context.studyStage) ? "met" : "flagged";
+  if (!yearLooksRelevant(text, context.year, context.studyStage)) return "flagged"; // defensive, as above
+  return yearMatch(evidence.toLowerCase(), context.year, context.studyStage) === true ? "met" : "unknown";
 }
 
-function resolveAcademic(context: ScholarshipContext): ChecklistItemStatus {
-  if (context.academicStanding === "strong" || context.academicStanding === "good") return "met";
-  return "flagged"; // "other" (Onboarding's "Satisfactory or not sure") or unset
+// A numeric threshold (an average, GPA, percentage, rank) can't be confirmed from a coarse
+// standing answer, so only generic merit wording ("academic excellence") resolves, and only
+// for the top standing option ("strong" = "Excellent / competitive").
+const academicThreshold = /\d|%|\bgpa of\b|\btop\s+\w+\s*(?:%|percent)|\bminimum\b|\baverage of\b/i;
+
+function resolveAcademic(context: ScholarshipContext, evidence: string): ChecklistItemStatus {
+  // Years ("Established in 2001") and dollar values aren't academic thresholds.
+  if (academicThreshold.test(evidence.replace(/\b(?:19|20)\d{2}\b|\$\s?[\d,.]+/g, ""))) return "unknown";
+  return context.academicStanding === "strong" ? "met" : "flagged";
 }
 
 function resolveNeed(context: ScholarshipContext): ChecklistItemStatus {
@@ -464,15 +478,15 @@ function resolveSignal(
   // answer === "no" never reaches the checklist: any "no" makes the award not-eligible.
   switch (signal) {
     case "program":
-      return resolveProgram(context, text);
+      return resolveProgram(context, text, evidence);
     case "year":
-      return resolveYear(context, text);
+      return resolveYear(context, text, evidence);
     case "residency":
       return resolveResidency(context, evidence);
     case "identity":
       return resolveIdentity(context, evidence);
     case "academic":
-      return resolveAcademic(context);
+      return resolveAcademic(context, evidence);
     case "need":
       return resolveNeed(context);
     default:
