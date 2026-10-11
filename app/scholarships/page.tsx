@@ -9,16 +9,20 @@ import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
 import { saveSignInHref } from "../lib/post-auth";
 import ApplicationProgress from "../components/ApplicationProgress";
+import HowToApply from "../components/HowToApply";
+import RequirementGroups from "../components/RequirementGroups";
 import { loadSavedAwards, saveAward, unsaveAward, type ApplicationStatus } from "../lib/saved-scholarships";
 import { deadlineSortKey, extractDeadline } from "../lib/deadline";
 import { awardFacts, deadlineSoonestCompare, type AwardFacts } from "../lib/award-facts";
-import { applicationTypeLabel, howToApply } from "../lib/application-guide";
+import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
 import { compareHref, MAX_COMPARE } from "../lib/compare";
 import { awardHref, catalogueAudience, parseAwardParam } from "../lib/award-route";
 import AwardDetail from "./AwardDetail";
-import { deriveStaticAnswers, scholarships, staticLooksEligible, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
+import { deriveStaticAnswers, isResolvedFromProfile, scholarships, staticProfileDefaults, type AnswerValue, type Evaluation, type EvaluationStatus, type ScholarshipDefinition } from "../lib/scholarships-data";
 import {
+  catalogueEligibility,
   catalogueEvaluation,
+  catalogueProfileDefaults,
   catalogueQuestions,
   emptyContext,
   findQuickWins,
@@ -48,6 +52,8 @@ type ScholarshipListItem =
   | { kind: "static"; scholarship: ScholarshipDefinition }
   | { kind: "catalogue"; award: CatalogueAward };
 
+
+const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
 function eligibilityHref(kind: "static" | "catalogue", id: string) {
   return `/eligibility?kind=${kind}&id=${encodeURIComponent(id)}`;
@@ -125,6 +131,8 @@ export default function ScholarshipMatchesPage() {
   const lastAwardRef = useRef<string | null>(null);
   const router = useRouter();
   const manualStaticAnswersRef = useRef<Record<string, Record<string, AnswerValue>>>({});
+  // The same snapshot as state, for render (the detail panel's eligibility progress).
+  const [manualStaticAnswers, setManualStaticAnswers] = useState<Record<string, Record<string, AnswerValue>>>({});
   // Read in the render body, not an effect: ProductTour's own auto-start effect runs before the
   // effect below that parses this param into state, so the decision has to be ready at mount time.
   // A chat-assistant deep link is already scrolling, focusing and glow-highlighting one card --
@@ -136,6 +144,7 @@ export default function ScholarshipMatchesPage() {
   useEffect(() => {
     const specific = readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-specific-answers"), {});
     manualStaticAnswersRef.current = specific;
+    setManualStaticAnswers(specific);
     setAnswers((current) => ({ ...current, ...specific }));
     setCatalogueAnswers(readJson<Record<string, Record<string, AnswerValue>>>(window.localStorage.getItem("qscout-scholarship-catalogue-answers"), {}));
   }, []);
@@ -214,7 +223,12 @@ export default function ScholarshipMatchesPage() {
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key === "qscout-scholarship-specific-answers") {
-        try { setAnswers((current) => ({ ...current, ...(JSON.parse(event.newValue ?? "{}") as Record<string, Record<string, AnswerValue>>)})); } catch { /* keep the current answers */ }
+        try {
+          const specific = JSON.parse(event.newValue ?? "{}") as Record<string, Record<string, AnswerValue>>;
+          manualStaticAnswersRef.current = specific;
+          setManualStaticAnswers(specific);
+          setAnswers((current) => ({ ...current, ...specific }));
+        } catch { /* keep the current answers */ }
       }
       if (event.key === "qscout-scholarship-catalogue-answers") {
         try { setCatalogueAnswers(JSON.parse(event.newValue ?? "{}") as Record<string, Record<string, AnswerValue>>); } catch { /* keep the current answers */ }
@@ -364,6 +378,7 @@ export default function ScholarshipMatchesPage() {
     openedInAppRef.current = false;
   };
 
+  const groups = useMemo(() => routeGroups(catalogue), [catalogue]);
   const quickWins = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
   const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
 
@@ -374,32 +389,68 @@ export default function ScholarshipMatchesPage() {
   const detailLoading = !selectedItem && selected?.kind === "catalogue" && catalogueStatus === "loading";
   const detailOpen = awardParam !== null;
 
-  // Shell content until Task 2's Overview / Do I qualify? / How to apply sections land here.
   const detailContent = (item: ScholarshipListItem) => {
     const id = item.kind === "static" ? item.scholarship.id : item.award.id;
     const key = savedKey(item.kind, id);
     const facts = itemFacts(item);
     const status = statusOf(item);
-    const guide = howToApply(item.kind === "static" ? item.scholarship : item.award);
+    const source = item.kind === "static" ? item.scholarship : item.award;
+    const guide = howToApply(source);
     const closed = facts.deadline.status === "Closed";
     const audience = item.kind === "static" ? item.scholarship.summary : catalogueAudience(item.award);
-    const questions = item.kind === "static"
-      ? (staticLooksEligible(item.scholarship, answers[id] ?? {}) ? item.scholarship.questions : [])
-      : (initiallyLooksEligible(item.award, context) ? catalogueQuestions(item.award) : []);
-    const showEligibility = !closed && (!personalized || status === "review") && questions.length > 0;
+    // Same answers /eligibility works from: profile defaults under the student's own device-local answers.
+    const defaults: Record<string, AnswerValue> = item.kind === "static" ? staticProfileDefaults(item.scholarship, context) : catalogueProfileDefaults(item.award, context);
+    const merged = { ...defaults, ...(item.kind === "static" ? manualStaticAnswers[id] : catalogueAnswers[id]) };
+    const likelyFit = item.kind === "static" || initiallyLooksEligible(item.award, context);
+    const questions = item.kind === "static" ? item.scholarship.questions : likelyFit ? catalogueQuestions(item.award) : [];
+    const openQuestions = questions.filter((question) => !isResolvedFromProfile(merged[question.id], defaults[question.id]));
+    const answered = openQuestions.filter((question) => merged[question.id]).length;
+    const model = item.kind === "catalogue" && personalized ? catalogueEligibility(item.award, context, merged) : null;
+    const reason = item.kind === "static" ? evaluations[id].reason : catalogueEvaluation(item.award, context, catalogueAnswers[id] ?? {}).reason;
+    const showCheck = !closed && questions.length > 0;
+    const officialUrl = source.sourceUrl ?? officialScholarshipsUrl;
     return <>
-      {audience && <p className={styles.detailAudience}>{audience}</p>}
-      <dl className={styles.detailFacts}>
-        <div><dt>Amount</dt><dd>{facts.amountLabel}</dd></div>
-        <div><dt>Deadline</dt><dd>{facts.deadline.status}{facts.deadline.label !== facts.deadline.status && <> · {facts.deadline.label}</>}{facts.deadline.note && <span className={styles.detailNote}>{facts.deadline.note}</span>}</dd></div>
-        <div><dt>Application</dt><dd>{applicationTypeLabel[guide.type]}</dd></div>
-        <div><dt>Eligibility</dt><dd>{rowStatusText(status, personalized)}</dd></div>
-      </dl>
-      <div className={styles.detailActions}>
-        {showEligibility && <Link className={`${styles.actionLink} ${styles.actionPrimary}`} href={eligibilityHref(item.kind, id)}>{personalized ? "Open eligibility check" : "Check your eligibility"}</Link>}
-        <a className={styles.actionLink} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={13} /></a>
-      </div>
-      {savedKeys.has(key) && <ApplicationProgress awardKey={key} guide={guide} status={savedStatus[key] ?? "not-started"} deadlineClosed={closed} />}
+      {/* Task 3: the Save toggle joins the panel header, beside Close/Back. */}
+      <section className={styles.detailSection} aria-labelledby="detail-overview">
+        <h3 id="detail-overview" className={styles.detailHeading}>Overview</h3>
+        {audience && <p className={styles.detailAudience}>{audience}</p>}
+        <dl className={styles.detailFacts}>
+          <div><dt>Amount</dt><dd>{facts.amountLabel}</dd></div>
+          <div><dt>Deadline</dt><dd>{facts.deadline.status}{facts.deadline.label !== facts.deadline.status && <> · {facts.deadline.label}</>}</dd></div>
+          <div><dt>Application</dt><dd>{applicationTypeLabel[guide.type]}</dd></div>
+        </dl>
+        <details className={styles.detailMore}>
+          <summary>About this award</summary>
+          <p>{item.kind === "static" ? item.scholarship.application : item.award.details}</p>
+        </details>
+      </section>
+
+      <section className={styles.detailSection} aria-labelledby="detail-qualify">
+        <h3 id="detail-qualify" className={styles.detailHeading}>Do I qualify?</h3>
+        {personalized
+          ? <p className={styles.detailText}><b>{rowStatusText(status, true)}.</b> {reason}</p>
+          : <p className={styles.detailText}>{userId ? "Finish your profile" : "Create a free profile"} to see if you qualify. <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link></p>}
+        {model && <div className="scholarship-check-groups"><RequirementGroups model={model} likelyFit={likelyFit} headingLevel={4} collapseEvidence /></div>}
+        {item.kind === "static" && <><h4 className={styles.detailSubheading}>Published requirements</h4><ul className={styles.detailList}>{item.scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></>}
+        {showCheck && (personalized
+          ? <div className={styles.detailCheck}>
+            {openQuestions.length > 0 && <span className={styles.detailNote}>{answered}/{openQuestions.length} questions answered</span>}
+            <Link className={styles.detailCta} href={eligibilityHref(item.kind, id)}>{answered > 0 ? "Continue eligibility check" : "Check eligibility"}</Link>
+          </div>
+          : <Link className={styles.actionLink} href={eligibilityHref(item.kind, id)}>Check your eligibility</Link>)}
+      </section>
+
+      <section className={styles.detailSection} aria-labelledby="detail-apply">
+        <h3 id="detail-apply" className={styles.detailHeading}>How to apply</h3>
+        <HowToApply guide={guide} routeInfo={routeContext(source, groups)} />
+        {savedKeys.has(key) && <ApplicationProgress awardKey={key} guide={guide} status={savedStatus[key] ?? "not-started"} deadlineClosed={closed} />}
+        <h4 className={styles.detailSubheading}>Deadline</h4>
+        {facts.deadline.date
+          ? <p className={styles.detailText}>{facts.deadline.status}: {facts.deadline.label}.{facts.deadline.others && <> Other cycles: {facts.deadline.others}.</>}{facts.deadline.note && <> {facts.deadline.note}.</>}</p>
+          : <p className={styles.detailText}>Date unconfirmed. QScout couldn&apos;t find a deadline date in the published description, so check the official page for when applications are due.</p>}
+        <p className={styles.detailNote}>{facts.provenance}.{!facts.deadline.verified && facts.deadline.date && " Confirm the date on the official page before you apply."}</p>
+        {officialUrl !== guide.destination.url && <a className={styles.actionLink} href={officialUrl} target="_blank" rel="noreferrer">{item.kind === "static" ? item.scholarship.sourceLabel ?? "View official Queen’s scholarship page" : "View official Queen’s scholarship page"} <ExternalLink size={13} /></a>}
+      </section>
     </>;
   };
 

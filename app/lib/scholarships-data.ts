@@ -455,3 +455,11 @@ export function isResolvedFromProfile(currentValue: AnswerValue | undefined, pro
   if (profileDefault === undefined || profileDefault === "unsure") return false;
   return currentValue === profileDefault;
 }
+
+/** The answers a real saved profile alone gives one static award: definite, valid options only (never "unsure"). */
+export function staticProfileDefaults(scholarship: ScholarshipDefinition, context: ScholarshipContext): Record<string, AnswerValue> {
+  if (!context.hasProfile) return {};
+  const raw = deriveStaticAnswers(context)[scholarship.id] ?? {};
+  const validOptionValues: Record<string, Set<string>> = Object.fromEntries(scholarship.questions.map((question) => [question.id, new Set(question.options.map((option) => option.value))]));
+  return Object.fromEntries(Object.entries(raw).filter(([questionId, value]) => value && value !== "unsure" && validOptionValues[questionId]?.has(value)));
+}

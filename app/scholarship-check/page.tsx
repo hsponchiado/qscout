@@ -6,10 +6,11 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
 import Logo from "../components/Logo";
 import HowToApply from "../components/HowToApply";
+import RequirementGroups from "../components/RequirementGroups";
 import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
 import { awardFacts } from "../lib/award-facts";
 import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
-import { deriveStaticAnswers, isResolvedFromProfile, scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
+import { isResolvedFromProfile, scholarships, staticProfileDefaults, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
 import {
   catalogueApplicationHint,
   catalogueEligibility,
@@ -39,21 +40,6 @@ type ResolvedAward = {
   sourceUrl?: string;
   sourceLabel?: string;
 };
-
-const requirementGroups = [
-  { status: "confirmed", heading: "Confirmed" },
-  { status: "unanswered", heading: "Still needed" },
-  { status: "unmet", heading: "Not met" },
-  { status: "cannot-assess", heading: "QScout can't check this" },
-] as const;
-
-// About one clause: the full sentence when short, else cut at the last comma/semicolon under 140 characters.
-function excerpt(sentence: string) {
-  if (sentence.length <= 140) return sentence;
-  const head = sentence.slice(0, 139);
-  const clause = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "));
-  return `${clause > 60 ? head.slice(0, clause) : head.replace(/\s+\S*$/, "")}…`;
-}
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
@@ -167,11 +153,7 @@ export default function ScholarshipCheckPage() {
   const profileDefaults: Record<string, AnswerValue> = useMemo(() => {
     // Nothing resolves from the profile until a real saved profile has loaded.
     if (!award || !context.hasProfile) return {};
-    if (award.kind === "static" && staticScholarship) {
-      const raw = deriveStaticAnswers(context)[staticScholarship.id] ?? {};
-      const validOptionValues: Record<string, Set<string>> = Object.fromEntries(staticScholarship.questions.map((question) => [question.id, new Set(question.options.map((option) => option.value))]));
-      return Object.fromEntries(Object.entries(raw).filter(([questionId, value]) => value && value !== "unsure" && validOptionValues[questionId]?.has(value)));
-    }
+    if (award.kind === "static" && staticScholarship) return staticProfileDefaults(staticScholarship, context);
     if (catalogueAward) return catalogueProfileDefaults(catalogueAward, context);
     return {};
   }, [award, staticScholarship, catalogueAward, context]);
@@ -221,7 +203,6 @@ export default function ScholarshipCheckPage() {
   const guideSource = catalogueAward ?? staticScholarship;
   const guide = guideSource ? howToApply(guideSource) : null;
   const likelyFit = !catalogueAward || initiallyLooksEligible(catalogueAward, context);
-  const shownEvidence = new Set<string>();
 
   const renderQuestion = (question: ScholarshipQuestion, showHelper: boolean) => {
     const unanswered = checkAttempted && !answers[question.id];
@@ -260,22 +241,10 @@ export default function ScholarshipCheckPage() {
       <div className="scholarship-check-meta"><span><b>Value:</b> {award.value}</span><span><b>Application:</b> {award.application}</span></div>
       <div className={`scholarship-check-status ${statusClass}`}><Sparkles size={16} /><span>{statusMessage}</span></div>
       {model && award.kind === "catalogue" ? <div className="scholarship-check-groups">
-        {requirementGroups.map(({ status, heading }) => {
-          const items = model.requirements.filter((requirement) => requirement.status === status);
-          // No questions means the award failed an earlier hard condition; nothing here is answerable.
-          if (items.length === 0 || (status === "unanswered" && !likelyFit)) return null;
-          return <section className={`scholarship-check-group ${status}`} key={status} aria-label={heading}><h3>{heading}</h3><ul>{items.map((requirement) => {
-            const question = openQuestions.find((candidate) => candidate.id === requirement.questionId);
-            const firstUse = !shownEvidence.has(requirement.evidence);
-            shownEvidence.add(requirement.evidence);
-            const short = excerpt(requirement.evidence);
-            return <li key={requirement.signal}>
-              <b>{requirement.label}</b>
-              {firstUse && <div className="scholarship-check-evidence">“{short}”{short !== requirement.evidence && <details><summary>Show published wording</summary><p>{requirement.evidence}</p></details>}</div>}
-              {question && <div className="scholarship-check-questions">{renderQuestion(question, false)}</div>}
-            </li>;
-          })}</ul></section>;
-        })}
+        <RequirementGroups model={model} likelyFit={likelyFit} renderExtra={(requirement) => {
+          const question = openQuestions.find((candidate) => candidate.id === requirement.questionId);
+          return question && <div className="scholarship-check-questions">{renderQuestion(question, false)}</div>;
+        }} />
         {!likelyFit && <p className="scholarship-check-note">Based on your profile this award doesn’t look like a likely fit, so QScout isn’t asking further questions.</p>}
         {likelyFit && award.questions.length === 0 && <p className="scholarship-check-note">QScout has no questions for this award; check the official page for these conditions.</p>}
         {orphanQuestions.length > 0 && <section className="scholarship-check-group unanswered" aria-label="Other questions"><h3>Other questions</h3><div className="scholarship-check-questions">{orphanQuestions.map((question) => renderQuestion(question, true))}</div></section>}

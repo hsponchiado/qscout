@@ -213,3 +213,18 @@
 .detailModal::backdrop{background:transparent}
 .detailModal .detailHeader{position:sticky;top:0;z-index:1;justify-content:flex-start;padding:4px 16px;background:var(--qc-1);border-bottom:1px solid var(--led-hairline)}
 .detailModal .detailBody{padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+/* Detail panel sections: Overview, Do I qualify?, How to apply. */
+.detailSection{padding:18px 0;border-top:1px solid var(--led-hairline)}
+.detailSection:first-of-type{border-top:none;padding-top:4px}
+.detailHeading{font:600 13px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--led-ink);margin:0 0 12px}
+.detailSubheading{font:600 13px 'DM Sans',sans-serif;color:var(--led-ink);margin:16px 0 6px}
+.detailText{font:400 14px/1.55 'DM Sans',sans-serif;color:var(--led-ink);margin:0 0 10px}
+.detailList{font:400 13.5px/1.5 'DM Sans',sans-serif;color:var(--led-ink);margin:0;padding-left:18px}
+.detailList li+li{margin-top:6px}
+.detailMore summary{cursor:pointer;font:500 13px 'DM Sans',sans-serif;color:var(--led-violet)}
+.detailMore summary:focus-visible,.detailCta:focus-visible{outline:2px solid var(--led-violet);outline-offset:2px}
+.detailMore p{font:400 13.5px/1.6 'DM Sans',sans-serif;color:var(--led-muted);margin:8px 0 0;white-space:pre-line}
+.detailCheck{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:16px}
+.detailCta{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:var(--radius-pill);background:var(--led-violet-soft);color:var(--led-violet);border:1px solid var(--led-violet);font:600 14px 'DM Sans',sans-serif;text-decoration:none}
+.detailCta:hover{filter:brightness(1.08)}
+.detailFacts{margin-bottom:12px}
