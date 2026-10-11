@@ -52,4 +52,14 @@ const today = d(2026, 11, 15);
 const sorted = [awardFacts(award("due October 1"), today), none, awardFacts(award("due December 5"), today), awardFacts(award("due November 20"), today)].map((f) => f.deadline).sort(deadlineSoonestCompare);
 check("soonest order", sorted.map((f) => f.status).join() === "Open,Open,Date unconfirmed,Closed" && sorted[0].label.startsWith("Nov 20"));
 
+// Display never collapses a range or several figures into one number (final review finding #4).
+check("display: range verbatim", amountDisplay("Awards ranging from $1,000 to $3,500 are available.") === "$1,000 to $3,500");
+check("display: per-year + total is not shown as the total", amountDisplay("The scholarship is $2,500 per year for four years ($10,000 total).") === "See published amount");
+check("display: several awards of different values", amountDisplay("Two awards of $1,000 and one of $5,000.") === "See published amount");
+check("display: one figure", amountDisplay("The award is valued at $1,500.") === "$1,500");
+check("display: none", amountDisplay("Amount varies.") === null);
+check("catalogue label uses display", awardFacts(award("Awards ranging from $1,000 to $3,500 are available."), d(2026, 10, 10)).amountLabel === "$1,000 to $3,500" && awardFacts(award("No figure."), d(2026, 10, 10)).amountLabel === "Amount not published");
+const cnf = scholarships.find((s) => s.id === "cnf-nursing-bursary")!;
+check("CNF funder-wide total is not an individual amount", awardFacts(cnf, d(2026, 10, 10)).amountBucket === "not-published" && awardFacts(cnf, d(2026, 10, 10)).amountLabel === cnf.value);
+
 if (failures) { console.error(`${failures} failed`); process.exit(1); }

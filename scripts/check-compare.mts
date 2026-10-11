@@ -46,4 +46,7 @@ check("static amount is published value", st.amount === scholarships[0].value);
 check("static requirements verbatim", st.requirements.join() === scholarships[0].requirements.join());
 check("static key", st.key === `static:${sid}`);
 
+const ranged = buildCompareColumn("catalogue", cat("r", "Awards ranging from $1,000 to $3,500 are available."), new Date(2026, 9, 10));
+check("catalogue range shown verbatim, not its upper bound", ranged.amount === "$1,000 to $3,500");
+
 if (failures) { console.error(`${failures} failed`); process.exit(1); }
