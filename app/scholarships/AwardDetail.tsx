@@ -7,7 +7,7 @@ import styles from "./scholarships.module.css";
 /**
  * Detail panel shell for /scholarships' `?award=` selection. Desktop: a non-modal <aside> column
  * beside the list. Mobile (modal): a native modal <dialog> (showModal gives the inert background
- * and keeps focus inside), full-screen, with body scroll locked. Escape closes in both; the heading
+ * and keeps focus inside), full-screen, with body scroll locked. Escape closes in both (desktop: page-wide, see below); the heading
  * takes focus whenever the selected award changes. Returning focus to the opener is the page's job,
  * since it also has to happen when the browser's Back button closes the panel.
  */
@@ -20,6 +20,20 @@ export default function AwardDetail({ awardKey, title, modal, onClose, children 
     if (modal && dialog && !dialog.open) dialog.showModal();
     headingRef.current?.focus();
   }, [modal, awardKey]);
+
+  // Desktop Escape works page-wide, except while typing or while another dialog (tour, chat) is up.
+  useEffect(() => {
+    if (modal) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
+      if (document.querySelector("[role='dialog']:not([aria-hidden='true']), dialog[open]")) return;
+      onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [modal, onClose]);
 
   useEffect(() => {
     if (!modal) return;
@@ -41,5 +55,5 @@ export default function AwardDetail({ awardKey, title, modal, onClose, children 
 
   return modal
     ? <dialog ref={dialogRef} className={`${styles.detail} ${styles.detailModal}`} aria-modal="true" aria-labelledby="award-detail-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>{header}{body}</dialog>
-    : <aside className={styles.detail} aria-labelledby="award-detail-title" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>{header}{body}</aside>;
+    : <aside className={styles.detail} aria-labelledby="award-detail-title">{header}{body}</aside>;
 }

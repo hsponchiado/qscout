@@ -37,7 +37,7 @@ function rowStatusClass(status: EvaluationStatus, assessed: boolean) {
 // Eligibility only; availability (Open/Closed/Date unconfirmed) is shown separately in the meta line.
 function rowStatusText(status: EvaluationStatus, assessed: boolean) {
   if (!assessed) return "Not assessed";
-  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Not eligible";
+  return status === "match" ? "Strong match" : status === "review" ? "Needs review" : "Doesn’t look eligible";
 }
 
 function deadlineText({ deadline }: AwardFacts) {
@@ -68,6 +68,9 @@ function savedKey(kind: "static" | "catalogue", id: string) {
   return `${kind}:${id}`;
 }
 
+// Visual " · " for sighted users, a spoken ", " so screen readers don't run the facts together.
+const MetaSep = () => <><span aria-hidden="true"> · </span><span className={styles.srOnly}>, </span></>;
+
 function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, selected, onToggleSave, onView, actionHint, isGlowing, isFirstCard }: { kind: "static" | "catalogue"; id: string; title: string; audience: string | null; facts: AwardFacts; status: EvaluationStatus; assessed: boolean; saved: boolean; selected: boolean; onToggleSave: () => void; onView: () => void; actionHint?: "signin" | "error"; isGlowing?: boolean; isFirstCard?: boolean }) {
   const key = savedKey(kind, id);
   return <article id={`card-${kind}-${id}`} tabIndex={-1} data-tour-step={isFirstCard ? "card" : undefined} className={`${styles.row} ${rowStatusClass(status, assessed)}${selected ? ` ${styles.rowSelected}` : ""}${isGlowing ? ` ${styles.rowGlow}` : ""}${facts.deadline.status === "Closed" ? ` ${styles.rowClosed}` : ""}`}>
@@ -76,9 +79,9 @@ function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, s
       {audience && <p className={styles.rowSummary}>{audience}</p>}
       <p className={styles.rowMeta}>
         <span className={facts.amount === null && kind === "catalogue" ? styles.rowValueMuted : styles.rowValue}>{facts.amountLabel}</span>
-        <span aria-hidden="true"> · </span>
+        <MetaSep />
         <span className={facts.deadline.status === "Open" ? styles.deadlineOpen : undefined}>{deadlineText(facts)}</span>
-        <span aria-hidden="true"> · </span>
+        <MetaSep />
         <span className={styles.rowStatus}>{rowStatusText(status, assessed)}</span>
       </p>
       {actionHint === "signin" && <p className={styles.hint}>Sign in to save scholarships. <Link href={saveSignInHref(kind, id)}>Sign in</Link></p>}
@@ -116,7 +119,8 @@ export default function ScholarshipMatchesPage() {
   // The `?award=` param mirrored into state: set directly when QScout pushes/replaces it, and re-read
   // on popstate so the browser's Back/Forward open and close the panel.
   const [awardParam, setAwardParam] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  // Lazy init so a direct mobile link never flashes the desktop aside (the panel isn't server-rendered: awardParam starts null).
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches);
   const openedInAppRef = useRef(false);
   const lastAwardRef = useRef<string | null>(null);
   const router = useRouter();
@@ -484,9 +488,11 @@ export default function ScholarshipMatchesPage() {
         </div>
       </div>
 
-      {detailOpen && <AwardDetail awardKey={awardParam} title={selectedItem ? titleOf(selectedItem) : detailLoading ? "Loading award…" : "This award couldn’t be found"} modal={isMobile} onClose={closeAward}>
+      {detailOpen && <AwardDetail awardKey={awardParam} title={selectedItem ? titleOf(selectedItem) : detailLoading ? "Loading award…" : selected?.kind === "catalogue" && catalogueStatus === "offline" ? "Catalogue unavailable" : "This award couldn’t be found"} modal={isMobile} onClose={closeAward}>
         {selectedItem ? detailContent(selectedItem) : detailLoading
           ? <p className={styles.detailAudience} role="status">Loading the Queen&apos;s catalogue…</p>
+          : selected?.kind === "catalogue" && catalogueStatus === "offline"
+            ? <><p className={styles.detailAudience}>The Queen&apos;s catalogue couldn&apos;t be loaded right now, so this award can&apos;t be shown. Try again later.</p><button type="button" className={styles.pageButton} onClick={closeAward}>Close</button></>
           : <><p className={styles.detailAudience}>It may have been renamed or removed from the catalogue, or the link is incomplete.</p><button type="button" className={styles.pageButton} onClick={closeAward}>Close</button></>}
       </AwardDetail>}
     </div>

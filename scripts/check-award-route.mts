@@ -28,6 +28,12 @@ check("audience: strips donor history lead", catalogueAudience(award("Establishe
 check("audience: plain awarded sentence", catalogueAudience(award("Established in 2003. Last revised in March 2026. Awarded on the basis of academic excellence to students entering first year.")) === "Awarded on the basis of academic excellence to students entering first year.");
 check("audience: none when no student sentence", catalogueAudience(award("Founded by Sir James R. Gowan, K.C.M.G. Awarded for the best collection of Canadian plants.")) === null);
 check("audience: none when only history mentions students", catalogueAudience(award("Established by former students of the department. Value varies.")) === null);
+check("audience: degree-abbreviation fragment is cut", catalogueAudience(award("Established by Frank B. Lee, B.Sc. 1945 and awarded to students in Engineering.")) === "Awarded to students in Engineering.");
+check("audience: lowercase fragment is cut", catalogueAudience(award("and awarded on the basis of need to students in Commerce.")) === "Awarded on the basis of need to students in Commerce.");
+check("audience: last revised lead is cut", catalogueAudience(award("Last revised in April 2025 and awarded to an undergraduate student in any year.")) === "Awarded to an undergraduate student in any year.");
+check("audience: preference clause skipped", catalogueAudience(award("Value varies. First preference will be given to students who are from China.")) === null);
+check("audience: preference skipped, later sentence used", catalogueAudience(award("Preference will be given to students from Ontario. Open to students in any faculty.")) === "Open to students in any faculty.");
+check("audience: rejoins sentence split after degree abbreviation", catalogueAudience(award("Established in the 1860's and awarded to the two students graduating with honours B.A. and honours B.Sc. degrees respectively, who have the best records.")) === "Awarded to the two students graduating with honours B.A. and honours B.Sc. degrees respectively, who have the best records.");
 
 if (failures) { console.error(`\n${failures} failure(s)`); process.exit(1); }
 console.log("\nAll award-route checks passed.");

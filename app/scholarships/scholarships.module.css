@@ -5,7 +5,7 @@
 /* The four top-level content blocks carry the column measure the old centred .page max-width used to
    provide. The page is full-bleed so the grainient wash behind it (rendered by page.tsx, fixed at
    z-index:-2 like the home page's) covers the whole viewport. */
-.topBar,.masthead,.body,.disclaimer{position:relative;z-index:1;max-width:1180px;margin-left:auto;margin-right:auto}
+.topBar,.masthead,.body,.disclaimer{position:relative;z-index:1;max-width:1440px;margin-left:auto;margin-right:auto}
 
 .topBar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;color:var(--led-ink)}
 .backLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none;transition:color .15s ease}
@@ -15,7 +15,7 @@
 .masthead{display:block;margin-bottom:40px}
 .masthead>button{color:var(--led-muted)}
 /* The 680px reading measure moved here from .masthead itself: .masthead now shares the same
-   1180px/margin:auto box (and left edge) as .topBar/.body via the shared rule above, so a narrower
+   1440px/margin:auto box (and left edge) as .topBar/.body via the shared rule above, so a narrower
    max-width on .masthead directly would re-center a 680px box in the wrong containing block and pull
    the headline out of alignment with the rest of the page. .lede below carries its own 62ch measure
    the same way. */
@@ -144,7 +144,8 @@
 :global(:root[data-theme="light"]) .page{color-scheme:light}
 .controls option{background:var(--qc-1);color:var(--qc-2)}
 .controls select:focus-visible{border-color:var(--led-violet);box-shadow:0 0 0 3px var(--led-violet-soft);outline:none}
-.deadlineOpen b{color:var(--led-green)}
+.deadlineOpen{color:var(--led-green)}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .rowValueMuted{color:var(--led-muted)}
 
 /* Mobile: all five views wrap as chips (no hidden overflow), tabs sit right under search, 44px touch
@@ -178,9 +179,10 @@
 .compareGo[aria-disabled="true"]{opacity:.5}
 @media (max-width:640px){.compareBar{bottom:calc(76px + env(safe-area-inset-bottom))}}
 
-/* Detail panel (?award=). Desktop: a sticky right-hand column; the body widens to make room. */
+/* Detail panel (?award=). Desktop: a sticky right-hand column taken from the list's width. The layout
+   width is the same open or closed (1440px, above) so opening never shifts the list sideways. */
 .list{min-width:0}
-.bodyWithDetail{max-width:1600px;grid-template-columns:232px minmax(0,1fr) minmax(400px,480px)}
+@media (min-width:901px){.bodyWithDetail{grid-template-columns:232px minmax(0,1fr) minmax(400px,480px)}}
 .detail{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;min-width:0;border-left:1px solid var(--led-hairline);padding-left:24px}
 .detailHeader{display:flex;justify-content:flex-end}
 .detailClose{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius-sm);color:var(--led-muted);cursor:pointer}
