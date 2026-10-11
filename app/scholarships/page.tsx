@@ -193,7 +193,7 @@ function CatalogueCard({ compare, groups, award, context, answers, saved, onTogg
     </div>
     <div className={styles.rowSide}>
       <button type="button" className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleOn}` : ""}`} onClick={onToggleSave} aria-label={saved ? "Remove from saved scholarships" : "Save this scholarship"}><Bookmark size={16} fill={saved ? "currentColor" : "none"} /></button>
-      <p className={`${styles.rowValue}${facts.amount === null ? ` ${styles.rowValueMuted}` : ""}`}>{facts.amount === null ? "Amount not published" : `$${facts.amount.toLocaleString("en-CA")}`}</p>
+      <p className={`${styles.rowValue}${facts.amount === null ? ` ${styles.rowValueMuted}` : ""}`}>{facts.amountLabel}</p>
       <DeadlineFact facts={facts} saved={saved} reminders />
       <p className={styles.rowStatus}>{passedDeadline ? "Closed" : shortStatusText(evaluation.status)}</p>
       {evaluation.status !== "not-eligible" && <p className={styles.rowScore}>{model.notAssessed ? "Not assessed yet" : `${model.confirmed} of ${model.total} requirements confirmed`}</p>}

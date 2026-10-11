@@ -30,8 +30,10 @@ export type DeadlineFacts = {
 
 export type AwardFacts = {
   deadline: DeadlineFacts;
-  /** Largest dollar figure in the published text, or null. */
+  /** Largest dollar figure in the published text, or null. Filter/bucket only, never displayed. */
   amount: number | null;
+  /** The value to display: a static award's published value phrase, else amountDisplay, else "Amount not published". */
+  amountLabel: string;
   amountBucket: AmountBucket;
   provenance: "From the published description" | "Verified on official page";
 };
@@ -70,21 +72,42 @@ function generalBursaryDeadline(today: Date): DeadlineFacts {
 
 // Sentences that state a threshold or condition rather than the award's value.
 const thresholdSentence = /\b(?:minimum|at least|income|gpa|average|no more than|not exceed)\b|\bfunding of\b/i;
+// Sentences describing a funder's total across many awards, not one student's award.
+const aggregateSentence = /\bdistribut\w*\b|\bacross (?:all|its)\b/i;
 const valueWord = /\b(?:award|valued|value|worth|prize|bursary|scholarship|receive|each)\b/i;
+const dollar = /\$\s?(\d[\d,]*(?:\.\d+)?)/g;
+
+/** The value-bearing sentences of published text and the dollar figures in them. */
+function valueFigures(text: string | null | undefined): { sentences: string[]; figures: number[] } {
+  const usable = (text ?? "").split(/(?<=[.!?])\s+/).filter((s) => !thresholdSentence.test(s) && !aggregateSentence.test(s));
+  const figures = (list: string[]) => list.flatMap((s) => [...s.matchAll(dollar)].map((m) => Number(m[1].replace(/,/g, "")))).filter((n) => n > 0);
+  const preferredSentences = usable.filter((s) => valueWord.test(s));
+  const preferred = figures(preferredSentences);
+  return preferred.length ? { sentences: preferredSentences, figures: preferred } : { sentences: usable, figures: figures(usable) };
+}
 
 /**
- * Dollar amounts from published text only. Sentences stating a threshold (minimum, at least, income,
- * GPA, average, "funding of") are skipped. Among the rest, figures in sentences that talk about the
- * award's value/prize are preferred; the largest of the chosen figures wins, so a range ("$1,000 to
- * $3,500") sits in its upper bound's bucket. Ceiling: a keyword heuristic, so a value sentence that
- * also names an unrelated larger figure could still win; "Amount varies" and no figure give null.
+ * Largest dollar figure in published text, for the amount filter and relevance bucket only (a range sits
+ * in its upper bound's bucket). Threshold sentences (minimum, at least, income, GPA, average, "funding of")
+ * and funder-wide totals ("distributes over $400,000 annually across all ...") are skipped; figures in
+ * sentences about the award's value are preferred. Ceiling: a keyword heuristic. Never display this as
+ * the award's value -- use amountDisplay.
  */
 export function parseAmount(text: string | null | undefined): number | null {
-  const sentences = (text ?? "").split(/(?<=[.!?])\s+/).filter((s) => !thresholdSentence.test(s));
-  const figures = (list: string[]) => list.flatMap((s) => [...s.matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")))).filter((n) => n > 0);
-  const preferred = figures(sentences.filter((s) => valueWord.test(s)));
-  const all = preferred.length ? preferred : figures(sentences);
-  return all.length ? Math.max(...all) : null;
+  const { figures } = valueFigures(text);
+  return figures.length ? Math.max(...figures) : null;
+}
+
+/**
+ * What to show as the award's value: "$X" only when exactly one distinct figure is published; a published
+ * range verbatim ("$1,000 to $3,500"); otherwise "See published amount". null when no figure is published.
+ */
+export function amountDisplay(text: string | null | undefined): string | null {
+  const { sentences, figures } = valueFigures(text);
+  const distinct = [...new Set(figures)];
+  if (distinct.length === 0) return null;
+  if (distinct.length === 1) return `$${distinct[0].toLocaleString("en-CA")}`;
+  return sentences.join(" ").match(/\$\s?\d[\d,]*(?:\.\d+)?\s*(?:to|–|—|-)\s*\$\s?\d[\d,]*(?:\.\d+)?/)?.[0] ?? "See published amount";
 }
 
 export function amountBucket(amount: number | null): AmountBucket {
@@ -102,7 +125,8 @@ export function awardFacts(award: Award, today: Date = new Date()): AwardFacts {
   const deadline = isStatic(award) && award.id === "general-bursary"
     ? generalBursaryDeadline(today)
     : factsFor(academicYearDeadline(extractDeadline(text), today), today, false);
-  return { deadline, amount, amountBucket: amountBucket(amount), provenance: staticVerified ? "Verified on official page" : "From the published description" };
+  const amountLabel = isStatic(award) ? award.value : amountDisplay(award.details) ?? "Amount not published";
+  return { deadline, amount, amountLabel, amountBucket: amountBucket(amount), provenance: staticVerified ? "Verified on official page" : "From the published description" };
 }
 
 /** Open by date ascending, then Date unconfirmed, then Closed. */

@@ -7,6 +7,7 @@ import { ArrowLeft, Check, ExternalLink, Sparkles } from "lucide-react";
 import Logo from "../components/Logo";
 import HowToApply from "../components/HowToApply";
 import { applicationTypeLabel, howToApply, routeContext, routeGroups } from "../lib/application-guide";
+import { awardFacts } from "../lib/award-facts";
 import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
 import { deriveStaticAnswers, isResolvedFromProfile, scholarships, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
 import {
@@ -153,7 +154,7 @@ export default function ScholarshipCheckPage() {
         label: catalogueAward.section,
         title: catalogueAward.title,
         summary: requirementSentences.slice(0, 2).join(" "),
-        value: "See award details",
+        value: awardFacts(catalogueAward).amountLabel,
         application: catalogueApplicationHint(catalogueAward),
         requirements: requirementSentences,
         questions: likelyEligible ? catalogueQuestions(catalogueAward) : [],

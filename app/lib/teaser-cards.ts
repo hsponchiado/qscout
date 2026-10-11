@@ -28,7 +28,7 @@ export function buildTeaserCards(staticAwards: ScholarshipDefinition[], liveAwar
       title: award.title,
       blurb: sentences[0] ?? award.details,
       // Same figure and format the catalogue cards show.
-      value: facts.amount === null ? undefined : `$${facts.amount.toLocaleString("en-CA")}`,
+      value: facts.amount === null ? undefined : facts.amountLabel,
       deadline: facts.deadline.label,
       applicationType: applicationTypeLabel[applicationType(award)],
       about: sentences.slice(1).join(" ") || undefined,

@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/check-award-facts.mts
-import { awardFacts, amountBucket, cycleLabel, deadlineSoonestCompare, parseAmount } from "../app/lib/award-facts.ts";
+import { amountDisplay, awardFacts, amountBucket, cycleLabel, deadlineSoonestCompare, parseAmount } from "../app/lib/award-facts.ts";
 import { scholarships } from "../app/lib/scholarships-data.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 

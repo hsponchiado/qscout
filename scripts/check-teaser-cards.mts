@@ -86,6 +86,9 @@ check("picking more than the pool size returns the whole pool, no padding", pick
 const pickedFromEmpty = pickRandomTeaserCards([], 5);
 check("picking from an empty pool returns an empty array", pickedFromEmpty.length === 0);
 
+const rangeCard = buildTeaserCards([], [liveAward({ details: "Awards ranging from $1,000 to $3,500 are available." })])[0];
+check("live award range is shown verbatim, not as its upper bound", rangeCard.value === "$1,000 to $3,500");
+
 if (failures > 0) {
   console.error(`${failures} check(s) failed.`);
   process.exit(1);
