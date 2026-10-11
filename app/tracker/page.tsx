@@ -115,7 +115,7 @@ export default function TrackerPage() {
       {header}
       <header className={styles.masthead}>
         <h1 className={styles.title}>Application tracker</h1>
-        <p className={styles.lede}>Every scholarship you’ve saved, ordered by deadline. Move each one forward as you apply. Marking it submitted also stops its reminder email.</p>
+        <p className={styles.lede}>Every scholarship you’ve saved, ordered by deadline. Move each one forward as you apply. Marking it submitted also cancels any pending reminder email.</p>
       </header>
 
       {!userId && (
@@ -266,7 +266,7 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
             {panel === "luck" && <>
               <p className={styles.panelEyebrow}>Submitted</p>
               <p className={styles.panelHeadline}>Nice work, and good luck! 🍀</p>
-              <p className={styles.panelText}>QScout won&apos;t send any more deadline reminders for this one. Queen&apos;s says students are notified by Financial Aid and Awards or their faculty if they&apos;re selected, so keep an eye on your Queen&apos;s email. When you hear back, come here and add the result.</p>
+              <p className={styles.panelText}>QScout won&apos;t send a deadline reminder for this one. Queen&apos;s says students are notified by Financial Aid and Awards or their faculty if they&apos;re selected, so keep an eye on your Queen&apos;s email. When you hear back, come here and add the result.</p>
             </>}
           </div>
         )}
