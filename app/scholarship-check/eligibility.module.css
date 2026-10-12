@@ -100,13 +100,15 @@
 .secondary:hover{border-color:var(--qc-115)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .actions .button{margin:0}
-.staleResult{opacity:.55}
-.staleNote{margin:10px 0 0;font:600 13.5px 'DM Sans',sans-serif;color:var(--qc-149)}
+/* Stale: full-contrast text, dashed rule instead of dimming. */
+.staleResult{border-left-style:dashed}
+.staleLists{padding-left:14px;border-left:2px dashed var(--el-hairline)}
+.srOnly{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.staleNote{margin:0 0 10px;font:600 13.5px 'DM Sans',sans-serif;color:var(--qc-149)}
 .reqGroup{margin-top:18px}
 .reqGroup h3{margin:0 0 6px;font:600 14px 'DM Sans',sans-serif;color:var(--el-ink)}
 .reqGroup ul,.plainList{margin:0;padding-left:19px;font:400 14px/1.55 'DM Sans',sans-serif;color:var(--el-strong)}
 .reqGroup li+li,.plainList li+li{margin-top:6px}
 .reqGroup li small{display:block;font:400 12.5px/1.45 'DM Sans',sans-serif;color:var(--el-muted)}
-.reqGroup .why summary{min-height:36px}
 .lead{margin:0 0 10px;font:600 15px 'DM Sans',sans-serif;color:var(--el-ink)}
-@media(prefers-reduced-motion:no-preference){.staleResult{transition:opacity .2s}}
+.main h2[tabindex]:focus:not(:focus-visible){outline:none}

@@ -68,7 +68,7 @@ export default function ScholarshipCheckPage() {
   const [manualAnswers, setManualAnswers] = useState<Record<string, string>>({});
   const [checkAttempted, setCheckAttempted] = useState(false);
   // The result as of the last "Review eligibility" press; answers changed since then mark it stale (never silently re-evaluated).
-  const [reviewed, setReviewed] = useState<{ evaluation: Evaluation; model: EligibilityModel | null } | null>(null);
+  const [reviewed, setReviewed] = useState<{ evaluation: Evaluation; model: EligibilityModel | null; n: number } | null>(null);
   const [stale, setStale] = useState(false);
   // Questions the student answered this session stay on screen even when their answer equals the profile default,
   // so picking the default back never unmounts the fieldset (and focus) mid-interaction.
@@ -228,7 +228,12 @@ export default function ScholarshipCheckPage() {
   // hard condition, not that the student qualifies.
   const fullyResolved = Boolean(award && award.questions.length > 0 && openQuestions.length === 0);
   const evaluation = award ? award.evaluate(answers) : null;
-  const result = fullyResolved && evaluation ? { evaluation, model } : reviewed;
+  // No questions: show the live verdict, but never "Likely eligible" -- an empty question list means a
+  // failed hard condition or only conditions QScout can't check, not a confirmed match.
+  const noQuestions = Boolean(award && award.questions.length === 0);
+  const live = evaluation && { evaluation: noQuestions && evaluation.status === "match" ? { ...evaluation, status: "review" as const } : evaluation, model, n: 0 };
+  const result = fullyResolved || noQuestions ? live : reviewed;
+  const isStale = stale && !!result && result === reviewed;
 
   const guideSource = catalogueAward ?? staticScholarship;
   const guide = guideSource ? howToApply(guideSource) : null;
@@ -273,8 +278,9 @@ export default function ScholarshipCheckPage() {
     if (!award || !evaluation) return;
     const unanswered = openQuestions.filter((question) => !answers[question.id]);
     if (unanswered.length > 0) return focusQuestion(unanswered[0].id);
-    setReviewed({ evaluation, model });
+    setReviewed({ evaluation, model, n: (reviewed?.n ?? 0) + 1 });
     setStale(false);
+    requestAnimationFrame(() => document.getElementById("assessment-title")?.focus());
   };
 
   const backToList = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -290,11 +296,12 @@ export default function ScholarshipCheckPage() {
   if (notFound) return <main className={styles.page}><div className={styles.message}><h1 className={`${sourceSerif.className} ${styles.title}`}>Eligibility check unavailable</h1><p>Open the check from a scholarship to answer its questions.</p><Link className={styles.back} href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link></div></main>;
   if (!award || !evaluation || !guide || !facts) return null;
 
-  const showMaterials = !!result && result.evaluation.status !== "not-eligible" && (award.kind === "static" || !!catalogueAward?.applicationRequired);
+  const showMaterials = !!result && !isStale && result.evaluation.status !== "not-eligible" && (award.kind === "static" || !!catalogueAward?.applicationRequired);
   const hint = checkAttempted && !complete ? `${plural(remaining, "question")} still ${remaining === 1 ? "needs" : "need"} an answer` : "";
   const hasMoreDetails = award.requirements.length > 0 || award.fullText.trim() !== award.description.trim();
-  // Live (not the reviewed snapshot): conditions still to confirm, used before review and in Next steps.
-  const stillOpen = model?.requirements.filter((requirement) => requirement.status === "unanswered" || requirement.status === "cannot-assess") ?? [];
+  // Automatic awards: conditions QScout can't check (unanswered ones are the questions above; with no
+  // questions the assessment already lists them).
+  const cannotCheck = noQuestions ? [] : model?.requirements.filter((requirement) => requirement.status === "cannot-assess") ?? [];
   const preferences = model?.preferences ?? [];
   const chosen = preferences.length > 0 && <div className={styles.reqGroup}><h3>How recipients are chosen</h3><p className={styles.note}>Selection criteria, not requirements; they don’t affect your result.</p><ul>{preferences.map((preference) => <li key={preference.signal}>{preference.label}<details className={styles.why}><summary>Published wording</summary><p>“{preference.evidence}”</p></details></li>)}</ul></div>;
   const deadline = <>{facts.deadline.status}{facts.deadline.label !== facts.deadline.status && <> · {facts.deadline.label}</>}</>;
@@ -325,11 +332,7 @@ export default function ScholarshipCheckPage() {
               {award.questions.length > 0 && <span className={styles.count}>{[resolvedQuestions.length > 0 && `${plural(resolvedQuestions.length, "answer")} from your profile`, remaining > 0 ? `${plural(remaining, "question")} remaining` : "All questions answered"].filter(Boolean).join(" · ")}</span>}
             </div>
             {!likelyFit && <p className={styles.note}>Based on your profile this award doesn’t look like a likely fit, so QScout isn’t asking further questions.</p>}
-            {/* Automatic awards list these under Next steps instead. */}
-            {likelyFit && award.questions.length === 0 && <>
-              <p className={styles.note}>QScout has no questions for this award; check the official page for its conditions.</p>
-              {guide.type !== "automatic" && <RequirementList items={stillOpen} />}
-            </>}
+            {likelyFit && award.questions.length === 0 && <p className={styles.note}>QScout has no questions for this award; check the official page for its conditions.</p>}
             {openQuestions.length > 0 && <div className={styles.questions}>{openQuestions.map(renderQuestion)}</div>}
             {award.questions.length > 0 && openQuestions.length === 0 && <p className={styles.note}>No questions left to answer here.</p>}
             {openQuestions.length > 0 && <div className={styles.saveState}>
@@ -337,26 +340,29 @@ export default function ScholarshipCheckPage() {
               {userId && <p className={styles.note}>Answers here stay on this device; your profile and saved awards sync to your account.</p>}
             </div>}
             {openQuestions.length > 0 && <div className={styles.reviewRow}>
-              <button className={styles.button} type="button" onClick={reviewEligibility} disabled={!!reviewed && !stale}>Review eligibility</button>
+              <button className={styles.button} type="button" onClick={reviewEligibility}>Review eligibility</button>
               <p className={styles.hint} role="status">{hint}</p>
             </div>}
           </section>
 
-          {award.questions.length > 0 && <section aria-labelledby="assessment-title">
-            <h2 id="assessment-title">Your assessment</h2>
+          <section aria-labelledby="assessment-title">
+            <h2 id="assessment-title" tabIndex={-1}>Your assessment</h2>
+            {/* Keyed on the review count so every review remounts and is re-announced, even with the same status. */}
             <div aria-live="polite">{result
-              ? <div className={`${styles.result} ${styles[result.evaluation.status]}${stale ? ` ${styles.staleResult}` : ""}`}>
-                <strong>{headline[result.evaluation.status]}</strong>
-                <span>{award.kind === "static" && `${result.evaluation.reason} `}{result.evaluation.status === "not-eligible" ? "This is guidance, not a final decision; the official page decides." : "Being eligible doesn’t guarantee an award; the official page decides."}</span>
+              ? <div key={result.n}>
+                {isStale && <p className={styles.staleNote}>Your answers changed — review eligibility again</p>}
+                <div className={`${styles.result} ${styles[result.evaluation.status]}${isStale ? ` ${styles.staleResult}` : ""}`}>
+                <strong>{isStale && <span className={styles.srOnly}>Out of date: </span>}{headline[result.evaluation.status]}</strong>
+                <span>{(award.kind === "static" || noQuestions) && `${result.evaluation.reason} `}{result.evaluation.status === "not-eligible" ? "This is guidance, not a final decision; the official page decides." : "Being eligible doesn’t guarantee an award; the official page decides."}</span>
+              </div>
               </div>
               : <p className={styles.note}>Not reviewed yet.</p>}
-              {result && stale && <p className={styles.staleNote}>Your answers changed — review eligibility again</p>}
             </div>
-            {result && <div className={stale ? styles.staleResult : undefined}>
+            {result && <div className={isStale ? styles.staleLists : undefined}>
               {result.model
                 ? <>
                   <RequirementList title="Supported by your answers" items={result.model.requirements.filter((requirement) => requirement.status === "confirmed")} />
-                  <RequirementList title="Still open" items={result.model.requirements.filter((requirement) => requirement.status === "unanswered" || requirement.status === "cannot-assess")} />
+                  <RequirementList title="Still open" items={result.model.requirements.filter((requirement) => requirement.status === "cannot-assess" || (requirement.status === "unanswered" && likelyFit))} />
                   <RequirementList title="Not met" items={result.model.requirements.filter((requirement) => requirement.status === "unmet")} />
                 </>
                 : award.requirements.length > 0 && <div className={styles.reqGroup}><h3>Award requirements</h3><ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div>}
@@ -367,7 +373,7 @@ export default function ScholarshipCheckPage() {
                 {openQuestions.length > 0 && <button className={styles.secondary} type="button" onClick={() => focusQuestion(openQuestions[0]?.id)}>Review my answers</button>}
               </div>
             </div>}
-          </section>}
+          </section>
 
           {/* The only place with application info and the page's one official-source link. */}
           <section aria-labelledby="next-steps-title" id="next-steps">
@@ -375,7 +381,7 @@ export default function ScholarshipCheckPage() {
             {guide.type === "automatic" && <>
               <p className={styles.lead}>No separate application is needed.</p>
               {chosen}
-              <RequirementList title="Conditions to confirm" items={stillOpen} />
+              <RequirementList title="Conditions to confirm" items={cannotCheck} />
             </>}
             {guide.type === "unknown" && <>
               <p className={styles.lead}>Check the official page for how to apply.</p>
