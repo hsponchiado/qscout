@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { clearLocalScholarshipData, getSupabaseClient } from "../lib/profile";
+import { MIN_PASSWORD_LENGTH } from "../lib/password";
 import Logo from "./Logo";
 import styles from "./AuthScreen.module.css";
 
@@ -105,6 +106,11 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
       setLoading(false);
       return;
     }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setLoading(false);
+      setMessage(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
+      return;
+    }
     // Clear any existing session before starting a fresh sign-up. Without this, a leftover session
     // from earlier in the same browser (a prior account, an interrupted sign-up, etc.) can satisfy
     // app/page.tsx's own auth check and land the user on onboarding/dashboard for that unrelated,
@@ -182,7 +188,7 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
         {mode === "sign-up"
           ? <label>Queen’s email address<div className={styles.input}><Mail size={17}/><input value={signUpLocalPart} onChange={(e) => setSignUpLocalPart(e.target.value.replace(/@/g, ""))} type="text" autoComplete="email" required placeholder="Enter your email"/><span className={styles.suffix}>{QUEENSU_SUFFIX}</span></div></label>
           : <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>}
-        <label>Password<div className={styles.input}><LockKeyhole size={17}/><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} required minLength={6} placeholder="At least 6 characters"/></div></label>
+        <label>Password<div className={styles.input}><LockKeyhole size={17}/><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} required minLength={mode === "sign-up" ? MIN_PASSWORD_LENGTH : undefined} placeholder={mode === "sign-up" ? `At least ${MIN_PASSWORD_LENGTH} characters` : "Your password"}/></div></label>
         {mode === "sign-in" && <button type="button" className={styles.backLink} onClick={openForgot}>Forgot password?</button>}
         {mode === "sign-up" && <label className={styles.acknowledge}><input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} required/><span>I understand this tool is unofficial and not affiliated with Queen’s University, and I agree to the <Link href="/legal#terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and <Link href="/legal#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</span></label>}
         {message && <p className={styles.message}>{message}</p>}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getSiteUrl } from "../../../lib/site-url";
+import { MIN_PASSWORD_LENGTH } from "../../../lib/password";
 import {
   checkThrottle,
   emailThrottleIdentifier,
@@ -33,6 +34,10 @@ export async function POST(request: Request) {
   const mode = body.mode === "resend" ? "resend" : "signup";
   if (!email || (mode === "signup" && !password)) {
     return NextResponse.json({ error: { message: "Missing email or password." } }, { status: 400 });
+  }
+  // Checked here too (before any throttle budget is spent), not only in the form.
+  if (mode === "signup" && password.length < MIN_PASSWORD_LENGTH) {
+    return NextResponse.json({ error: { message: `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.` } }, { status: 400 });
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
