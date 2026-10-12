@@ -34,16 +34,30 @@
 .hint{margin:10px 0 0;font:500 13px 'DM Sans',sans-serif;color:var(--qc-152)}
 .hint:empty{display:none}
 
-/* Current question controls (Task 2 replaces them with radios). */
-.questions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
-:global(.scholarship-check-group) .questions{grid-template-columns:1fr;margin-top:4px}
-.question{display:grid;align-content:start;gap:7px;font:600 13px 'DM Sans',sans-serif;color:var(--el-strong)}
-.question small{font-size:12px;font-weight:400;line-height:1.4;color:var(--el-muted)}
-.question select{min-height:44px;padding:0 10px;background:var(--qc-91);border:1px solid var(--qc-114);border-radius:var(--radius-sm);color:var(--qc-93);font:500 13px 'DM Sans',sans-serif}
-.question select:focus-visible{border-color:var(--qc-115);outline:2px solid var(--qc-116)}
-.unanswered{color:var(--qc-152)}
-.unanswered select{background:var(--qc-153);border-color:var(--qc-154);box-shadow:0 0 0 3px var(--qc-155)}
-.question .required{color:var(--qc-152);font-weight:600}
+/* One fieldset per question: native radios styled as choice pills (check icon + weight on selection, not colour only). */
+.questions{display:grid;gap:12px;margin-top:20px}
+.question{min-width:0;display:grid;gap:10px;margin:0 -14px;padding:12px 14px;border:1px solid transparent;border-radius:var(--radius-sm)}
+.question legend{float:left;width:100%;padding:0;font:600 15px/1.45 'DM Sans',sans-serif;color:var(--el-ink)}
+.question small{font:400 12.5px/1.45 'DM Sans',sans-serif;color:var(--el-muted)}
+.question select{min-height:44px;padding:0 10px;background:var(--qc-91);border:1px solid var(--qc-114);border-radius:var(--radius-sm);color:var(--qc-93);font:500 14px 'DM Sans',sans-serif}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:var(--qc-91);border:1px solid var(--qc-114);border-radius:999px;color:var(--el-strong);font:500 14px 'DM Sans',sans-serif;cursor:pointer}
+.choice:hover{border-color:var(--qc-115)}
+.choice input{width:16px;height:16px;margin:0;accent-color:var(--qc-32);cursor:pointer}
+.choice input:focus-visible{outline:none}
+.choice:has(input:focus-visible){outline:2px solid var(--el-accent);outline-offset:2px}
+.choice:has(input:checked){background:var(--qc-116);border-color:var(--qc-32);color:var(--el-ink);font-weight:600}
+.choice svg{color:var(--el-accent)}
+.why{font:400 13px/1.5 'DM Sans',sans-serif;color:var(--el-muted)}
+.why summary{display:inline-flex;align-items:center;min-height:44px;color:var(--el-accent);font-weight:600;cursor:pointer}
+.why p{margin:0;max-width:68ch}
+.unanswered{background:var(--qc-153);border-color:var(--qc-154)}
+.unanswered legend,.question .required{color:var(--qc-152)}
+.question .required{font-weight:600}
+.saveState{margin-top:16px}
+.saveState .note{margin-top:2px}
+.saved{margin:0;font:500 13px 'DM Sans',sans-serif;color:var(--el-muted)}
+.saved:empty{display:none}
 .button{display:inline-flex;align-items:center;min-height:44px;margin-top:22px;padding:0 18px;background:var(--qc-32);border:0;border-radius:var(--radius-sm);color:var(--qc-11);font:600 14px 'DM Sans',sans-serif;cursor:pointer}
 .button:hover{background:var(--qc-112)}
 .button:focus-visible{outline:3px solid var(--qc-122);outline-offset:2px}
@@ -72,7 +86,6 @@
   .layout{grid-template-columns:1fr;gap:32px}
   .header{margin-bottom:28px}
   .topBar{margin-bottom:24px}
-  .questions{grid-template-columns:1fr}
   .aside{border-top:1px solid var(--el-hairline)}
   .panel,.panel:first-child{padding:4px 0;border-top:0;border-bottom:1px solid var(--el-hairline)}
   .panel>:not(summary){margin-bottom:14px}

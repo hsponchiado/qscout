@@ -448,3 +448,26 @@ export function staticProfileDefaults(scholarship: ScholarshipDefinition, contex
   const validOptionValues: Record<string, Set<string>> = Object.fromEntries(scholarship.questions.map((question) => [question.id, new Set(question.options.map((option) => option.value))]));
   return Object.fromEntries(Object.entries(raw).filter(([questionId, value]) => value && value !== "unsure" && validOptionValues[questionId]?.has(value)));
 }
+
+// "Why we ask" for a static question: the index of the award's own requirement line it checks.
+// Hand-mapped, one line per question; a question spanning several lines (e.g. OGS's stage-dependent
+// average) is left out rather than shown a partial reason.
+const questionBasis: Record<string, Record<string, number>> = {
+  "general-bursary": { enrolled: 0, fullTime: 0, need: 1, aid: 2 },
+  "admission-bursaries": { firstPostsecondary: 0, enteringFirstYear: 1, residency: 2, need: 3 },
+  "commitment-bursary": { enteringFirstYear: 0, need: 1, group: 2, residency: 3 },
+  "automatic-awards": { stage: 0, academic: 1, registered: 2 },
+  ogs: { graduate: 0, residency: 3 },
+  "athletic-awards": { student: 0, varsity: 1, academic: 2 },
+  "ontario-indigenous-bursary": { identify: 0, need: 1 },
+  "ontario-first-generation-bursary": { firstGen: 0, firstEntry: 1, need: 3 },
+  "bill-7-award": { identify: 0, need: 1, firstProgram: 2 },
+  "telus-student-bursary": { age: 0, firstDegree: 1, programLength: 1, criticalNeed: 2, socialImpact: 3 },
+  "cnf-nursing-bursary": { citizenship: 0, nursing: 1, progress: 2, need: 4 },
+};
+
+/** The requirement line a static question checks, or undefined when none clearly corresponds. */
+export function staticQuestionBasis(scholarship: ScholarshipDefinition, questionId: string): string | undefined {
+  const index = questionBasis[scholarship.id]?.[questionId];
+  return index === undefined ? undefined : scholarship.requirements[index];
+}

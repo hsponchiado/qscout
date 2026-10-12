@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/check-eligibility-defaults.mts (plain "node" can't resolve scholarships-data.ts's extensionless import of ./catalogue-matching)
-import { deriveStaticAnswers, isResolvedFromProfile, scholarships } from "../app/lib/scholarships-data.ts";
+import { deriveStaticAnswers, isResolvedFromProfile, scholarships, staticQuestionBasis } from "../app/lib/scholarships-data.ts";
 import { catalogueProfileDefaults, emptyContext, type CatalogueAward, type ScholarshipContext } from "../app/lib/catalogue-matching.ts";
 
 let failures = 0;
@@ -71,6 +71,10 @@ check("cnf-nursing-bursary stays unsure for \"Other\", since a real Queen's nurs
 
 const noProgram: ScholarshipContext = { ...emptyContext, hasProfile: true, program: "" };
 check("cnf-nursing-bursary stays unsure when no program is set at all", deriveStaticAnswers(noProgram)["cnf-nursing-bursary"].nursing === "unsure");
+
+check("every static \"Why we ask\" basis points at a real question and requirement line", scholarships.every((s) => s.questions.every((q) => staticQuestionBasis(s, q.id) === undefined || s.requirements.includes(staticQuestionBasis(s, q.id)!))));
+check("all 37 hand-mapped static bases resolve (catches a renamed question id or out-of-range index)", scholarships.flatMap((s) => s.questions.filter((q) => staticQuestionBasis(s, q.id))).length === 37);
+check("general-bursary need question cites the financial-need requirement", /financial need/i.test(staticQuestionBasis(scholarships.find((s) => s.id === "general-bursary")!, "need") ?? ""));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
