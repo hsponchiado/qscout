@@ -7,8 +7,7 @@ import Logo from "../components/Logo";
 import { sourceSerif } from "../fonts";
 import styles from "./eligibility.module.css";
 import HowToApply from "../components/HowToApply";
-import RequirementGroups from "../components/RequirementGroups";
-import { applicationTypeLabel, howToApply, routeContext, routeGroups, type ApplicationType } from "../lib/application-guide";
+import { howToApply, routeContext, routeGroups, type ApplicationType } from "../lib/application-guide";
 import { awardFacts } from "../lib/award-facts";
 import { getSupabaseClient, loadProfile, readJson } from "../lib/profile";
 import { isResolvedFromProfile, scholarships, staticProfileDefaults, staticQuestionBasis, type AnswerValue, type Evaluation, type ScholarshipQuestion } from "../lib/scholarships-data";
@@ -21,6 +20,8 @@ import {
   emptyContext,
   initiallyLooksEligible,
   type CatalogueAward,
+  type EligibilityModel,
+  type Requirement,
   type ScholarshipContext,
 } from "../lib/catalogue-matching";
 
@@ -34,11 +35,7 @@ type ResolvedAward = {
   requirements: string[];
   questions: ScholarshipQuestion[];
   evaluate: (answers: Record<string, AnswerValue>) => Evaluation;
-  sourceUrl?: string;
-  sourceLabel?: string;
 };
-
-const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
 // Context line under the title. "No separate application" only for awards whose type is automatic.
 const applicationWording: Record<ApplicationType, string> = {
@@ -54,19 +51,10 @@ const LIST_RETURN_KEY = "qscout-eligibility-return";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-const statusCopy: Record<Evaluation["status"], { resultTitle: string; resultBody: string }> = {
-  match: {
-    resultTitle: "Looks like you may be eligible",
-    resultBody: "QScout matched all of the conditions represented by these questions.",
-  },
-  review: {
-    resultTitle: "This needs a closer look",
-    resultBody: "QScout couldn’t confirm every condition from your answers.",
-  },
-  "not-eligible": {
-    resultTitle: "This may not be the right fit",
-    resultBody: "At least one answer does not match the conditions represented by these questions.",
-  },
+const headline: Record<Evaluation["status"], string> = {
+  match: "Likely eligible",
+  review: "Needs review",
+  "not-eligible": "Doesn’t look eligible",
 };
 
 export default function ScholarshipCheckPage() {
@@ -79,7 +67,12 @@ export default function ScholarshipCheckPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [manualAnswers, setManualAnswers] = useState<Record<string, string>>({});
   const [checkAttempted, setCheckAttempted] = useState(false);
-  const [resultRevealed, setResultRevealed] = useState(false);
+  // The result as of the last "Review eligibility" press; answers changed since then mark it stale (never silently re-evaluated).
+  const [reviewed, setReviewed] = useState<{ evaluation: Evaluation; model: EligibilityModel | null } | null>(null);
+  const [stale, setStale] = useState(false);
+  // Questions the student answered this session stay on screen even when their answer equals the profile default,
+  // so picking the default back never unmounts the fieldset (and focus) mid-interaction.
+  const [touched, setTouched] = useState<Set<string>>(new Set());
   const [listReturn, setListReturn] = useState<{ href: string; back: boolean } | null>(null);
   const listReturnRead = useRef<{ href: string; back: boolean } | null | undefined>(undefined);
   const [selfUrl, setSelfUrl] = useState("");
@@ -162,8 +155,6 @@ export default function ScholarshipCheckPage() {
         requirements: staticScholarship.requirements,
         questions: staticScholarship.questions,
         evaluate: staticScholarship.evaluate,
-        sourceUrl: staticScholarship.sourceUrl,
-        sourceLabel: staticScholarship.sourceLabel,
       };
     }
     if (catalogueAward) {
@@ -209,7 +200,8 @@ export default function ScholarshipCheckPage() {
     if (!award) return;
     const next = { ...manualAnswers, [questionId]: value };
     setManualAnswers(next);
-    setResultRevealed(false);
+    if (!touched.has(questionId)) setTouched(new Set(touched).add(questionId));
+    if (reviewed) setStale(true);
     try {
       const stored = readJson<Record<string, Record<string, string>>>(window.localStorage.getItem(storageKey), {});
       const json = JSON.stringify({ ...stored, [award.id]: next });
@@ -223,10 +215,11 @@ export default function ScholarshipCheckPage() {
 
   // A question the profile already answers is never shown again -- onboarding and Settings own
   // those answers, and re-asking them here is what made students abandon the check partway.
-  const resolvedQuestions = useMemo(() => award?.questions.filter((question) => isResolvedFromProfile(answers[question.id], profileDefaults[question.id])) ?? [], [award, answers, profileDefaults]);
-  const openQuestions = useMemo(() => award?.questions.filter((question) => !isResolvedFromProfile(answers[question.id], profileDefaults[question.id])) ?? [], [award, answers, profileDefaults]);
+  const isResolved = (question: ScholarshipQuestion) => !touched.has(question.id) && isResolvedFromProfile(answers[question.id], profileDefaults[question.id]);
+  const resolvedQuestions = award?.questions.filter(isResolved) ?? [];
+  const openQuestions = award?.questions.filter((question) => !isResolved(question)) ?? [];
 
-  const answeredCount = useMemo(() => openQuestions.filter((question) => answers[question.id]).length, [answers, openQuestions]);
+  const answeredCount = openQuestions.filter((question) => answers[question.id]).length;
   const remaining = openQuestions.length - answeredCount;
   const complete = Boolean(award && openQuestions.length > 0 && answeredCount === openQuestions.length);
   // Every question answered from the profile: there is nothing left to ask, so show the verdict
@@ -234,8 +227,8 @@ export default function ScholarshipCheckPage() {
   // questions at all are excluded -- an empty question list there means the award failed an earlier
   // hard condition, not that the student qualifies.
   const fullyResolved = Boolean(award && award.questions.length > 0 && openQuestions.length === 0);
-  const showResult = resultRevealed || fullyResolved;
   const evaluation = award ? award.evaluate(answers) : null;
+  const result = fullyResolved && evaluation ? { evaluation, model } : reviewed;
 
   const guideSource = catalogueAward ?? staticScholarship;
   const guide = guideSource ? howToApply(guideSource) : null;
@@ -255,7 +248,7 @@ export default function ScholarshipCheckPage() {
       <legend id={legendId}>{question.label}</legend>
       {/* Catalogue helpers just repeat the published sentence, which "Why we ask" already shows. */}
       {award?.kind === "static" && question.helper && <small>{question.helper}</small>}
-      {unanswered && <small className={styles.required}>Choose an answer to continue.</small>}
+      {unanswered && <small className={styles.required}>Answer this question</small>}
       {question.options.length <= 5
         ? <div className={styles.choices}>{question.options.map((option) => {
           const checked = answers[question.id] === option.value;
@@ -270,16 +263,18 @@ export default function ScholarshipCheckPage() {
     </fieldset>;
   };
 
-  const checkEligibility = () => {
+  // Focus the first radio/select of a question (focus scrolls it into view).
+  const focusQuestion = (questionId?: string) => {
+    if (questionId) document.querySelector<HTMLElement>(`[data-question-id="${questionId}"] :is(input, select)`)?.focus();
+  };
+
+  const reviewEligibility = () => {
     setCheckAttempted(true);
-    if (!award) return;
+    if (!award || !evaluation) return;
     const unanswered = openQuestions.filter((question) => !answers[question.id]);
-    if (unanswered.length > 0) {
-      setResultRevealed(false);
-      document.querySelector(`[data-question-id="${unanswered[0].id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-    setResultRevealed(true);
+    if (unanswered.length > 0) return focusQuestion(unanswered[0].id);
+    setReviewed({ evaluation, model });
+    setStale(false);
   };
 
   const backToList = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -295,10 +290,13 @@ export default function ScholarshipCheckPage() {
   if (notFound) return <main className={styles.page}><div className={styles.message}><h1 className={`${sourceSerif.className} ${styles.title}`}>Eligibility check unavailable</h1><p>Open the check from a scholarship to answer its questions.</p><Link className={styles.back} href="/scholarships"><ArrowLeft size={16} />Back to scholarships</Link></div></main>;
   if (!award || !evaluation || !guide || !facts) return null;
 
-  const showMaterials = showResult && evaluation.status !== "not-eligible" && (award.kind === "static" || !!catalogueAward?.applicationRequired);
-  const hint = checkAttempted && !complete && !showResult ? "Please answer the highlighted questions before checking your eligibility." : "";
+  const showMaterials = !!result && result.evaluation.status !== "not-eligible" && (award.kind === "static" || !!catalogueAward?.applicationRequired);
+  const hint = checkAttempted && !complete ? `${plural(remaining, "question")} still ${remaining === 1 ? "needs" : "need"} an answer` : "";
   const hasMoreDetails = award.requirements.length > 0 || award.fullText.trim() !== award.description.trim();
-  const officialUrl = guide.destination.url ?? award.sourceUrl ?? officialScholarshipsUrl;
+  // Live (not the reviewed snapshot): conditions still to confirm, used before review and in Next steps.
+  const stillOpen = model?.requirements.filter((requirement) => requirement.status === "unanswered" || requirement.status === "cannot-assess") ?? [];
+  const preferences = model?.preferences ?? [];
+  const chosen = preferences.length > 0 && <div className={styles.reqGroup}><h3>How recipients are chosen</h3><p className={styles.note}>Selection criteria, not requirements; they don’t affect your result.</p><ul>{preferences.map((preference) => <li key={preference.signal}>{preference.label}<details className={styles.why}><summary>Published wording</summary><p>“{preference.evidence}”</p></details></li>)}</ul></div>;
   const deadline = <>{facts.deadline.status}{facts.deadline.label !== facts.deadline.status && <> · {facts.deadline.label}</>}</>;
 
   return <main className={styles.page}>
@@ -327,37 +325,70 @@ export default function ScholarshipCheckPage() {
               {award.questions.length > 0 && <span className={styles.count}>{[resolvedQuestions.length > 0 && `${plural(resolvedQuestions.length, "answer")} from your profile`, remaining > 0 ? `${plural(remaining, "question")} remaining` : "All questions answered"].filter(Boolean).join(" · ")}</span>}
             </div>
             {!likelyFit && <p className={styles.note}>Based on your profile this award doesn’t look like a likely fit, so QScout isn’t asking further questions.</p>}
-            {likelyFit && award.questions.length === 0 && <p className={styles.note}>QScout has no questions for this award; check the official page for these conditions.</p>}
+            {/* Automatic awards list these under Next steps instead. */}
+            {likelyFit && award.questions.length === 0 && <>
+              <p className={styles.note}>QScout has no questions for this award; check the official page for its conditions.</p>
+              {guide.type !== "automatic" && <RequirementList items={stillOpen} />}
+            </>}
             {openQuestions.length > 0 && <div className={styles.questions}>{openQuestions.map(renderQuestion)}</div>}
             {award.questions.length > 0 && openQuestions.length === 0 && <p className={styles.note}>No questions left to answer here.</p>}
             {openQuestions.length > 0 && <div className={styles.saveState}>
               <p className={styles.saved} role="status">{saveStatus}</p>
               {userId && <p className={styles.note}>Answers here stay on this device; your profile and saved awards sync to your account.</p>}
             </div>}
-            {openQuestions.length > 0 && <button className={styles.button} type="button" onClick={checkEligibility}>{resultRevealed ? "Check again" : "Check eligibility"}</button>}
-            <p className={styles.hint} role="status">{hint}</p>
-          </section>
-
-          {/* Assessment: Task 3 replaces this with the full assessment states. */}
-          <section aria-labelledby="assessment-title">
-            <h2 id="assessment-title">Assessment</h2>
-            <div aria-live="polite">{showResult
-              ? <div className={`${styles.result} ${styles[evaluation.status]}`}><strong>{statusCopy[evaluation.status].resultTitle}</strong><span>{statusCopy[evaluation.status].resultBody} Always review the official award requirements before applying.</span></div>
-              : openQuestions.length > 0 && <p className={styles.note}>Answer the questions above, then check your eligibility.</p>}</div>
-            {/* Requirement status lives here (not around the questions) so a question never remounts under
-                a different group mid-answer, which dropped keyboard focus on radios. */}
-            {model && <div className="scholarship-check-groups">
-              <RequirementGroups model={model} likelyFit={likelyFit} />
-              {model.preferences.length > 0 && <section className="scholarship-check-group preferences" aria-label="How recipients are chosen"><h3>How recipients are chosen</h3><p>These are selection criteria, not requirements. They do not affect your result.</p><ul>{model.preferences.map((preference) => <li key={preference.signal}><b>{preference.label}</b></li>)}</ul></section>}
+            {openQuestions.length > 0 && <div className={styles.reviewRow}>
+              <button className={styles.button} type="button" onClick={reviewEligibility} disabled={!!reviewed && !stale}>Review eligibility</button>
+              <p className={styles.hint} role="status">{hint}</p>
             </div>}
           </section>
 
-          {/* Next steps: Task 3 tailors this by application type. */}
-          <section aria-labelledby="next-steps-title">
+          {award.questions.length > 0 && <section aria-labelledby="assessment-title">
+            <h2 id="assessment-title">Your assessment</h2>
+            <div aria-live="polite">{result
+              ? <div className={`${styles.result} ${styles[result.evaluation.status]}${stale ? ` ${styles.staleResult}` : ""}`}>
+                <strong>{headline[result.evaluation.status]}</strong>
+                <span>{award.kind === "static" && `${result.evaluation.reason} `}{result.evaluation.status === "not-eligible" ? "This is guidance, not a final decision; the official page decides." : "Being eligible doesn’t guarantee an award; the official page decides."}</span>
+              </div>
+              : <p className={styles.note}>Not reviewed yet.</p>}
+              {result && stale && <p className={styles.staleNote}>Your answers changed — review eligibility again</p>}
+            </div>
+            {result && <div className={stale ? styles.staleResult : undefined}>
+              {result.model
+                ? <>
+                  <RequirementList title="Supported by your answers" items={result.model.requirements.filter((requirement) => requirement.status === "confirmed")} />
+                  <RequirementList title="Still open" items={result.model.requirements.filter((requirement) => requirement.status === "unanswered" || requirement.status === "cannot-assess")} />
+                  <RequirementList title="Not met" items={result.model.requirements.filter((requirement) => requirement.status === "unmet")} />
+                </>
+                : award.requirements.length > 0 && <div className={styles.reqGroup}><h3>Award requirements</h3><ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div>}
+              <div className={styles.actions}>
+                {result.evaluation.status === "not-eligible"
+                  ? <Link className={styles.button} href={listReturn?.href ?? "/scholarships"}>Find other scholarships</Link>
+                  : <a className={styles.button} href="#next-steps">See next steps</a>}
+                {openQuestions.length > 0 && <button className={styles.secondary} type="button" onClick={() => focusQuestion(openQuestions[0]?.id)}>Review my answers</button>}
+              </div>
+            </div>}
+          </section>}
+
+          {/* The only place with application info and the page's one official-source link. */}
+          <section aria-labelledby="next-steps-title" id="next-steps">
             <h2 id="next-steps-title">Next steps</h2>
-            <p className={styles.subhead}>How to apply: {applicationTypeLabel[guide.type]}</p>
-            <HowToApply guide={guide} showDocuments={showMaterials} routeInfo={guideSource ? routeContext(guideSource, groups) : null} />
-            {showMaterials && award.kind === "catalogue" && guide.documents.length === 0 && <p className={styles.note}>This award’s published page doesn’t specify supporting materials beyond the application itself. Check the official page for full instructions.</p>}
+            {guide.type === "automatic" && <>
+              <p className={styles.lead}>No separate application is needed.</p>
+              {chosen}
+              <RequirementList title="Conditions to confirm" items={stillOpen} />
+            </>}
+            {guide.type === "unknown" && <>
+              <p className={styles.lead}>Check the official page for how to apply.</p>
+              {guide.steps.length > 0 && <ul className={styles.plainList}>{guide.steps.map((step) => <li key={step}>{step}</li>)}</ul>}
+            </>}
+            {(guide.type === "automatic" || guide.type === "unknown")
+              ? <a className={styles.official} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={14} aria-hidden /></a>
+              : <>
+                <HowToApply guide={guide} showDocuments={showMaterials} routeInfo={guideSource ? routeContext(guideSource, groups) : null} />
+                {showMaterials && award.kind === "catalogue" && guide.documents.length === 0 && <p className={styles.note}>This award’s published page doesn’t specify supporting materials beyond the application itself. Check the official page for full instructions.</p>}
+              </>}
+            {guide.type !== "automatic" && chosen}
+            <p className={styles.note}>QScout isn’t affiliated with Queen’s. The official page decides eligibility.</p>
           </section>
         </div>
 
@@ -371,17 +402,26 @@ export default function ScholarshipCheckPage() {
           </Panel>
           {/* Only a real saved profile resolves questions, so guests never get this panel. */}
           {resolvedQuestions.length > 0 && <Panel wide={wide} title="From your profile">
-            <dl className={styles.facts}>{resolvedQuestions.map((question) => <div key={question.id}><dt>{question.label}</dt><dd>{question.options.find((option) => option.value === answers[question.id])?.label}</dd></div>)}</dl>
+            <dl className={styles.facts}>{resolvedQuestions.map((question) => <div key={question.id}><dt>{question.label}</dt><dd>{question.options.find((option) => option.value === answers[question.id])?.label ?? answers[question.id]}</dd></div>)}</dl>
             <p className={styles.note}><Link href={`/settings?next=${encodeURIComponent(selfUrl)}`}>Edit in Settings</Link></p>
           </Panel>}
-          <Panel wide={wide} title="Official source">
-            <a className={styles.official} href={officialUrl} target="_blank" rel="noreferrer">{guide.destination.label ?? award.sourceLabel ?? "View official Queen’s scholarship page"} <ExternalLink size={14} aria-hidden /></a>
-            <p className={styles.note}>QScout isn’t affiliated with Queen’s. The official page decides eligibility.</p>
-          </Panel>
         </aside>
       </div>
     </div>
   </main>;
+}
+
+// Requirements under one heading; evidence stays collapsed like "Why we ask".
+function RequirementList({ title, items }: { title?: string; items: Requirement[] }) {
+  if (items.length === 0) return null;
+  return <div className={styles.reqGroup}>
+    {title && <h3>{title}</h3>}
+    <ul>{items.map((requirement) => <li key={requirement.signal}>
+      {requirement.label}
+      {requirement.status === "cannot-assess" && <small>QScout can’t check this — confirm on the official page</small>}
+      <details className={styles.why}><summary>Published wording</summary><p>“{requirement.evidence}”</p></details>
+    </li>)}</ul>
+  </div>;
 }
 
 // Aside section: a plain section beside the questions on desktop, a collapsed <details> below them on mobile.

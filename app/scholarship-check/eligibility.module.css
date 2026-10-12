@@ -90,3 +90,23 @@
   .panel,.panel:first-child{padding:4px 0;border-top:0;border-bottom:1px solid var(--el-hairline)}
   .panel>:not(summary){margin-bottom:14px}
 }
+
+/* Task 3: review button row, assessment lists, next steps. */
+.reviewRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:22px}
+.reviewRow .button,.reviewRow .hint{margin:0}
+.button{text-decoration:none}
+.button:disabled{background:var(--qc-114);color:var(--el-muted);cursor:not-allowed}
+.secondary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:transparent;border:1px solid var(--qc-114);border-radius:var(--radius-sm);color:var(--el-ink);font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+.secondary:hover{border-color:var(--qc-115)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.actions .button{margin:0}
+.staleResult{opacity:.55}
+.staleNote{margin:10px 0 0;font:600 13.5px 'DM Sans',sans-serif;color:var(--qc-149)}
+.reqGroup{margin-top:18px}
+.reqGroup h3{margin:0 0 6px;font:600 14px 'DM Sans',sans-serif;color:var(--el-ink)}
+.reqGroup ul,.plainList{margin:0;padding-left:19px;font:400 14px/1.55 'DM Sans',sans-serif;color:var(--el-strong)}
+.reqGroup li+li,.plainList li+li{margin-top:6px}
+.reqGroup li small{display:block;font:400 12.5px/1.45 'DM Sans',sans-serif;color:var(--el-muted)}
+.reqGroup .why summary{min-height:36px}
+.lead{margin:0 0 10px;font:600 15px 'DM Sans',sans-serif;color:var(--el-ink)}
+@media(prefers-reduced-motion:no-preference){.staleResult{transition:opacity .2s}}
