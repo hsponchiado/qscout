@@ -24,3 +24,12 @@ export function saveSignInHref(kind: PendingSave["kind"], id: string, openPanel 
   const next = `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}${openPanel ? `&award=${encodeURIComponent(`${kind}:${id}`)}` : ""}`;
   return `/?next=${encodeURIComponent(next)}&save=${kind}:${encodeURIComponent(id)}`;
 }
+
+/**
+ * Signed-out "View details": signing in (or creating an account with `signUp`) returns to the award
+ * with its detail panel open. No save is performed.
+ */
+export function detailSignInHref(kind: PendingSave["kind"], id: string, signUp = false): string {
+  const next = `/scholarships?highlight=${encodeURIComponent(id)}&highlightKind=${kind}&award=${encodeURIComponent(`${kind}:${id}`)}`;
+  return `/?next=${encodeURIComponent(next)}${signUp ? "&auth=sign-up" : ""}`;
+}

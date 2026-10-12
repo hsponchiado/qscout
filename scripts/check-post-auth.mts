@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/check-post-auth.mts
-import { parsePostAuth, safeNext, saveSignInHref } from "../app/lib/post-auth.ts";
+import { detailSignInHref, parsePostAuth, safeNext, saveSignInHref } from "../app/lib/post-auth.ts";
 
 let failures = 0;
 function check(name: string, condition: boolean) {
@@ -24,6 +24,9 @@ const panel = parsePostAuth(saveSignInHref("catalogue", "minkler-f-w", true).sli
 check("saveSignInHref from panel keeps award", panel?.save?.id === "minkler-f-w" && new URLSearchParams(panel.next.split("?")[1]).get("award") === "catalogue:minkler-f-w");
 check("saveSignInHref from panel next is still safe", safeNext(panel?.next) === panel?.next);
 check("saveSignInHref from row has no award", !round?.next.includes("award="));
+const detail = parsePostAuth(detailSignInHref("catalogue", "minkler-f-w").slice(1));
+check("detailSignInHref returns to the open panel without saving", detail?.save === null && new URLSearchParams(detail.next.split("?")[1]).get("award") === "catalogue:minkler-f-w" && safeNext(detail.next) === detail.next);
+check("detailSignInHref sign-up adds auth=sign-up", new URLSearchParams(detailSignInHref("static", "general-bursary", true).slice(2)).get("auth") === "sign-up");
 
 if (failures) { console.error(`${failures} check(s) failed.`); process.exit(1); }
 console.log("All checks passed.");
