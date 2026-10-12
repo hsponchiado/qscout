@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, ChevronDown, CircleHelp, ExternalLink } from "lucide-react";
 import Logo from "../components/Logo";
@@ -54,6 +54,12 @@ type ScholarshipListItem =
 
 
 const officialScholarshipsUrl = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
+
+// /eligibility's back link reads this (once) to return with history.back(), keeping list state and ?award=.
+function rememberListReturn(event: MouseEvent<HTMLAnchorElement>) {
+  const to = event.currentTarget.getAttribute("href");
+  try { window.sessionStorage.setItem("qscout-eligibility-return", JSON.stringify({ from: window.location.pathname + window.location.search, to })); } catch { /* back link falls back to /scholarships */ }
+}
 
 function eligibilityHref(kind: "static" | "catalogue", id: string) {
   return `/eligibility?kind=${kind}&id=${encodeURIComponent(id)}`;
@@ -508,9 +514,9 @@ export default function ScholarshipMatchesPage() {
         {showCheck && (personalized
           ? <div className={styles.detailCheck}>
             {openQuestions.length > 0 && <span className={styles.detailNote}>{answered}/{openQuestions.length} questions answered</span>}
-            <Link className={styles.detailCta} href={eligibilityHref(item.kind, id)}>{answered > 0 ? "Continue eligibility check" : "Check eligibility"}</Link>
+            <Link className={styles.detailCta} onClick={rememberListReturn} href={eligibilityHref(item.kind, id)}>{answered > 0 ? "Continue eligibility check" : "Check eligibility"}</Link>
           </div>
-          : <Link className={styles.actionLink} href={eligibilityHref(item.kind, id)}>Check your eligibility</Link>)}
+          : <Link className={styles.actionLink} onClick={rememberListReturn} href={eligibilityHref(item.kind, id)}>Check your eligibility</Link>)}
       </section>
 
       <section className={styles.detailSection} aria-labelledby="detail-apply">
@@ -576,7 +582,7 @@ export default function ScholarshipMatchesPage() {
         {saveFailed && <div className={styles.notice} role="status"><span className={styles.noticeText}>Couldn&apos;t save that award after sign-in. Tap its bookmark to try again.</span></div>}
         {personalized && userId && quickWins.length > 0 && !nudgeDismissed && <div className={styles.notice}>
           <span className={styles.noticeText}>{quickWins.length} {quickWins.length === 1 ? "award is" : "awards are"} close to being a match — open its eligibility check to find out.</span>
-          <details className={styles.noticeList}><summary>Show best matches <ChevronDown size={14} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details>
+          <details className={styles.noticeList}><summary>Show best matches <ChevronDown size={14} /></summary><ul>{quickWins.slice(0, 5).map((award) => <li key={award.id}><Link onClick={rememberListReturn} href={eligibilityHref("catalogue", award.id)}>{award.title}</Link></li>)}</ul></details>
           <button type="button" className={styles.noticeDismiss} onClick={() => setNudgeDismissed(true)}>Dismiss</button>
         </div>}
 
