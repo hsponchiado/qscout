@@ -198,11 +198,11 @@ export function ProductTour({ steps, storageKey, autoStart = true, seenOverride,
 
   // A target inside a modal <dialog> sits in the top layer with everything else inert, so the
   // overlay has to render inside that dialog to be visible and focusable.
-  const host = (rect && document.querySelector(`[data-tour-step="${step.target}"]`)?.closest<HTMLElement>("dialog[open]")) || document.body;
+  const host = active && rect ? document.querySelector(`[data-tour-step="${step.target}"]`)?.closest<HTMLElement>("dialog[open]") ?? document.body : null;
 
   return <>
     <button type="button" className={styles.trigger} ref={triggerButtonRef} onClick={restart}>Show me around</button>
-    {active && rect && createPortal(
+    {host && rect && createPortal(
       <div className={styles.overlay} role="dialog" aria-labelledby={`${STEP_COUNT_ID} ${TITLE_ID}`} aria-describedby={BODY_ID}>
         <div className={styles.spotlight} style={{ top: rect.top - SPOTLIGHT_PADDING, left: rect.left - SPOTLIGHT_PADDING, width: rect.width + SPOTLIGHT_PADDING * 2, height: rect.height + SPOTLIGHT_PADDING * 2 }} />
         <div className={styles.tooltip} ref={tooltipRef} style={tooltipStyle}>
