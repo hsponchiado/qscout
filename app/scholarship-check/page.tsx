@@ -46,7 +46,8 @@ const applicationWording: Record<ApplicationType, string> = {
 };
 
 // Set by /scholarships when it opens this page: Back then uses history.back(), keeping the list's URL state and ?award= panel.
-// Consumed on read, so a later visit to the same award (from elsewhere) never history.back()s to the wrong page.
+// Kept after reading (marked `seen`) so a reload or Settings round-trip still links to the list, but only the first read
+// history.back()s; later loads of this URL (reload, back from Settings) use a plain link to `from`.
 const LIST_RETURN_KEY = "qscout-eligibility-return";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -95,9 +96,11 @@ export default function ScholarshipCheckPage() {
     if (listReturnRead.current === undefined) {
       let found: { href: string; back: boolean } | null = null;
       try {
-        const flag = JSON.parse(window.sessionStorage.getItem(LIST_RETURN_KEY) ?? "null") as { from: string; to: string } | null;
-        window.sessionStorage.removeItem(LIST_RETURN_KEY);
-        if (flag?.to === self) found = { href: flag.from, back: window.history.length > 1 };
+        const flag = JSON.parse(window.sessionStorage.getItem(LIST_RETURN_KEY) ?? "null") as { from: string; to: string; seen?: boolean } | null;
+        if (flag?.to === self) {
+          found = { href: flag.from, back: !flag.seen && window.history.length > 1 };
+          if (!flag.seen) window.sessionStorage.setItem(LIST_RETURN_KEY, JSON.stringify({ ...flag, seen: true }));
+        }
       } catch { /* storage unavailable */ }
       try {
         const referrer = document.referrer ? new URL(document.referrer) : null;
@@ -298,7 +301,7 @@ export default function ScholarshipCheckPage() {
 
   const showMaterials = !!result && !isStale && result.evaluation.status !== "not-eligible" && (award.kind === "static" || !!catalogueAward?.applicationRequired);
   const hint = checkAttempted && !complete ? `${plural(remaining, "question")} still ${remaining === 1 ? "needs" : "need"} an answer` : "";
-  const hasMoreDetails = award.requirements.length > 0 || award.fullText.trim() !== award.description.trim();
+  const hasMoreDetails = award.fullText.trim() !== award.description.trim() || (award.kind !== "static" && award.requirements.length > 0);
   // Automatic awards: conditions QScout can't check (unanswered ones are the questions above; with no
   // questions the assessment already lists them).
   const cannotCheck = noQuestions ? [] : model?.requirements.filter((requirement) => requirement.status === "cannot-assess") ?? [];
@@ -320,7 +323,7 @@ export default function ScholarshipCheckPage() {
         {award.description && <p className={styles.description}>{award.description}</p>}
         {hasMoreDetails && <details className={styles.disclosure}><summary>Full award details</summary>
           <p>{award.fullText}</p>
-          {award.requirements.length > 0 && <ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>}
+          {award.kind !== "static" && award.requirements.length > 0 && <ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul>}
         </details>}
       </header>
 
@@ -362,14 +365,14 @@ export default function ScholarshipCheckPage() {
               {result.model
                 ? <>
                   <RequirementList title="Supported by your answers" items={result.model.requirements.filter((requirement) => requirement.status === "confirmed")} />
-                  <RequirementList title="Still open" items={result.model.requirements.filter((requirement) => requirement.status === "cannot-assess" || (requirement.status === "unanswered" && likelyFit))} />
+                  <RequirementList title="Still open" items={result.model.requirements.filter((requirement) => (requirement.status === "cannot-assess" && !(guide.type === "automatic" && !noQuestions)) || (requirement.status === "unanswered" && likelyFit))} />
                   <RequirementList title="Not met" items={result.model.requirements.filter((requirement) => requirement.status === "unmet")} />
                 </>
                 : award.requirements.length > 0 && <div className={styles.reqGroup}><h3>Award requirements</h3><ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div>}
               <div className={styles.actions}>
                 {result.evaluation.status === "not-eligible"
                   ? <Link className={styles.button} href={listReturn?.href ?? "/scholarships"}>Find other scholarships</Link>
-                  : <a className={styles.button} href="#next-steps">See next steps</a>}
+                  : <button className={styles.button} type="button" onClick={() => document.getElementById("next-steps-title")?.focus()}>See next steps</button>}
                 {openQuestions.length > 0 && <button className={styles.secondary} type="button" onClick={() => focusQuestion(openQuestions[0]?.id)}>Review my answers</button>}
               </div>
             </div>}
@@ -377,7 +380,7 @@ export default function ScholarshipCheckPage() {
 
           {/* The only place with application info and the page's one official-source link. */}
           <section aria-labelledby="next-steps-title" id="next-steps">
-            <h2 id="next-steps-title">Next steps</h2>
+            <h2 id="next-steps-title" tabIndex={-1}>Next steps</h2>
             {guide.type === "automatic" && <>
               <p className={styles.lead}>No separate application is needed.</p>
               {chosen}
@@ -390,7 +393,7 @@ export default function ScholarshipCheckPage() {
             {(guide.type === "automatic" || guide.type === "unknown")
               ? <a className={styles.official} href={guide.destination.url} target="_blank" rel="noreferrer">{guide.destination.label} <ExternalLink size={14} aria-hidden /></a>
               : <>
-                <HowToApply guide={guide} showDocuments={showMaterials} routeInfo={guideSource ? routeContext(guideSource, groups) : null} />
+                <HowToApply guide={guide} hideType showDocuments={showMaterials} routeInfo={guideSource ? routeContext(guideSource, groups) : null} />
                 {showMaterials && award.kind === "catalogue" && guide.documents.length === 0 && <p className={styles.note}>This award’s published page doesn’t specify supporting materials beyond the application itself. Check the official page for full instructions.</p>}
               </>}
             {guide.type !== "automatic" && chosen}

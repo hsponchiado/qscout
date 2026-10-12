@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import type { EligibilityModel, Requirement } from "../lib/catalogue-matching";
+import type { EligibilityModel } from "../lib/catalogue-matching";
 
 const requirementGroups = [
   { status: "confirmed", heading: "Confirmed" },
@@ -8,22 +7,12 @@ const requirementGroups = [
   { status: "cannot-assess", heading: "QScout can't check this" },
 ] as const;
 
-// About one clause: the full sentence when short, else cut at the last comma/semicolon under 140 characters.
-export function excerpt(sentence: string) {
-  if (sentence.length <= 140) return sentence;
-  const head = sentence.slice(0, 139);
-  const clause = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "));
-  return `${clause > 60 ? head.slice(0, clause) : head.replace(/\s+\S*$/, "")}…`;
-}
-
 /**
- * A catalogue award's requirements grouped by status, each with a short excerpt of the published
- * sentence (full wording collapsed). Shared by /eligibility (which slots a question into each
- * requirement via `renderExtra`) and the /scholarships detail panel. Styled by the global
- * .scholarship-check-group rules. `likelyFit` false hides "Still needed": no questions are asked then.
- * `collapseEvidence` hides the excerpt too, leaving only "Show published wording".
+ * A catalogue award's requirements grouped by status, each with its published
+ * wording collapsed behind "Show published wording". Used by the /scholarships detail panel; styled
+ * by the global .scholarship-check-group rules. `likelyFit` false hides "Still needed": no questions are asked then.
  */
-export default function RequirementGroups({ model, likelyFit, renderExtra, headingLevel = 3, collapseEvidence = false }: { model: EligibilityModel; likelyFit: boolean; renderExtra?: (requirement: Requirement) => ReactNode; headingLevel?: 3 | 4; collapseEvidence?: boolean }) {
+export default function RequirementGroups({ model, likelyFit, headingLevel = 3 }: { model: EligibilityModel; likelyFit: boolean; headingLevel?: 3 | 4 }) {
   const Heading = headingLevel === 4 ? "h4" : "h3";
   const shownEvidence = new Set<string>();
   return <>{requirementGroups.map(({ status, heading }) => {
@@ -32,12 +21,9 @@ export default function RequirementGroups({ model, likelyFit, renderExtra, headi
     return <section className={`scholarship-check-group ${status}`} key={status} aria-label={heading}><Heading>{heading}</Heading><ul>{items.map((requirement) => {
       const firstUse = !shownEvidence.has(requirement.evidence);
       shownEvidence.add(requirement.evidence);
-      const short = excerpt(requirement.evidence);
       return <li key={requirement.signal}>
         <b>{requirement.label}</b>
-        {firstUse && collapseEvidence && <div className="scholarship-check-evidence"><details><summary>Show published wording</summary><p>{requirement.evidence}</p></details></div>}
-        {firstUse && !collapseEvidence && <div className="scholarship-check-evidence">“{short}”{short !== requirement.evidence && <details><summary>Show published wording</summary><p>{requirement.evidence}</p></details>}</div>}
-        {renderExtra?.(requirement)}
+        {firstUse && <div className="scholarship-check-evidence"><details><summary>Show published wording</summary><p>{requirement.evidence}</p></details></div>}
       </li>;
     })}</ul></section>;
   })}</>;

@@ -509,7 +509,7 @@ export default function ScholarshipMatchesPage() {
         {personalized
           ? <p className={styles.detailText}><b>{rowStatusText(status, true)}.</b> {reason}</p>
           : <p className={styles.detailText}>A free profile shows whether you qualify. <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link></p>}
-        {model && <div className="scholarship-check-groups"><RequirementGroups model={model} likelyFit={likelyFit} headingLevel={4} collapseEvidence /></div>}
+        {model && <div className="scholarship-check-groups"><RequirementGroups model={model} likelyFit={likelyFit} headingLevel={4} /></div>}
         {item.kind === "static" && <><h4 className={styles.detailSubheading}>Published requirements</h4><ul className={styles.detailList}>{item.scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></>}
         {showCheck && (personalized
           ? <div className={styles.detailCheck}>

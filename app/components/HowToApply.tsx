@@ -3,9 +3,9 @@ import Link from "next/link";
 import { applicationTypeLabel, type HowToApply as HowToApplyModel, routeNoteText, type RouteContext } from "../lib/application-guide";
 
 // Shared by /eligibility and the scholarship cards; styled by the global .how-to-apply rules.
-export default function HowToApply({ guide, showDocuments = true, routeInfo }: { guide: HowToApplyModel; showDocuments?: boolean; routeInfo?: RouteContext | null }) {
+export default function HowToApply({ guide, showDocuments = true, routeInfo, hideType = false }: { guide: HowToApplyModel; showDocuments?: boolean; routeInfo?: RouteContext | null; hideType?: boolean }) {
   return <div className="how-to-apply">
-    <p className="how-to-apply-type"><b>{applicationTypeLabel[guide.type]}</b></p>
+    {!hideType && <p className="how-to-apply-type"><b>{applicationTypeLabel[guide.type]}</b></p>}
     {routeInfo && <RouteNote info={routeInfo} />}
     {guide.steps.length > 0 && <ol>{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol>}
     {showDocuments && guide.documents.length > 0 && <>
