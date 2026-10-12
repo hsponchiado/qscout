@@ -72,7 +72,8 @@ function scholarshipsTourSteps(personalized: boolean): TourStep[] {
     { target: "summary", title: personalized ? "Your numbers at a glance" : "What QScout tracks", body: personalized ? "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." : "How many funding routes QScout tracks in total. A free profile adds your own match counts." },
     { target: "tabs", title: personalized ? "Filter your matches" : "Browse and save", body: personalized ? "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." : "All routes lists every award; Saved keeps the ones you bookmark. A profile unlocks the personalized views." },
     { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
-    { target: "card", title: "Reading a result", body: personalized ? "Each row shows the value, the deadline, and your match status. The bookmark keeps an award in Saved; View details opens its requirements and how to apply." : "Each row shows the published value and deadline. The bookmark keeps an award in Saved; View details opens its requirements and how to apply." },
+    { target: "card", title: "Reading a result", body: personalized ? "Each row shows the value, the deadline, and your match status. The bookmark keeps an award in Saved." : "Each row shows the published value and deadline. The bookmark keeps an award in Saved." },
+    { target: "view-details", title: "Open the details", body: personalized ? "View details shows the award's full description, which requirements you meet, and how to apply, with a link to check your eligibility." : "View details shows the award's full description, its requirements, and how to apply." },
   ];
 }
 
@@ -101,7 +102,7 @@ function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, s
     <div className={styles.rowSide}>
       {compare && <label className={styles.compareCheck}><input type="checkbox" checked={compare.checked} onChange={compare.onChange} aria-label={`Compare ${title}`} /><span aria-hidden="true">Compare</span></label>}
       <SaveButton saved={saved} title={title} onClick={onToggleSave} />
-      <button type="button" id={`view-${key}`} className={styles.viewButton} onClick={onView} aria-label={`View details: ${title}`}>View details</button>
+      <button type="button" id={`view-${key}`} className={styles.viewButton} data-tour-step={isFirstCard ? "view-details" : undefined} onClick={onView} aria-label={`View details: ${title}`}>View details</button>
     </div>
   </article>;
 }
