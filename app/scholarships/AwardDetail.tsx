@@ -46,8 +46,8 @@ export default function AwardDetail({ awardKey, title, modal, onClose, action, c
   const header = <div className={styles.detailHeader}>
     {modal
       ? <button type="button" className={styles.detailBack} onClick={onClose}><ArrowLeft size={16} />Back</button>
-      : <><span className={styles.detailActions}>{action}</span><button type="button" className={styles.detailClose} onClick={onClose} aria-label="Close details"><X size={18} /></button></>}
-    {modal && <span className={styles.detailActions}>{action}</span>}
+      : <><span className={styles.detailActions} data-tour-step="detail-save">{action}</span><button type="button" className={styles.detailClose} onClick={onClose} aria-label="Close details"><X size={18} /></button></>}
+    {modal && <span className={styles.detailActions} data-tour-step="detail-save">{action}</span>}
   </div>;
   const body = <div className={styles.detailBody}>
     <h2 id="award-detail-title" ref={headingRef} tabIndex={-1} className={styles.detailTitle}>{title}</h2>

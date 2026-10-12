@@ -72,7 +72,18 @@ function scholarshipsTourSteps(personalized: boolean): TourStep[] {
     { target: "summary", title: personalized ? "Your numbers at a glance" : "What QScout tracks", body: personalized ? "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." : "How many funding routes QScout tracks in total. A free profile adds your own match counts." },
     { target: "tabs", title: personalized ? "Filter your matches" : "Browse and save", body: personalized ? "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." : "All routes lists every award; Saved keeps the ones you bookmark. A profile unlocks the personalized views." },
     { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
-    { target: "card", title: "Reading a result", body: personalized ? "Each row shows the value, the deadline, and your match status. The bookmark keeps an award in Saved; View details opens its requirements and how to apply." : "Each row shows the published value and deadline. The bookmark keeps an award in Saved; View details opens its requirements and how to apply." },
+    { target: "card", title: "Reading a result", body: personalized ? "Each row shows the value, the deadline, and your match status. The bookmark keeps an award in Saved." : "Each row shows the published value and deadline. The bookmark keeps an award in Saved." },
+    { target: "view-details", title: "Open the details", body: personalized ? "View details shows the award's full description, which requirements you meet, and how to apply, with a link to check your eligibility." : "View details shows the award's full description, its requirements, and how to apply." },
+  ];
+}
+
+function detailTourSteps(personalized: boolean, signedIn: boolean): TourStep[] {
+  return [
+    { target: "detail-overview", title: "The basics", body: "Who the award is for, the amount, the deadline, and whether you have to apply. Open About this award for the full published description." },
+    { target: "detail-qualify", title: "Do I qualify?", body: personalized ? "Your match status and why. Requirements are split into what you meet, what still needs an answer, and what you don't meet, each with the published wording behind it." : "The published requirements for this award. A free profile shows which ones you meet." },
+    { target: "detail-check", title: "Answer what's left", body: "Check eligibility asks only the questions your profile can't answer, then tells you whether this award looks like a fit." },
+    { target: "detail-apply", title: "How to apply", body: "The published steps, documents, and deadline, plus the official page to confirm everything before you apply." },
+    { target: "detail-save", title: "Save it for later", body: signedIn ? "Save keeps this award in your Saved tab and on your tracker." : "Sign in to save this award to your Saved tab and tracker." },
   ];
 }
 
@@ -101,7 +112,7 @@ function AwardRow({ kind, id, title, audience, facts, status, assessed, saved, s
     <div className={styles.rowSide}>
       {compare && <label className={styles.compareCheck}><input type="checkbox" checked={compare.checked} onChange={compare.onChange} aria-label={`Compare ${title}`} /><span aria-hidden="true">Compare</span></label>}
       <SaveButton saved={saved} title={title} onClick={onToggleSave} />
-      <button type="button" id={`view-${key}`} className={styles.viewButton} onClick={onView} aria-label={`View details: ${title}`}>View details</button>
+      <button type="button" id={`view-${key}`} className={styles.viewButton} data-tour-step={isFirstCard ? "view-details" : undefined} onClick={onView} aria-label={`View details: ${title}`}>View details</button>
     </div>
   </article>;
 }
@@ -489,8 +500,9 @@ export default function ScholarshipMatchesPage() {
     const showCheck = !closed && questions.length > 0;
     const officialUrl = source.sourceUrl ?? officialScholarshipsUrl;
     return <>
+      <ProductTour steps={detailTourSteps(personalized, !!userId)} storageKey="qscout-tour-seen-award-detail" autoStart={false} />
       <div role="status">{noteFor(item, "panel")}</div>
-      <section className={styles.detailSection} aria-labelledby="detail-overview">
+      <section className={styles.detailSection} aria-labelledby="detail-overview" data-tour-step="detail-overview">
         <h3 id="detail-overview" className={styles.detailHeading}>Overview</h3>
         {audience && <p className={styles.detailAudience}>{audience}</p>}
         <dl className={styles.detailFacts}>
@@ -505,22 +517,22 @@ export default function ScholarshipMatchesPage() {
       </section>
 
       <section className={styles.detailSection} aria-labelledby="detail-qualify">
-        <h3 id="detail-qualify" className={styles.detailHeading}>Do I qualify?</h3>
+        <h3 id="detail-qualify" className={styles.detailHeading} data-tour-step="detail-qualify">Do I qualify?</h3>
         {personalized
           ? <p className={styles.detailText}><b>{rowStatusText(status, true)}.</b> {reason}</p>
           : <p className={styles.detailText}>A free profile shows whether you qualify. <Link href="/">{userId ? "Finish your profile" : "Create a free profile"}</Link></p>}
         {model && <div className="scholarship-check-groups"><RequirementGroups model={model} likelyFit={likelyFit} headingLevel={4} /></div>}
         {item.kind === "static" && <><h4 className={styles.detailSubheading}>Published requirements</h4><ul className={styles.detailList}>{item.scholarship.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></>}
         {showCheck && (personalized
-          ? <div className={styles.detailCheck}>
+          ? <div className={styles.detailCheck} data-tour-step="detail-check">
             {openQuestions.length > 0 && <span className={styles.detailNote}>{answered}/{openQuestions.length} questions answered</span>}
             <Link className={styles.detailCta} onClick={rememberListReturn} href={eligibilityHref(item.kind, id)}>{answered > 0 ? "Continue eligibility check" : "Check eligibility"}</Link>
           </div>
-          : <Link className={styles.actionLink} onClick={rememberListReturn} href={eligibilityHref(item.kind, id)}>Check your eligibility</Link>)}
+          : <Link className={styles.actionLink} data-tour-step="detail-check" onClick={rememberListReturn} href={eligibilityHref(item.kind, id)}>Check your eligibility</Link>)}
       </section>
 
       <section className={styles.detailSection} aria-labelledby="detail-apply">
-        <h3 id="detail-apply" className={styles.detailHeading}>How to apply</h3>
+        <h3 id="detail-apply" className={styles.detailHeading} data-tour-step="detail-apply">How to apply</h3>
         <HowToApply guide={guide} routeInfo={routeContext(source, groups)} />
         {savedKeys.has(key) && <ApplicationProgress awardKey={key} guide={guide} status={savedStatus[key] ?? "not-started"} deadlineClosed={closed} />}
         <h4 className={styles.detailSubheading}>Deadline</h4>
