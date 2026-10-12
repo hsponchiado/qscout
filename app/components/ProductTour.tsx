@@ -125,8 +125,10 @@ export function ProductTour({ steps, storageKey, autoStart = true, seenOverride,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, stepIndex, steps[stepIndex]?.target, steps.length]);
 
+  const cardShown = rect !== null;
   useEffect(() => {
     if (!active) return;
+    // The card only mounts once the target is measured, so focus again when it appears.
     nextButtonRef.current?.focus();
     const getFocusable = () => {
       const tooltip = tooltipRef.current;
@@ -154,7 +156,7 @@ export function ProductTour({ steps, storageKey, autoStart = true, seenOverride,
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [active, stepIndex]);
+  }, [active, stepIndex, cardShown]);
 
   // Lock page scroll while the tour is open; the overlay already blocks clicks but not wheel/touch.
   useEffect(() => {
@@ -194,6 +196,10 @@ export function ProductTour({ steps, storageKey, autoStart = true, seenOverride,
     };
   })();
 
+  // A target inside a modal <dialog> sits in the top layer with everything else inert, so the
+  // overlay has to render inside that dialog to be visible and focusable.
+  const host = (rect && document.querySelector(`[data-tour-step="${step.target}"]`)?.closest<HTMLElement>("dialog[open]")) || document.body;
+
   return <>
     <button type="button" className={styles.trigger} ref={triggerButtonRef} onClick={restart}>Show me around</button>
     {active && rect && createPortal(
@@ -212,7 +218,7 @@ export function ProductTour({ steps, storageKey, autoStart = true, seenOverride,
           </div>
         </div>
       </div>,
-      document.body
+      host
     )}
   </>;
 }
