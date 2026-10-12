@@ -87,7 +87,8 @@ export default function HomePage() {
 
   useEffect(() => {
     const parsed = parsePostAuth(window.location.search);
-    if (parsed) { setPostAuth(parsed); setAuthMode("sign-in"); }
+    // "Create a free account" from a signed-out /scholarships prompt asks for sign-up instead.
+    if (parsed) { setPostAuth(parsed); setAuthMode(new URLSearchParams(window.location.search).get("auth") === "sign-up" ? "sign-up" : "sign-in"); }
     // /reset-password's "request a new link" button lands here.
     else if (new URLSearchParams(window.location.search).get("auth") === "forgot") setAuthMode("forgot");
   }, []);

@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, ChevronDown, CircleHelp, ExternalLink } from "lucide-react";
+import { ArrowLeft, Bookmark, ChevronDown, CircleHelp, ExternalLink, X } from "lucide-react";
 import Logo from "../components/Logo";
 import { ProductTour, type TourStep } from "../components/ProductTour";
 import { getSupabaseClient, loadProfile, markTourSeen, readJson } from "../lib/profile";
 import { downloadDeadlineIcs } from "../lib/ics";
-import { saveSignInHref } from "../lib/post-auth";
+import { detailSignInHref, saveSignInHref } from "../lib/post-auth";
 import ApplicationProgress from "../components/ApplicationProgress";
 import HowToApply from "../components/HowToApply";
 import RequirementGroups from "../components/RequirementGroups";
@@ -67,13 +67,13 @@ function eligibilityHref(kind: "static" | "catalogue", id: string) {
 
 const defaultAnswers = Object.fromEntries(scholarships.map((scholarship) => [scholarship.id, {}])) as Record<string, Record<string, AnswerValue>>;
 
-function scholarshipsTourSteps(personalized: boolean): TourStep[] {
+function scholarshipsTourSteps(personalized: boolean, signedIn: boolean): TourStep[] {
   return [
     { target: "summary", title: personalized ? "Your numbers at a glance" : "What QScout tracks", body: personalized ? "How many strong matches you have, how many still need review, and how many funding routes QScout tracks in total." : "How many funding routes QScout tracks in total. A free profile adds your own match counts." },
     { target: "tabs", title: personalized ? "Filter your matches" : "Browse and save", body: personalized ? "Recommended for you shows awards that fit your profile. Switch to All routes, Strong matches, Needs review, or Saved to narrow further." : "All routes lists every award; Saved keeps the ones you bookmark. A profile unlocks the personalized views." },
     { target: "search", title: "Search by name", body: "Looking for a specific scholarship? Search across every award in the catalogue." },
     { target: "card", title: "Reading a result", body: personalized ? "Each row shows the value, the deadline, and your match status. The bookmark keeps an award in Saved." : "Each row shows the published value and deadline. The bookmark keeps an award in Saved." },
-    { target: "view-details", title: "Open the details", body: personalized ? "View details shows the award's full description, which requirements you meet, and how to apply, with a link to check your eligibility." : "View details shows the award's full description, its requirements, and how to apply." },
+    { target: "view-details", title: "Open the details", body: personalized ? "View details shows the award's full description, which requirements you meet, and how to apply, with a link to check your eligibility." : signedIn ? "View details shows the award's full description, its requirements, and how to apply." : "Sign in to open an award's details: its full description, requirements, and how to apply." },
   ];
 }
 
@@ -85,6 +85,22 @@ function detailTourSteps(personalized: boolean, signedIn: boolean): TourStep[] {
     { target: "detail-apply", title: "How to apply", body: "The published steps, documents, and deadline, plus the official page to confirm everything before you apply." },
     { target: "detail-save", title: "Save it for later", body: signedIn ? "Save keeps this award in your Saved tab and on your tracker." : "Sign in to save this award to your Saved tab and tracker." },
   ];
+}
+
+// Signed-out "View details": a native modal <dialog> (focus trap, Escape, inert background) asking
+// the visitor to sign in; both links return to the award with its panel open.
+function DetailSignInPrompt({ kind, id, title, onClose }: { kind: "static" | "catalogue"; id: string; title: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal(); }, []);
+  return <dialog ref={ref} className={styles.signInPrompt} aria-labelledby="signin-prompt-title" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) ref.current?.close(); }}>
+    <button type="button" className={styles.signInPromptClose} onClick={() => ref.current?.close()} aria-label="Close"><X size={18} /></button>
+    <h2 id="signin-prompt-title" className={styles.signInPromptTitle}>Sign in to see the details</h2>
+    <p className={styles.detailText}>Create a free account or sign in to see the full details for <b>{title}</b>: its requirements, whether you qualify, and how to apply.</p>
+    <div className={styles.signInPromptActions}>
+      <Link className={styles.detailCta} href={detailSignInHref(kind, id, true)}>Create a free account</Link>
+      <Link className={styles.pageButton} href={detailSignInHref(kind, id)}>Sign in</Link>
+    </div>
+  </dialog>;
 }
 
 function SaveButton({ saved, title, onClick }: { saved: boolean; title: string; onClick: () => void }) {
@@ -129,7 +145,9 @@ export default function ScholarshipMatchesPage() {
   const [sort, setSort] = useState<"match" | "deadline">("match");
   const [page, setPage] = useState(1);
   const [userId, setUserId] = useState<string | null>(null);
+  const [signInPrompt, setSignInPrompt] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const guest = authChecked && !userId;
   const [tourSeenScholarships, setTourSeenScholarships] = useState<boolean | null>(null); // null = signed out, or account flag not yet loaded
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [savedStatus, setSavedStatus] = useState<Record<string, ApplicationStatus>>({});
@@ -424,6 +442,7 @@ export default function ScholarshipMatchesPage() {
   // Native history (Next 15 keeps useSearchParams in sync): a search-param-only router.push would
   // still fetch the RSC payload, and fall back to a full navigation when that fails (offline).
   const openAward = (key: string) => {
+    if (guest) { setSignInPrompt(key); return; }
     if (key === awardParam) return;
     // Switching awards while the panel is open replaces, so one Back always closes the panel.
     if (awardParam && openedInAppRef.current) window.history.replaceState(null, "", awardHref(window.location.search, key));
@@ -437,6 +456,20 @@ export default function ScholarshipMatchesPage() {
     openedInAppRef.current = false;
   };
 
+  // A signed-out visitor never sees the detail panel; a direct ?award= link becomes the sign-in prompt.
+  useEffect(() => {
+    if (!guest || !awardParam) return;
+    setSignInPrompt(awardParam);
+    window.history.replaceState(null, "", awardHref(window.location.search, null));
+    openedInAppRef.current = false;
+    setAwardParam(null);
+  }, [guest, awardParam]);
+  const closeSignInPrompt = () => {
+    const key = signInPrompt;
+    setSignInPrompt(null);
+    if (key) document.getElementById(`view-${key}`)?.focus();
+  };
+
   const groups = useMemo(() => routeGroups(catalogue), [catalogue]);
   const quickWins = useMemo(() => findQuickWins(catalogue, context, catalogueAnswers), [catalogue, context, catalogueAnswers]);
   const tourReady = authChecked && (!userId || tourSeenScholarships !== null);
@@ -446,7 +479,12 @@ export default function ScholarshipMatchesPage() {
   const selectedAward = selected?.kind === "catalogue" ? catalogue.find((award) => award.id === selected.id) : undefined;
   const selectedItem: ScholarshipListItem | null = selectedScholarship ? { kind: "static", scholarship: selectedScholarship } : selectedAward ? { kind: "catalogue", award: selectedAward } : null;
   const detailLoading = !selectedItem && selected?.kind === "catalogue" && catalogueStatus === "loading";
-  const detailOpen = awardParam !== null;
+  // Wait for the session check so a signed-out visitor never sees a flash of the panel.
+  const detailOpen = awardParam !== null && authChecked && !guest;
+  const prompted = parseAwardParam(signInPrompt);
+  const promptStatic = prompted?.kind === "static" ? scholarships.find((scholarship) => scholarship.id === prompted.id) : undefined;
+  const promptAward = prompted?.kind === "catalogue" ? catalogue.find((award) => award.id === prompted.id) : undefined;
+  const promptItem: ScholarshipListItem | null = promptStatic ? { kind: "static", scholarship: promptStatic } : promptAward ? { kind: "catalogue", award: promptAward } : null;
 
   const noteFor = (item: ScholarshipListItem, origin: "row" | "panel") => {
     const id = item.kind === "static" ? item.scholarship.id : item.award.id;
@@ -563,7 +601,7 @@ export default function ScholarshipMatchesPage() {
         <span className={styles.tallySep}>·</span></>}
         <span><span className={styles.tallyNum}>{totalRoutes}</span> funding routes</span>
       </p>
-      <ProductTour steps={scholarshipsTourSteps(personalized)} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && !hasAwardParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
+      <ProductTour steps={scholarshipsTourSteps(personalized, !!userId)} storageKey="qscout-tour-seen-scholarships" autoStart={!hasHighlightParam && !hasAwardParam && tourReady} seenOverride={tourSeenScholarships ?? undefined} onSeenChange={() => { if (userId) { markTourSeen(userId, "scholarships"); setTourSeenScholarships(true); } }} />
     </header>
 
     <div className={`${styles.body}${detailOpen ? ` ${styles.bodyWithDetail}` : ""}`}>
@@ -632,6 +670,7 @@ export default function ScholarshipMatchesPage() {
         </div>
       </div>
 
+      {promptItem && <DetailSignInPrompt kind={promptItem.kind} id={promptItem.kind === "static" ? promptItem.scholarship.id : promptItem.award.id} title={titleOf(promptItem)} onClose={closeSignInPrompt} />}
       {detailOpen && <AwardDetail awardKey={awardParam} action={selectedItem ? <SaveButton saved={savedKeys.has(awardParam)} title={titleOf(selectedItem)} onClick={() => toggleSave(selectedItem.kind, selectedItem.kind === "static" ? selectedItem.scholarship.id : selectedItem.award.id, "panel")} /> : null} title={selectedItem ? titleOf(selectedItem) : detailLoading ? "Loading award…" : selected?.kind === "catalogue" && catalogueStatus === "offline" ? "Catalogue unavailable" : "This award couldn’t be found"} modal={isMobile} onClose={closeAward}>
         {selectedItem ? detailContent(selectedItem) : detailLoading
           ? <p className={styles.detailAudience} role="status">Loading the Queen&apos;s catalogue…</p>
