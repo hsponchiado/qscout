@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import type { CatalogueAward } from "../lib/catalogue-matching";
 import { scholarships as staticScholarships } from "../lib/scholarships-data";
@@ -51,7 +52,7 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
         <DepthCarousel
           items={cards}
           cardWidth={320}
-          cardHeight={260}
+          cardHeight={340}
           radius={16}
           depth={180}
           spread={70}
@@ -66,7 +67,12 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
               <span className={styles.cardBadge}><Sparkles size={14} />Scholarship listing</span>
               <h2 className={styles.cardTitle}>{card.title}</h2>
               <p className={styles.cardBlurb}>{card.blurb}</p>
-              {card.value && <span className={styles.cardValue}>{card.value}</span>}
+              <dl className={styles.cardFacts}>
+                {card.value && <div><dt>Value</dt><dd>{card.value}</dd></div>}
+                <div><dt>Deadline</dt><dd>{card.deadline}</dd></div>
+                <div><dt>How to apply</dt><dd>{card.applicationType}</dd></div>
+              </dl>
+              {card.about && <details className={styles.cardAbout}><summary>About this award</summary><p>{card.about}</p></details>}
             </>
           )}
         />
@@ -74,6 +80,7 @@ export function ScholarshipTeaser({ onCreateAccount, onSignIn }: ScholarshipTeas
         <button type="button" className={styles.submit} onClick={onCreateAccount}>
           Create an account to continue <ArrowRight size={17} />
         </button>
+        <p className={styles.switch}><Link href="/scholarships">Browse scholarships without an account</Link></p>
         <p className={styles.switch}>Already have an account? <button type="button" onClick={onSignIn}>Sign in</button></p>
       </section>
     </main>

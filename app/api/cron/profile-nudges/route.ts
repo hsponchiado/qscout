@@ -57,6 +57,7 @@ export async function GET(request: Request) {
       financialNeed: row.financial_need ?? emptyContext.financialNeed,
       eligibilityGroups: row.eligibility_groups ?? [],
       fundingAmount: row.funding_amount ?? emptyContext.fundingAmount,
+      hasProfile: true,
     };
     const quickWins = findQuickWins(catalogueData.scholarships, context);
     if (quickWins.length === 0) continue;

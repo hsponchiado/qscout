@@ -40,6 +40,10 @@ check("sorts nearest first", rows[0].title === "Minkler Award");
 check("near deadline gets a countdown", /\d+ days/.test(rows[0].detail));
 check("far deadline gets no countdown", !/\d+ days/.test(rows[1].detail));
 
+// A hand-verified date (General Bursary) is used as-is even though its label doesn't parse.
+const verifiedRow = deadlineRows([{ key: "static:general-bursary", title: "General Bursary", deadlineText: "Oct 31 · 2026–27 cycle", date: new Date(2026, 9, 31), href: "/g" }], today);
+check("a verified date with an unparseable label still appears", verifiedRow.length === 1 && verifiedRow[0].date.getMonth() === 9 && verifiedRow[0].date.getDate() === 31);
+
 // A deadline landing today or tomorrow is worded, not counted in days.
 const soon = deadlineRows([
   { key: "catalogue:t", title: "Today Award", deadlineText: "18 September", href: "/t" },

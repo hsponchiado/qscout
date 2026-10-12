@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, LogOut, Save } from "lucide-react";
+import { safeNext } from "../lib/post-auth";
 import { clearLocalScholarshipData, getSupabaseClient, loadProfile, saveProfile, type StudentProfile } from "../lib/profile";
 import Logo from "../components/Logo";
 import styles from "./settings.module.css";
@@ -27,8 +28,12 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  // ?next= (e.g. from /eligibility's "Edit in Settings"): after saving, offer a link back instead of going home.
+  const [next, setNext] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    setNext(safeNext(new URLSearchParams(window.location.search).get("next")));
     const client = getSupabaseClient();
     if (!client) { setMessage("Connect Supabase to edit your profile."); setLoading(false); return; }
     client.auth.getUser().then(async ({ data }) => {
@@ -59,7 +64,8 @@ export default function SettingsPage() {
       window.localStorage.setItem("qscout-opportunity-types", JSON.stringify(profile.opportunityTypes));
       window.sessionStorage.setItem("qscout-scholarship-profile", JSON.stringify(profile));
       setMessage("Your scholarship profile has been updated.");
-      router.push("/");
+      setSaved(true);
+      if (!next) router.push("/");
     } catch { setMessage("We couldn’t save your changes. Please try again."); }
     setSaving(false);
   };
@@ -85,7 +91,7 @@ export default function SettingsPage() {
 
     <header className={styles.masthead}>
       <h1 className={styles.title}>Shape your scholarship matches</h1>
-      <p className={styles.lede}>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you.</p>
+      <p className={styles.lede}>Update the details QScout uses to prioritize scholarships, bursaries, and awards for you. Your profile and saved scholarships sync to your account; eligibility answers are saved on this device.</p>
     </header>
 
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -157,7 +163,7 @@ export default function SettingsPage() {
       </div>
 
       <div className={styles.saveBar}>
-        <p className={`${styles.saveMsg}${message.includes("updated") ? ` ${styles.saveMsgOk}` : ""}`}>{message}</p>
+        <p className={`${styles.saveMsg}${message.includes("updated") ? ` ${styles.saveMsgOk}` : ""}`} role="status">{message}{saved && next && <> <Link href={next}>Back to eligibility check</Link></>}</p>
         <button className={styles.saveBtn} type="submit" disabled={saving}><Save size={16} />{saving ? "Saving…" : "Save changes"}</button>
       </div>
     </form>

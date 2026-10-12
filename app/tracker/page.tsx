@@ -9,6 +9,9 @@ import { loadSavedAwards, setApplicationStatus, type ApplicationStatus, type Sav
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "../lib/scholarships-data";
 import { catalogueApplicationChecklist, catalogueEvaluation, emptyContext, type CatalogueAward } from "../lib/catalogue-matching";
 import { extractDeadline } from "../lib/deadline";
+import { awardFacts } from "../lib/award-facts";
+import ApplicationProgress from "../components/ApplicationProgress";
+import { howToApply } from "../lib/application-guide";
 import { downloadDeadlineIcs } from "../lib/ics";
 import { TRACKER_STAGES, draftingTips, formatDeadline, groupByMonth, trackerRows, type TrackerAwardInput, type TrackerRow, type TrackerStage } from "../lib/tracker";
 import styles from "./tracker.module.css";
@@ -58,7 +61,7 @@ export default function TrackerPage() {
 
   // Same profile-to-context shape as app/page.tsx, so match status agrees with the rest of QScout.
   const context = useMemo(() => profile
-    ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
+    ? { ...emptyContext, ...profile, hasProfile: true, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
     : emptyContext, [profile]);
 
   const groups = useMemo(() => {
@@ -70,11 +73,11 @@ export default function TrackerPage() {
       if (ref.kind === "static") {
         const s = scholarships.find((item) => item.id === ref.id);
         if (!s) return [];
-        return [{ kind: "static", id: s.id, status: ref.status, title: s.title, deadlineText: extractDeadline(`${s.application} ${s.requirements.join(" ")}`), officialUrl: s.sourceUrl ?? officialScholarshipsUrl, description: [s.summary, `How to apply: ${s.application}`, ...s.requirements], materials: [], strongMatch: !profileReady || s.evaluate({ ...defaults[s.id], ...staticAnswers[s.id] }).status === "match" }];
+        return [{ kind: "static", id: s.id, status: ref.status, title: s.title, deadlineText: extractDeadline(`${s.application} ${s.requirements.join(" ")}`), deadlineFacts: awardFacts(s, today).deadline, officialUrl: s.sourceUrl ?? officialScholarshipsUrl, description: [s.summary, `How to apply: ${s.application}`, ...s.requirements], materials: [], guide: howToApply(s), strongMatch: !profileReady || s.evaluate({ ...defaults[s.id], ...staticAnswers[s.id] }).status === "match" }];
       }
       const a = catalogue.find((item) => item.id === ref.id);
       if (!a) return [];
-      return [{ kind: "catalogue", id: a.id, status: ref.status, title: a.title, deadlineText: extractDeadline(a.details), officialUrl: a.sourceUrl, description: [a.details], materials: catalogueApplicationChecklist(a).map((item) => item.id), strongMatch: !profileReady || catalogueEvaluation(a, context, catalogueAnswers[a.id] ?? {}).status === "match" }];
+      return [{ kind: "catalogue", id: a.id, status: ref.status, title: a.title, deadlineText: extractDeadline(a.details), deadlineFacts: awardFacts(a, today).deadline, officialUrl: a.sourceUrl, description: [a.details], materials: catalogueApplicationChecklist(a).map((item) => item.id), guide: howToApply(a), strongMatch: !profileReady || catalogueEvaluation(a, context, catalogueAnswers[a.id] ?? {}).status === "match" }];
     });
     return groupByMonth(trackerRows(inputs, today), today);
   }, [saved, catalogue, today, profile, context, staticAnswers, catalogueAnswers]);
@@ -112,7 +115,7 @@ export default function TrackerPage() {
       {header}
       <header className={styles.masthead}>
         <h1 className={styles.title}>Application tracker</h1>
-        <p className={styles.lede}>Every scholarship you’ve saved, ordered by deadline. Move each one forward as you apply. Marking it submitted also stops its reminder email.</p>
+        <p className={styles.lede}>Every scholarship you’ve saved, ordered by deadline. Move each one forward as you apply. Marking it submitted also cancels any pending reminder email.</p>
       </header>
 
       {!userId && (
@@ -213,6 +216,7 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
       <div className={styles.body}>
         <h3 className={styles.rowTitle}>{row.title}</h3>
         <p className={styles.stageLabel}>{stageLabel(row)}</p>
+        <ApplicationProgress awardKey={row.key} guide={row.guide} status={row.status} deadlineClosed={row.deadlineFacts ? row.deadlineFacts.status === "Closed" : row.deadline !== null && !row.open} />
 
         <div className={styles.stepper} role="group" aria-label={`Application stage for ${row.title}`}>
           {TRACKER_STAGES.map((step, index) => {
@@ -262,7 +266,7 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
             {panel === "luck" && <>
               <p className={styles.panelEyebrow}>Submitted</p>
               <p className={styles.panelHeadline}>Nice work, and good luck! 🍀</p>
-              <p className={styles.panelText}>QScout won&apos;t send any more deadline reminders for this one. Queen&apos;s says students are notified by Financial Aid and Awards or their faculty if they&apos;re selected, so keep an eye on your Queen&apos;s email. When you hear back, come here and add the result.</p>
+              <p className={styles.panelText}>QScout won&apos;t send a deadline reminder for this one. Queen&apos;s says students are notified by Financial Aid and Awards or their faculty if they&apos;re selected, so keep an eye on your Queen&apos;s email. When you hear back, come here and add the result.</p>
             </>}
           </div>
         )}
@@ -271,7 +275,7 @@ function TrackerRowItem({ row, onSetStatus }: { row: TrackerRow; onSetStatus: (s
           <a href={row.officialUrl} target="_blank" rel="noreferrer">Official page <ExternalLink size={12} /></a>
           {!row.strongMatch && <Link href={eligibilityHref(row.kind, row.id)}>Eligibility check</Link>}
           {row.open && row.deadline && (row.stage === "to-apply" || row.stage === "drafting") && (
-            <button type="button" onClick={() => downloadDeadlineIcs({ id: row.key, title: row.title, date: row.deadline!, sourceUrl: row.officialUrl })}>
+            <button type="button" onClick={() => downloadDeadlineIcs({ id: row.key, title: row.title, date: row.deadline!, sourceUrl: row.officialUrl, verified: row.deadlineFacts?.verified })}>
               <CalendarPlus size={12} />Add to calendar
             </button>
           )}

@@ -28,27 +28,17 @@ export type ScholarshipDefinition = {
   evaluate: (answers: Record<string, AnswerValue>) => Evaluation;
   sourceUrl?: string;
   sourceLabel?: string;
+  /** Defaults to "application". */
+  applicationType?: "automatic" | "nomination" | "application" | "unknown";
+  /** Published application steps; leave unset unless taken from the official page. */
+  steps?: string[];
+  documents?: string[];
 };
 
 export function statusText(status: EvaluationStatus) {
   if (status === "match") return "Strong match";
   if (status === "not-eligible") return "Doesn’t look eligible";
   return "Needs review: answer eligibility check";
-}
-
-export function staticLooksEligible(scholarship: ScholarshipDefinition, answers: Record<string, AnswerValue>) {
-  if (scholarship.id === "general-bursary") return answers.enrolled !== "no" && answers.need !== "no";
-  if (scholarship.id === "admission-bursaries") return answers.firstPostsecondary !== "no" && answers.enteringFirstYear !== "no";
-  if (scholarship.id === "commitment-bursary") return answers.enteringFirstYear !== "no" && answers.need !== "no" && answers.group !== "no";
-  if (scholarship.id === "automatic-awards") return answers.stage !== "graduate" && answers.registered !== "no";
-  if (scholarship.id === "ogs") return answers.graduate !== "no" && answers.year !== "not-graduate" && answers.academic !== "no";
-  if (scholarship.id === "athletic-awards") return answers.student !== "no" && answers.varsity !== "no";
-  if (scholarship.id === "ontario-indigenous-bursary") return answers.identify !== "no" && answers.need !== "no";
-  if (scholarship.id === "ontario-first-generation-bursary") return answers.firstGen !== "no" && answers.firstEntry !== "no" && answers.need !== "no";
-  if (scholarship.id === "bill-7-award") return answers.identify !== "no" && answers.firstProgram !== "no" && answers.need !== "no";
-  if (scholarship.id === "telus-student-bursary") return answers.age !== "no" && answers.firstDegree !== "no" && answers.programLength !== "no" && answers.socialImpact !== "no" && answers.criticalNeed !== "no";
-  if (scholarship.id === "cnf-nursing-bursary") return answers.nursing !== "no" && answers.need !== "no" && answers.citizenship !== "other";
-  return true;
 }
 
 const yesNoUnsure = [
@@ -65,6 +55,15 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "A non-repayable grant for current students who demonstrate financial need during their study period.",
     value: "Amount varies",
     application: "A new application is required each academic year through the Queen’s financial-aid application process.",
+    sourceUrl: "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/general-bursary",
+    sourceLabel: "View official General Bursary page",
+    steps: [
+      "Log into the SOLUS Student Centre and open the Financial Aid tile.",
+      "Choose Online Award Applications, then “Queens General Bursary Application” (or “Queen’s Summer General Bursary Application”).",
+      "Submit by the deadline: October 31 (Fall; Fall/Winter; Fall/Winter/Summer), February 15 (Winter; Winter/Summer), or August 4 (Summer term, undergraduate and first-term Education only).",
+      "Apply again every year: the bursary is not renewed automatically, and incomplete or late applications are not considered.",
+    ],
+    documents: ["Budget of costs and resources for the study period"],
     requirements: [
       "Currently enrolled in a Queen’s degree program; full-time students are eligible and part-time students are assessed individually.",
       "Demonstrate financial need through a study-period budget covering resources and educational and living costs.",
@@ -93,6 +92,13 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "Need-based bursaries for students entering their first year of a first-entry undergraduate degree.",
     value: "Varies by award",
     application: "One Financial Aid and Awards Profile is used to consider eligible admission bursaries.",
+    sourceUrl: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries",
+    sourceLabel: "View official Admission Bursaries page",
+    steps: [
+      "Complete a Financial Aid and Awards Profile in SOLUS. It is the single application for all Queen’s need-based undergraduate admission bursaries.",
+      "Students applying for an Admission Bursary should also apply for government student financial aid.",
+    ],
+    documents: ["Financial Aid and Awards Profile (SOLUS)"],
     requirements: [
       "Entering post-secondary studies for the first time.",
       "Entering first year of a full-time undergraduate degree in September or an eligible first-year program.",
@@ -120,6 +126,10 @@ export const scholarships: ScholarshipDefinition[] = [
     summary: "A need-based admission route for entering first-year students who identify with an underserved or underrepresented group.",
     value: "Varies by award",
     application: "Complete the applicable Financial Aid and Awards or Commitment Scholars application by its deadline.",
+    sourceUrl: "https://www.queensu.ca/registrar/financial-aid/application-required/future-students/admission-bursaries",
+    sourceLabel: "View official Admission Bursaries page",
+    steps: ["Complete a Financial Aid and Awards Profile in SOLUS. Through it, Queen’s considers students for the Commitment Bursary (among other admission bursaries)."],
+    documents: ["Financial Aid and Awards Profile (SOLUS)"],
     requirements: [
       "Entering first year of a first-entry undergraduate degree program.",
       "Demonstrate financial need.",
@@ -145,6 +155,7 @@ export const scholarships: ScholarshipDefinition[] = [
     label: "Merit-based funding",
     summary: "Some admission and in-course awards are awarded automatically from academic and admission information.",
     value: "Varies by award",
+    applicationType: "automatic",
     application: "No separate application for automatic awards. QScout will show the conditions to watch for and where the award normally appears.",
     requirements: [
       "Be admitted to or currently studying in an eligible undergraduate program.",
@@ -195,6 +206,7 @@ export const scholarships: ScholarshipDefinition[] = [
     label: "Student athletes",
     summary: "Athletics-related awards for eligible students participating in Queen’s inter-university sport.",
     value: "Varies by award",
+    applicationType: "unknown",
     application: "Many athletic awards have no separate student application; selection is handled with Athletics and Recreation and Financial Aid.",
     requirements: [
       "Be a current student eligible to participate in Queen’s inter-university athletics.",
@@ -350,7 +362,10 @@ export const scholarships: ScholarshipDefinition[] = [
   },
 ];
 
-export function deriveStaticAnswers(context: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
+export function deriveStaticAnswers(profileContext: ScholarshipContext): Record<string, Record<string, AnswerValue>> {
+  // No real saved profile: blank every profile field so nothing resolves (emptyContext's
+  // placeholder studyStage etc. must never be read as facts). Every answer stays "unsure".
+  const context: ScholarshipContext = profileContext.hasProfile ? profileContext : { ...profileContext, studyStage: "", residency: "unsure", academicStanding: "unsure", program: "", year: "", financialNeed: "unsure", eligibilityGroups: [] };
   const stage = context.studyStage;
   const knownStage = stage === "current-undergrad" || stage === "entering-undergrad" || stage === "graduate";
   const hasEligibilityGroup = (context.eligibilityGroups?.length ?? 0) > 0;
@@ -424,4 +439,35 @@ export function deriveStaticAnswers(context: ScholarshipContext): Record<string,
 export function isResolvedFromProfile(currentValue: AnswerValue | undefined, profileDefault: AnswerValue | undefined): boolean {
   if (profileDefault === undefined || profileDefault === "unsure") return false;
   return currentValue === profileDefault;
+}
+
+/** The answers a real saved profile alone gives one static award: definite, valid options only (never "unsure"). */
+export function staticProfileDefaults(scholarship: ScholarshipDefinition, context: ScholarshipContext): Record<string, AnswerValue> {
+  if (!context.hasProfile) return {};
+  const raw = deriveStaticAnswers(context)[scholarship.id] ?? {};
+  const validOptionValues: Record<string, Set<string>> = Object.fromEntries(scholarship.questions.map((question) => [question.id, new Set(question.options.map((option) => option.value))]));
+  return Object.fromEntries(Object.entries(raw).filter(([questionId, value]) => value && value !== "unsure" && validOptionValues[questionId]?.has(value)));
+}
+
+// "Why we ask" for a static question: the index of the award's own requirement line it checks.
+// Hand-mapped, one line per question; a question spanning several lines (e.g. OGS's stage-dependent
+// average) is left out rather than shown a partial reason.
+const questionBasis: Record<string, Record<string, number>> = {
+  "general-bursary": { enrolled: 0, fullTime: 0, need: 1, aid: 2 },
+  "admission-bursaries": { firstPostsecondary: 0, enteringFirstYear: 1, residency: 2, need: 3 },
+  "commitment-bursary": { enteringFirstYear: 0, need: 1, group: 2, residency: 3 },
+  "automatic-awards": { stage: 0, academic: 1, registered: 2 },
+  ogs: { graduate: 0, residency: 3 },
+  "athletic-awards": { student: 0, varsity: 1, academic: 2 },
+  "ontario-indigenous-bursary": { identify: 0, need: 1 },
+  "ontario-first-generation-bursary": { firstGen: 0, firstEntry: 1, need: 3 },
+  "bill-7-award": { identify: 0, need: 1, firstProgram: 2 },
+  "telus-student-bursary": { age: 0, firstDegree: 1, programLength: 1, criticalNeed: 2, socialImpact: 3 },
+  "cnf-nursing-bursary": { citizenship: 0, nursing: 1, progress: 2, need: 4 },
+};
+
+/** The requirement line a static question checks, or undefined when none clearly corresponds. */
+export function staticQuestionBasis(scholarship: ScholarshipDefinition, questionId: string): string | undefined {
+  const index = questionBasis[scholarship.id]?.[questionId];
+  return index === undefined ? undefined : scholarship.requirements[index];
 }

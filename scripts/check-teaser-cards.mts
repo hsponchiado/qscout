@@ -55,6 +55,14 @@ check(
   liveCards[0].blurb === "This award requires a minimum GPA."
 );
 
+check("live award shows a deadline label", typeof liveCards[0].deadline === "string" && liveCards[0].deadline.length > 0);
+check("live award shows an application type", liveCards[0].applicationType.length > 0);
+check("live award keeps remaining text as about", liveCards[0].about === "Applications are due in March.");
+check("static award has deadline and application type", staticCards[0].deadline.length > 0 && staticCards[0].applicationType.length > 0);
+const moneyCard = buildTeaserCards([], [liveAward({ details: "Recipients receive an award valued at $2,500. Established by the Smith family." })])[0];
+check("live award value comes from the published amount", moneyCard.value === "$2,500");
+check("unconfirmed live deadline says so", moneyCard.deadline === "Date unconfirmed");
+
 const combined = buildTeaserCards([staticAward()], [liveAward()]);
 check("combined pool includes both the static and live award", combined.length === 2);
 
@@ -77,6 +85,9 @@ check("picking more than the pool size returns the whole pool, no padding", pick
 
 const pickedFromEmpty = pickRandomTeaserCards([], 5);
 check("picking from an empty pool returns an empty array", pickedFromEmpty.length === 0);
+
+const rangeCard = buildTeaserCards([], [liveAward({ details: "Awards ranging from $1,000 to $3,500 are available." })])[0];
+check("live award range is shown verbatim, not as its upper bound", rangeCard.value === "$1,000 to $3,500");
 
 if (failures > 0) {
   console.error(`${failures} check(s) failed.`);

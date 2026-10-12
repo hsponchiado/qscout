@@ -196,7 +196,11 @@ const firstGenAward = makeAward(
   "Preference is given to students who are the first generation in their families to attend a post-secondary institution."
 );
 const firstGenQuestions = catalogueQuestions(firstGenAward);
-check("First-generation eligibility wording: identity question generated", firstGenQuestions.some((q) => q.signal === "identity"));
+// A "Preference is given" sentence is a selection preference, not an eligibility requirement,
+// so it no longer generates a gating question (Task 1: preferences never gate a match).
+check("First-generation PREFERENCE wording: no identity question", !firstGenQuestions.some((q) => q.signal === "identity"));
+const firstGenRequiredAward = makeAward("Open to students who are the first generation in their families to attend a post-secondary institution.");
+check("First-generation eligibility wording: identity question generated", catalogueQuestions(firstGenRequiredAward).some((q) => q.signal === "identity"));
 
 // A sentence naming multiple identity categories at once must still generate
 // exactly one "identity" question (the multi-category resolution happens in

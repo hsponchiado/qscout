@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { clearLocalScholarshipData, getSupabaseClient } from "../lib/profile";
@@ -44,18 +44,37 @@ async function sendOtp(mode: "signup" | "resend", email: string, password?: stri
   }
 }
 
-function cooldownMessage(retryAfterSeconds: number) {
+function cooldownMessage(retryAfterSeconds: number, what = "confirmation email") {
   const minutes = Math.ceil(retryAfterSeconds / 60);
-  return `Please wait ${minutes <= 1 ? "a minute" : `${minutes} minutes`} before requesting another confirmation email.`;
+  return `Please wait ${minutes <= 1 ? "a minute" : `${minutes} minutes`} before requesting another ${what}.`;
+}
+
+// Same server-side throttle-then-send pairing as sendOtp, for password-reset links.
+async function sendReset(email: string): Promise<SendOtpResult & { message?: string }> {
+  try {
+    const response = await fetch("/api/auth/send-reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 429) {
+      return { retryAfterSeconds: typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 60 };
+    }
+    if (!response.ok) return { error: data.error ?? { message: "We could not send a reset link. Please try again." } };
+    return data;
+  } catch {
+    return { error: { message: "We could not reach QScout. Check your connection and try again." } };
+  }
 }
 
 type AuthScreenProps = {
-  initialMode?: "sign-up" | "sign-in";
+  initialMode?: "sign-up" | "sign-in" | "forgot";
 };
 
 export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
-  const [mode, setMode] = useState<"sign-up" | "sign-in">(initialMode);
-  const [step, setStep] = useState<"credentials" | "sent">("credentials");
+  const [mode, setMode] = useState<"sign-up" | "sign-in">(initialMode === "sign-up" ? "sign-up" : "sign-in");
+  const [step, setStep] = useState<"credentials" | "sent" | "forgot">(initialMode === "forgot" ? "forgot" : "credentials");
   const [email, setEmail] = useState("");
   const [signUpLocalPart, setSignUpLocalPart] = useState("");
   const [password, setPassword] = useState("");
@@ -65,6 +84,13 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const configured = Boolean(getSupabaseClient());
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(false);
+  // Opening "Forgot password?" or going back removes the button that had focus; move focus
+  // to the new step's heading so keyboard and screen-reader users land somewhere sensible.
+  useEffect(() => {
+    if (focusHeading.current) { focusHeading.current = false; headingRef.current?.focus(); }
+  }, [step]);
   const signUpEmail = `${signUpLocalPart.trim().replace(/@.*$/, "")}${QUEENSU_SUFFIX}`;
   const activeEmail = mode === "sign-up" ? signUpEmail : email;
 
@@ -127,20 +153,37 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
     else setMessage("We sent a new code.");
   };
 
+  const submitForgot = async (event: FormEvent) => {
+    event.preventDefault();
+    setLoading(true); setMessage("");
+    const result = await sendReset(email);
+    setLoading(false);
+    if (result.retryAfterSeconds !== undefined) setMessage(cooldownMessage(result.retryAfterSeconds, "reset link"));
+    else if (result.error) setMessage(readableError(result.error, "We could not send a reset link. Please try again."));
+    else setMessage(result.message ?? "If an account exists for that email, we've sent a reset link.");
+  };
+
   const changeMode = () => { setMode(mode === "sign-up" ? "sign-in" : "sign-up"); setStep("credentials"); setMessage(""); };
-  const changeEmail = () => { setStep("credentials"); setMessage(""); setCode(""); };
+  const changeEmail = () => { focusHeading.current = true; setStep("credentials"); setMessage(""); setCode(""); };
+  const openForgot = () => { focusHeading.current = true; setStep("forgot"); setMessage(""); };
 
   return <main className={styles.page}>
     <div className="grainient" aria-hidden="true"><i/><i/><i/><i/></div>
     <section className={styles.card}>
       <div className={styles.brand}><Logo /></div>
       <p className={styles.eyebrow}>BUILT FOR QUEEN’S STUDENTS</p>
-      {step === "credentials" ? <><h1>{mode === "sign-up" ? "Your scholarships, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a 6-digit code to your inbox." : "Sign in with your email and password to see your personal scholarship matches."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Enter your code.</h1><p className={styles.intro}>We sent a 6-digit code to <b>{activeEmail}</b>. Enter it below to confirm your account.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
-      {!configured ? <div className={styles.setup}><b>Supabase needs to be connected first.</b><p>Add your project URL and publishable key to <code>.env.local</code>, then restart the app.</p></div> : step === "credentials" ? <form onSubmit={submitCredentials}>
+      {step === "forgot" ? <><h1 ref={headingRef} tabIndex={-1}>Reset your password.</h1><p className={styles.intro}>Enter the email you signed up with. If it has an account, we’ll email you a link to choose a new password.</p></> : step === "credentials" ? <><h1 ref={headingRef} tabIndex={-1}>{mode === "sign-up" ? "Your scholarships, in one place." : "Welcome back."}</h1><p className={styles.intro}>{mode === "sign-up" ? "Create an account with your Queen’s email and a password. We’ll send a 6-digit code to your inbox." : "Sign in with your email and password to see your personal scholarship matches."}</p></> : <><CheckCircle2 className={styles.successIcon} size={34}/><h1>Enter your code.</h1><p className={styles.intro}>We sent a 6-digit code to <b>{activeEmail}</b>. Enter it below to confirm your account.</p><p className={styles.hint}>Check your spam or junk folder if you don’t see it.</p></>}
+      {!configured ? <div className={styles.setup}><b>Supabase needs to be connected first.</b><p>Add your project URL and publishable key to <code>.env.local</code>, then restart the app.</p></div> : step === "forgot" ? <form onSubmit={submitForgot}>
+        <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>
+        {message && <p className={styles.message} role="status">{message}</p>}
+        <button className={styles.submit} disabled={loading}>{loading ? "Sending…" : "Send reset link"} <ArrowRight size={17}/></button>
+        <button type="button" className={styles.backLink} onClick={changeEmail}><ArrowLeft size={15}/> Back to sign in</button>
+      </form> : step === "credentials" ? <form onSubmit={submitCredentials}>
         {mode === "sign-up"
           ? <label>Queen’s email address<div className={styles.input}><Mail size={17}/><input value={signUpLocalPart} onChange={(e) => setSignUpLocalPart(e.target.value.replace(/@/g, ""))} type="text" autoComplete="email" required placeholder="Enter your email"/><span className={styles.suffix}>{QUEENSU_SUFFIX}</span></div></label>
           : <label>Email address<div className={styles.input}><Mail size={17}/><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required placeholder="you@queensu.ca"/></div></label>}
         <label>Password<div className={styles.input}><LockKeyhole size={17}/><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} required minLength={6} placeholder="At least 6 characters"/></div></label>
+        {mode === "sign-in" && <button type="button" className={styles.backLink} onClick={openForgot}>Forgot password?</button>}
         {mode === "sign-up" && <label className={styles.acknowledge}><input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} required/><span>I understand this tool is unofficial and not affiliated with Queen’s University, and I agree to the <Link href="/legal#terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and <Link href="/legal#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</span></label>}
         {message && <p className={styles.message}>{message}</p>}
         <button className={styles.submit} disabled={loading}>{loading ? "Please wait…" : mode === "sign-up" ? "Create account" : "Sign in"} <ArrowRight size={17}/></button>
@@ -154,6 +197,7 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
         </div>
       </form>}
       {configured && step === "credentials" && <p className={styles.switch}>{mode === "sign-up" ? "Already have an account?" : "New to QScout?"} <button type="button" onClick={changeMode}>{mode === "sign-up" ? "Sign in" : "Create one"}</button></p>}
+      {step === "credentials" && <p className={styles.switch}><Link href="/scholarships">Browse scholarships without an account</Link></p>}
       <p className={styles.footer}>Your profile stays private and is only used to personalize QScout.</p>
     </section>
   </main>;

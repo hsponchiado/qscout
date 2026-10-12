@@ -69,11 +69,14 @@ export function readJson<T>(value: string | null, fallback: T): T {
   }
 }
 
-const LOCAL_SCHOLARSHIP_DATA_KEYS = [
+export const APPLICATION_CHECKLIST_KEY = "qscout-application-checklist";
+
+export const LOCAL_SCHOLARSHIP_DATA_KEYS: readonly string[] = [
   "qscout-opportunity-types",
   "qscout-scholarship-profile",
   "qscout-scholarship-specific-answers",
   "qscout-scholarship-catalogue-answers",
+  APPLICATION_CHECKLIST_KEY,
 ];
 
 // Sign-out is the privacy boundary for device-local data: these keys hold

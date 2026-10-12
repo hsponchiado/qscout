@@ -9,6 +9,14 @@
 .cardBadge{align-items:center;color:var(--qc-175);display:inline-flex;font-size:10px;font-weight:700;gap:6px;letter-spacing:.08em;text-transform:uppercase}
 .cardTitle{color:var(--qc-176);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-family:Newsreader,serif;font-size:21px;letter-spacing:-.3px;margin:0;overflow:hidden}
 .cardBlurb{color:var(--qc-177);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:13px;line-height:1.5;margin:0;overflow:hidden}
+.cardFacts{display:grid;gap:4px;margin:0}
+.cardFacts div{display:flex;font-size:12px;gap:8px}
+.cardFacts dt{color:var(--qc-196);flex:0 0 78px}
+.cardFacts dd{color:var(--qc-176);font-weight:600;margin:0}
+.cardAbout{color:var(--qc-177);font-size:12px;line-height:1.45;max-height:72px;overflow:auto}
+.cardAbout summary{cursor:pointer;font-weight:700}
+.cardAbout p{margin:4px 0 0}
+.switch a{color:var(--qc-72);font-weight:700}
 .cardValue{color:var(--qc-72);font-size:13px;font-weight:700}
 
 .submit{align-items:center;background:var(--qc-72);border:0;border-radius:9px;color:var(--qc-11);cursor:pointer;display:flex;font:600 13px 'DM Sans',sans-serif;gap:7px;height:46px;justify-content:center;margin-top:24px;width:100%}

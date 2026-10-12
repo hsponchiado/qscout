@@ -40,6 +40,9 @@ check("a different award id produces a different UID", uidDifferent !== uidFirst
 const endOfMonth = buildIcsEvent({ ...input, date: new Date(2027, 2, 31) });
 check("DTEND correctly rolls over to the next month at a month boundary", endOfMonth.includes("DTEND;VALUE=DATE:20270401"));
 
+const verifiedIcs = buildIcsEvent({ ...input, verified: true });
+check("verified date says official page, not best-effort", verifiedIcs.includes("taken from the official page") && !verifiedIcs.includes("best-effort") && ics.includes("best-effort"));
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);

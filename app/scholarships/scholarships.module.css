@@ -5,7 +5,7 @@
 /* The four top-level content blocks carry the column measure the old centred .page max-width used to
    provide. The page is full-bleed so the grainient wash behind it (rendered by page.tsx, fixed at
    z-index:-2 like the home page's) covers the whole viewport. */
-.topBar,.masthead,.body,.disclaimer{position:relative;z-index:1;max-width:1180px;margin-left:auto;margin-right:auto}
+.topBar,.masthead,.body,.disclaimer{position:relative;z-index:1;max-width:1440px;margin-left:auto;margin-right:auto}
 
 .topBar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;color:var(--led-ink)}
 .backLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none;transition:color .15s ease}
@@ -15,7 +15,7 @@
 .masthead{display:block;margin-bottom:40px}
 .masthead>button{color:var(--led-muted)}
 /* The 680px reading measure moved here from .masthead itself: .masthead now shares the same
-   1180px/margin:auto box (and left edge) as .topBar/.body via the shared rule above, so a narrower
+   1440px/margin:auto box (and left edge) as .topBar/.body via the shared rule above, so a narrower
    max-width on .masthead directly would re-center a 680px box in the wrong containing block and pull
    the headline out of alignment with the rest of the page. .lede below carries its own 62ch measure
    the same way. */
@@ -49,68 +49,39 @@
 .noticeList[open] summary svg{transform:rotate(180deg)}
 .noticeList ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .noticeList ul a{font-size:13px;color:var(--led-violet)}
+.notice > a{margin-left:auto;font:600 13px 'DM Sans',sans-serif;text-decoration:underline}
 .noticeDismiss{margin-left:auto;background:none;border:none;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--led-muted)}
 
-.row{display:grid;grid-template-columns:22px minmax(0,1fr) 176px;gap:16px;padding:24px 4px;border-bottom:1px solid var(--led-hairline);transition:background-color .14s ease}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding:20px 4px;border-bottom:1px solid var(--led-hairline);transition:background-color .14s ease}
 .row:last-of-type{border-bottom:0}
 .row:hover{background:var(--led-hover)}
 /* .page-prefixed for the same reason as .searchInput: the generic ring would otherwise win on source
    order and draw outside the row, over the neighbouring hairline. */
 .page .row:focus-visible{outline:2px solid var(--led-violet);outline-offset:-2px}
-.rowMark{padding-top:20px;line-height:0}
-.rowMatch .rowMark{color:var(--led-green)}
-.rowReview .rowMark{color:var(--led-gold)}
-.rowNotEligible .rowMark{color:var(--led-muted)}
 .rowMain{min-width:0}
-.rowSection{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--led-muted);margin:0 0 6px}
 .rowTitle{font-family:Newsreader,serif;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--led-ink);margin:0}
-.rowSummary{font:400 13.5px/1.55 'DM Sans',sans-serif;color:var(--led-muted);max-width:68ch;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rowReason{font:400 13px/1.5 'DM Sans',sans-serif;margin:10px 0 0;max-width:68ch;color:var(--led-muted)}
-.rowMatch .rowReason,.rowReview .rowReason{color:var(--led-ink)}
-.rowSide{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
-.saveToggle{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius-sm);color:var(--led-muted);margin-bottom:4px;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.rowSummary{font:400 13.5px/1.55 'DM Sans',sans-serif;color:var(--led-muted);max-width:68ch;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rowSide{display:flex;align-items:center;gap:6px}
+.saveToggle{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius-sm);color:var(--led-muted);cursor:pointer;transition:background-color .15s ease,color .15s ease}
 .saveToggle:hover{background:var(--led-hover);color:var(--led-ink)}
 .saveToggleOn{color:var(--led-violet)}
-.rowValue{font-family:Newsreader,serif;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--led-ink);line-height:1.35;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rowStatus{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 0;color:var(--led-muted)}
+.rowMeta{font:400 13px/1.5 'DM Sans',sans-serif;color:var(--led-muted);margin:8px 0 0}
+.rowValue{font-weight:600;color:var(--led-ink);font-variant-numeric:tabular-nums}
+.rowStatus{font-weight:600;color:var(--led-muted)}
+.rowSelected{background:var(--led-violet-soft)}
+.viewButton{font:500 13px 'DM Sans',sans-serif;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:6px 12px;background:transparent;color:var(--led-ink);cursor:pointer;white-space:nowrap;transition:background-color .15s ease}
+.viewButton:hover{background:var(--led-hover)}
+.rowSelected .viewButton{border-color:var(--led-violet);color:var(--led-violet)}
 .rowMatch .rowStatus{color:var(--led-green)}
 .rowReview .rowStatus{color:var(--led-gold)}
 .rowNotEligible .rowStatus{color:var(--led-muted)}
-.rowScore{font:400 12px 'DM Sans',sans-serif;color:var(--led-muted);font-variant-numeric:tabular-nums;margin:4px 0 0}
-.rowDeadline{font:400 11.5px/1.45 'DM Sans',sans-serif;color:var(--led-muted);margin:10px 0 0;max-width:68ch;text-align:left;text-wrap:pretty}
-/* An award whose deadline has passed this academic year: dimmed, no actions except Requirements and un-saving. */
+/* An award whose deadline has passed this academic year: dimmed. */
 .rowClosed{opacity:.55;filter:grayscale(1)}
-.rowClosedNote{font:600 12px/1.45 'DM Sans',sans-serif;color:var(--led-ink);margin:8px 0 0;text-align:left}
 
-.rowActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:14px}
 .actionLink{display:inline-flex;align-items:center;gap:6px;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none}
 .actionLink:hover{color:var(--led-ink);text-decoration:underline;text-underline-offset:3px}
 .actionPrimary{color:var(--led-violet)}
 .actionPrimary:hover{color:var(--led-violet);text-decoration:underline;text-underline-offset:3px}
-.expandToggle{display:inline-flex;align-items:center;gap:6px;background:none;border:none;cursor:pointer;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted)}
-.expandToggle:hover{color:var(--led-ink)}
-.expandToggle svg{transition:transform .2s ease}
-.expandToggleOpen svg{transform:rotate(180deg)}
-.calendarButton{display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer;font:500 13px 'DM Sans',sans-serif;color:var(--led-muted);text-decoration:none}
-.calendarButton:hover{color:var(--led-ink);text-decoration:underline;text-underline-offset:3px}
-/* display:none rather than a 0fr->1fr grid: the grid trick mis-sized to a 29px sliver, and it also
-   left the closed content in the accessibility tree. Closed = out of the flow and out of the a11y
-   tree, and the separator/tint live on the open state's inner wrapper so a closed row adds no height. */
-.expandPanel{display:none}
-.expandPanel[data-open="true"]{display:block;animation:panelIn .2s cubic-bezier(.16,1,.3,1)}
-.expandPanel[data-open="true"]>div{margin-top:14px;padding:14px;border-top:1px solid var(--led-hairline);background:var(--led-tint);border-bottom-left-radius:var(--radius-sm);border-bottom-right-radius:var(--radius-sm)}
-@keyframes panelIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.requirementList{list-style:none;margin:0;padding:0;display:grid;gap:7px;font:400 13px 'DM Sans',sans-serif;color:var(--led-muted)}
-.requirementList li::before{content:"–";color:var(--led-hairline);margin-right:8px}
-.applyNote{font:400 13px/1.55 'DM Sans',sans-serif;color:var(--led-muted);margin:0 0 12px;max-width:72ch}
-.applyNote b{color:var(--led-ink)}
-.fullText{font:400 12.5px/1.6 'DM Sans',sans-serif;color:var(--led-muted);max-width:78ch;white-space:pre-wrap}
-.checklist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-.checklistItem{display:flex;gap:8px;align-items:flex-start;font:400 13px 'DM Sans',sans-serif}
-.checklistItem span{color:var(--led-ink)}
-.met{color:var(--led-green)}
-.flagged{color:var(--led-gold)}
-.unknown{color:var(--led-muted)}
 .hint{font:400 12.5px 'DM Sans',sans-serif;color:var(--led-muted);margin:10px 0 0}
 .hint a{color:var(--led-violet)}
 .hintError{color:var(--led-rose)}
@@ -157,15 +128,109 @@
 }
 
 @media(max-width:620px){
-  .row{grid-template-columns:20px minmax(0,1fr);position:relative}
-  .rowMain{order:1;padding-right:36px}
-  .rowSide{grid-column:2;order:2;flex-direction:row;flex-wrap:wrap;align-items:baseline;text-align:left;gap:4px 14px}
-  .saveToggle{position:absolute;top:20px;right:0;margin-bottom:0}
+  .row{grid-template-columns:minmax(0,1fr)}
   .body{padding:18px}
 }
 
 @media(prefers-reduced-motion:reduce){
-  .ledger>*,.row,.expandPanel,.expandPanel[data-open="true"],.expandToggle svg,.noticeList summary svg,.rowGlow,.filterItem,.saveToggle,.pageButton,.backLink,.unresolved button{animation:none!important;transition:none!important}
+  .ledger>*,.row,.noticeList summary svg,.rowGlow,.filterItem,.saveToggle,.viewButton,.pageButton,.backLink,.unresolved button{animation:none!important;transition:none!important}
   /* The deep-link ring degrades to a static visible ring, never to nothing. */
   .rowGlow{outline-color:var(--led-violet)}
 }
+.controls{display:grid;gap:8px;margin:10px 0 12px}
+.controls label{display:grid;gap:3px;font:500 11px 'DM Sans',sans-serif;color:var(--led-muted);text-transform:uppercase;letter-spacing:.06em}
+.controls select{width:100%;background:transparent;border:1px solid var(--led-hairline);border-radius:var(--radius-sm);padding:7px 9px;font:400 13px 'DM Sans',sans-serif;color:var(--led-ink);text-transform:none;letter-spacing:0}
+.page{color-scheme:dark}
+:global(:root[data-theme="light"]) .page{color-scheme:light}
+.controls option{background:var(--qc-1);color:var(--qc-2)}
+.controls select:focus-visible{border-color:var(--led-violet);box-shadow:0 0 0 3px var(--led-violet-soft);outline:none}
+.deadlineOpen{color:var(--led-green)}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rowValueMuted{color:var(--led-muted)}
+
+/* Mobile: all five views wrap as chips (no hidden overflow), tabs sit right under search, 44px touch
+   targets, 15px body text, content clears the fixed chat/theme buttons. The tour's tabs/search/card
+   data-tour-step attributes stay on the same visible elements. */
+@media(max-width:640px){
+  .page{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .searchInput{order:-2;min-height:44px;font-size:16px}
+  .filterList{order:-1;flex-wrap:wrap;overflow:visible}
+  .filterItem{min-height:44px;align-items:center;font-size:15px;width:auto;padding:8px 14px}
+  .filterCount{font-size:12px}
+  .backLink{min-height:44px;padding:0 8px 0 0}
+  .notice>a{display:inline-flex;align-items:center;min-height:44px}
+  .controls{grid-template-columns:1fr}
+  .controls label{font-size:12px}
+  .controls select{min-height:44px;font-size:16px}
+  .rowTitle{font-size:19px}
+  .rowSummary{font-size:15px}
+  .rowMeta,.hint,.noticeText{font-size:15px}
+  .saveToggle{width:44px;height:44px}
+  .viewButton{min-height:44px;font-size:15px;padding:8px 16px}
+  .actionLink{min-height:44px;font-size:15px}
+  .pageButton{min-height:44px;padding:8px 16px;font-size:15px}
+  .noticeDismiss,.noticeList summary,.unresolved button{min-height:44px}
+  .pagination{flex-wrap:wrap}
+}
+
+.compareBar{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;max-width:620px;margin:16px auto 0;padding:10px 16px;background:var(--led-surface);backdrop-filter:blur(14px);border:1px solid var(--led-hairline);border-radius:999px;box-shadow:0 12px 32px var(--led-shadow);font:500 13px 'DM Sans',sans-serif;color:var(--led-ink)}
+.compareBar button{background:transparent;border:none;color:var(--led-muted);font:inherit;cursor:pointer;text-decoration:underline}
+.compareGo{padding:6px 14px;border-radius:999px;background:var(--led-violet-soft);color:var(--led-violet);font-weight:600;text-decoration:none}
+.compareGo[aria-disabled="true"]{opacity:.5}
+@media (max-width:640px){.compareBar{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+/* Detail panel (?award=). Desktop: a sticky right-hand column taken from the list's width. The layout
+   width is the same open or closed (1440px, above) so opening never shifts the list sideways. */
+.list{min-width:0}
+@media (min-width:901px){.bodyWithDetail{grid-template-columns:232px minmax(0,1fr) minmax(400px,480px)}}
+.detail{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;min-width:0;border-left:1px solid var(--led-hairline);padding-left:24px}
+.detailHeader{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.detailActions{display:inline-flex}
+.detailModal .detailActions{margin-left:auto}
+.results:focus{outline:none}
+.hintButton{background:none;border:none;padding:0;font:inherit;color:var(--led-violet);text-decoration:underline;cursor:pointer}
+.compareToggle{margin-top:12px;padding:8px 14px;border-radius:999px;border:1px solid var(--led-hairline);background:none;font:500 13px 'DM Sans',sans-serif;color:var(--led-ink);cursor:pointer}
+.compareToggleOn{background:var(--led-violet-soft);color:var(--led-violet);border-color:var(--led-violet)}
+.compareCheck{display:inline-flex;align-items:center;gap:6px;font:500 12.5px 'DM Sans',sans-serif;color:var(--led-muted);cursor:pointer}
+.compareCheck input{width:18px;height:18px;accent-color:var(--led-violet)}
+.detailClose{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius-sm);color:var(--led-muted);cursor:pointer}
+.detailClose:hover{background:var(--led-hover);color:var(--led-ink)}
+.detailBack{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:none;border:none;padding:0 8px 0 0;font:500 15px 'DM Sans',sans-serif;color:var(--led-ink);cursor:pointer}
+.detailTitle{font-family:Newsreader,serif;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:0 0 10px;color:var(--led-ink)}
+.detailTitle:focus{outline:none}
+.detailAudience{font:400 14px/1.55 'DM Sans',sans-serif;color:var(--led-muted);margin:0 0 16px}
+.detailFacts{display:grid;gap:10px;margin:0 0 18px;padding:14px 0;border-top:1px solid var(--led-hairline);border-bottom:1px solid var(--led-hairline)}
+.detailFacts div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px}
+.detailFacts dt{font:500 11px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--led-muted);padding-top:2px}
+.detailFacts dd{margin:0;font:500 14px/1.45 'DM Sans',sans-serif;color:var(--led-ink)}
+.detailNote{display:block;font-weight:400;font-size:12.5px;color:var(--led-muted)}
+@media (prefers-reduced-motion:no-preference){.detail{animation:detailIn .22s cubic-bezier(.16,1,.3,1)}}
+@keyframes detailIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+/* Too narrow for three columns: the rail stacks above the list, the panel keeps the right column. */
+@media (min-width:901px) and (max-width:1280px){
+  .bodyWithDetail{grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:28px}
+  .bodyWithDetail .rail,.bodyWithDetail .list{grid-column:1}
+  .bodyWithDetail .rail{position:static;border-right:none;padding-right:0}
+  .bodyWithDetail .filterList{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .bodyWithDetail .filterItem{width:auto;border:1px solid var(--led-hairline);border-radius:var(--radius-pill)}
+  .bodyWithDetail .detail{grid-column:2;grid-row:1/span 2}
+}
+/* Mobile: a full-screen modal <dialog> (top layer, so its grid cell doesn't matter) with a sticky Back bar. */
+.detailModal{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--qc-1);color:var(--led-ink);overflow:auto}
+.detailModal::backdrop{background:transparent}
+.detailModal .detailHeader{position:sticky;top:0;z-index:1;justify-content:flex-start;padding:4px 16px;background:var(--qc-1);border-bottom:1px solid var(--led-hairline)}
+.detailModal .detailBody{padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+/* Detail panel sections: Overview, Do I qualify?, How to apply. */
+.detailSection{padding:18px 0;border-top:1px solid var(--led-hairline)}
+.detailSection:first-of-type{border-top:none;padding-top:4px}
+.detailHeading{font:600 13px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--led-ink);margin:0 0 12px}
+.detailSubheading{font:600 13px 'DM Sans',sans-serif;color:var(--led-ink);margin:16px 0 6px}
+.detailText{font:400 14px/1.55 'DM Sans',sans-serif;color:var(--led-ink);margin:0 0 10px}
+.detailList{font:400 13.5px/1.5 'DM Sans',sans-serif;color:var(--led-ink);margin:0;padding-left:18px}
+.detailList li+li{margin-top:6px}
+.detailMore summary{cursor:pointer;font:500 13px 'DM Sans',sans-serif;color:var(--led-violet)}
+.detailMore summary:focus-visible,.detailCta:focus-visible{outline:2px solid var(--led-violet);outline-offset:2px}
+.detailMore p{font:400 13.5px/1.6 'DM Sans',sans-serif;color:var(--led-muted);margin:8px 0 0;white-space:pre-line}
+.detailCheck{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:16px}
+.detailCta{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:var(--radius-pill);background:var(--led-violet-soft);color:var(--led-violet);border:1px solid var(--led-violet);font:600 14px 'DM Sans',sans-serif;text-decoration:none}
+.detailCta:hover{filter:brightness(1.08)}

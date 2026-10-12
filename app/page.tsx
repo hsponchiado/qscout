@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Onboarding } from "./components/Onboarding";
@@ -9,10 +10,12 @@ import { AuthScreen } from "./components/AuthScreen";
 import { ScholarshipTeaser } from "./components/ScholarshipTeaser";
 import { ProductTour, type TourStep } from "./components/ProductTour";
 import { claimLocalScholarshipData, getSupabaseClient, loadProfile, markTourSeen, readJson, saveProfile, saveSeenMatches, type StudentProfile } from "./lib/profile";
-import { loadSavedAwards, type SavedAwardRef } from "./lib/saved-scholarships";
+import { parsePostAuth, type PostAuth } from "./lib/post-auth";
+import { loadSavedAwards, saveAward, type SavedAwardRef } from "./lib/saved-scholarships";
 import { deriveStaticAnswers, scholarships, type AnswerValue } from "./lib/scholarships-data";
 import { catalogueChecklist, catalogueEvaluation, catalogueRelevance, emptyContext, findQuickWins, type CatalogueAward } from "./lib/catalogue-matching";
-import { extractDeadline, isDeadlinePassed } from "./lib/deadline";
+import { extractDeadline } from "./lib/deadline";
+import { awardFacts } from "./lib/award-facts";
 import { deadlineRows, matchReasons, newMatchRows, pickOfTheDay, questionQueue, rankHomeAwards, recommendedAwards, MAX_ROWS, type ActionRow, type HomeAward, type QuestionCard, type SavedAwardInput } from "./lib/home-actions";
 import { MatchHero } from "./components/home/MatchHero";
 import { TodaysPick } from "./components/home/TodaysPick";
@@ -59,7 +62,7 @@ export default function HomePage() {
   const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [greeting, setGreeting] = useState("Good morning");
-  const [authMode, setAuthMode] = useState<"teaser" | "sign-up" | "sign-in">("teaser");
+  const [authMode, setAuthMode] = useState<"teaser" | "sign-up" | "sign-in" | "forgot">("teaser");
   const [catalogue, setCatalogue] = useState<CatalogueAward[]>([]);
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "ready" | "offline">("loading");
   const [catalogueFetchedAt, setCatalogueFetchedAt] = useState<string | null>(null);
@@ -70,6 +73,9 @@ export default function HomePage() {
   // Captured once per mount so the daily pick can't change under the student mid-session.
   const [today] = useState(() => new Date());
   const seenMatchesDiffedRef = useRef(false);
+  const router = useRouter();
+  // Where to send the student once signed in and onboarded (e.g. back to an award they tried to save).
+  const [postAuth, setPostAuth] = useState<PostAuth | null>(null);
   const hasProfile = Boolean(profile);
 
   useEffect(() => {
@@ -77,6 +83,13 @@ export default function HomePage() {
     updateGreeting();
     const interval = window.setInterval(updateGreeting, 60_000);
     return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const parsed = parsePostAuth(window.location.search);
+    if (parsed) { setPostAuth(parsed); setAuthMode("sign-in"); }
+    // /reset-password's "request a new link" button lands here.
+    else if (new URLSearchParams(window.location.search).get("auth") === "forgot") setAuthMode("forgot");
   }, []);
 
   useEffect(() => {
@@ -126,12 +139,12 @@ export default function HomePage() {
   }, [user]);
 
   const context = useMemo(() => profile
-    ? { ...emptyContext, ...profile, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
+    ? { ...emptyContext, ...profile, hasProfile: true, interests: profile.interests ?? emptyContext.interests, skills: profile.skills ?? emptyContext.skills, opportunityTypes: profile.opportunityTypes ?? emptyContext.opportunityTypes }
     : emptyContext, [profile]);
 
   // Awards whose deadline has passed this academic year are left out of every home block.
-  const openScholarships = useMemo(() => scholarships.filter((s) => !isDeadlinePassed(extractDeadline(`${s.application} ${s.requirements.join(" ")}`), today)), [today]);
-  const openCatalogue = useMemo(() => catalogue.filter((award) => !isDeadlinePassed(extractDeadline(award.details), today)), [catalogue, today]);
+  const openScholarships = useMemo(() => scholarships.filter((s) => awardFacts(s, today).deadline.status !== "Closed"), [today]);
+  const openCatalogue = useMemo(() => catalogue.filter((award) => awardFacts(award, today).deadline.status !== "Closed"), [catalogue, today]);
 
   const staticEvaluated = useMemo(() => {
     const defaults = deriveStaticAnswers(context);
@@ -212,10 +225,14 @@ export default function HomePage() {
 
     const saved = savedRefs.flatMap((ref): SavedAwardInput[] => {
       const deadlineText = deadlineTextFor(ref.kind, ref.id);
-      if (!deadlineText || isDeadlinePassed(deadlineText, today)) return [];
+      const savedAward = ref.kind === "static" ? scholarships.find((item) => item.id === ref.id) : catalogue.find((item) => item.id === ref.id);
+      const facts = savedAward ? awardFacts(savedAward, today).deadline : null;
+      // Hand-verified dates (General Bursary) have no deadline text but a known date.
+      const date = facts?.verified && facts.date ? facts.date : undefined;
+      if ((!deadlineText && !date) || !savedAward || facts?.status === "Closed") return [];
       const title = ref.kind === "static" ? scholarships.find((s) => s.id === ref.id)?.title : catalogue.find((a) => a.id === ref.id)?.title;
       if (!title) return [];
-      return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];
+      return [{ key: `${ref.kind}:${ref.id}`, title, deadlineText: date ? facts!.label : deadlineText!, date, href: highlightHref(ref.kind, ref.id), tag: "Saved" }];
     });
     const byKey = new Map(saved.map((item) => [item.key, item]));
     for (const award of homeAwards) {
@@ -272,6 +289,16 @@ export default function HomePage() {
     setNewMatches(seedOnly ? [] : rows);
     void saveSeenMatches(user.id, matchKeys);
   }, [user, profile, catalogueStatus, matchKeys, awardTitles]);
+
+  // Signed in with a saved profile (straight from sign-in, or after onboarding): finish the save, then go.
+  useEffect(() => {
+    if (!user || !profile || !postAuth) return;
+    const dest = postAuth;
+    setPostAuth(null);
+    const go = (failed: boolean) => router.replace(failed ? `${dest.next}${dest.next.includes("?") ? "&" : "?"}saveFailed=1` : dest.next);
+    if (dest.save) saveAward(user.id, dest.save.kind, dest.save.id).then(() => go(false), () => go(true));
+    else go(false);
+  }, [user, profile, postAuth, router]);
 
   const completeOnboarding = async (nextProfile: StudentProfile) => {
     if (!user) return;
