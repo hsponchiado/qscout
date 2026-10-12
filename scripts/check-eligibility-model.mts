@@ -121,6 +121,9 @@ check("positive: program confirmed when the student's own program keyword is in 
 check("positive: year confirmed by an agreeing explicit year phrase", catalogueEligibility(makeAward("yr", "Awarded to a student in second year."), { ...probe, year: "2" }).requirements.find((r) => r.signal === "year")?.status === "confirmed");
 check("positive: generic 'academic excellence' confirmed only by 'strong' standing", catalogueEligibility(makeAward("ae", "Applicants must demonstrate academic excellence."), { ...probe, academicStanding: "strong" }).requirements.find((r) => r.signal === "academic")?.status === "confirmed"
   && catalogueEligibility(makeAward("ae", "Applicants must demonstrate academic excellence."), probe).requirements.find((r) => r.signal === "academic")?.status === "unanswered");
+const crossListed = makeAward("cross", "Awarded to students in any year. The terms for this award are cross listed with Exchange and Bader College awards requiring an application .");
+check("cross-listing sentence asks no experience question", !catalogueQuestions(crossListed).some((q) => q.signal === "experience"));
+check("...but a real exchange condition still does", catalogueQuestions(makeAward("ex", "Awarded to students participating in an exchange program.")).some((q) => q.signal === "experience"));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

@@ -228,7 +228,7 @@ const signalRules: SignalRule[] = [
     label: "Do you have the research, exchange, practicum, travel, or placement experience described?",
     // Essays, portfolios, and compositions are application materials (applicationMaterialRules),
     // not eligibility conditions, so they never generate a gating question here.
-    keyword: /research|exchange|practicum|travel|field course|conference|q u b s|qubs|internship/i,
+    keyword: /\b(?:research|exchange|practicum|travel|field course|conference|q u b s|qubs|internship)/i,
   },
   {
     signal: "identity",
@@ -270,6 +270,9 @@ const membershipPattern = /(?<=\b(?:(?:[Ss]tudents?|[Aa]pplicants?|[Cc]andidates
 // the sentence, so match indexes still line up with it.
 function eligibilityText(sentence: string): string {
   if (/^(?:this|the) (?:award|prize|scholarship|bursary|fund|fellowship) celebrates\b/i.test(sentence)) return "";
+  // "The terms for this award are cross listed with Exchange and Bader College awards ..." names
+  // other awards sharing an application route (routeContext), not a condition on the student.
+  if (/\bcross[\s-]listed\b/i.test(sentence)) return "";
   return sentence.replace(/\b(?:(?:is|are|be) )?renewable\b(?!\s+(?:award|scholarship|bursary|prize|grant|fellowship)s?\b)[\s\S]*$/i, "");
 }
 
