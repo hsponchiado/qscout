@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, LockKeyhole } from "lucide-react";
 import { getSupabaseClient } from "../lib/profile";
+import { MIN_PASSWORD_LENGTH } from "../lib/password";
 import Logo from "../components/Logo";
 import styles from "../components/AuthScreen.module.css";
 
@@ -14,7 +15,6 @@ const linkParams = typeof window === "undefined"
   : new URLSearchParams(`${window.location.search.slice(1)}&${window.location.hash.slice(1)}`);
 
 // Same minimum AuthScreen enforces at sign-up (Supabase's default minimum password length).
-const MIN_PASSWORD_LENGTH = 6;
 
 type State = "checking" | "form" | "success" | "invalid" | "error";
 
