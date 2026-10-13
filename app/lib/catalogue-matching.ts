@@ -102,6 +102,74 @@ export function catalogueApplicationHint(award: CatalogueAward) {
     : "This is an automatic award. Queen's considers you without a separate application.");
 }
 
+// Strict program/faculty names, used to decide eligibility (unlike programSignals, which also
+// carries interest words for ranking). A requirement names a program when an applicant sentence
+// contains one of these; the profile confirms it only when the award names the student's own.
+const programNames: Record<string, string[]> = {
+  "Art History and Art Conservation": ["art history", "art conservation"],
+  "Bio Psychology": ["biopsychology", "neuroscience"],
+  Biochemistry: ["biochemistry"],
+  Biology: ["biology"],
+  Biotech: ["biotechnology"],
+  Chemistry: ["chemistry"],
+  "Classics and Archaeology": ["classics", "archaeology"],
+  Commerce: ["commerce", "smith school of business"],
+  Computing: ["computing", "computer science"],
+  "Concurrent Education": ["concurrent education", "bachelor of education", "teacher education"],
+  "Drama and Music": ["drama", "music", "theatre"],
+  Economics: ["economics"],
+  "Employment Relations": ["employment relations"],
+  Engineering: ["engineering", "applied science", "smith engineering"],
+  "English Literature and Creative Writing": ["english literature", "english language and literature", "creative writing"],
+  "Environmental Studies": ["environmental studies", "environmental science"],
+  "Film and Media": ["film", "media studies"],
+  "Fine Art": ["fine art", "visual art"],
+  "French Studies": ["french studies", "french"],
+  "Gender Studies": ["gender studies"],
+  "Geography and Planning": ["geography", "planning"],
+  "Geological Sciences": ["geological sciences", "geology"],
+  "Global Development Studies": ["global development", "development studies"],
+  "Health Sciences": ["health sciences"],
+  History: ["history"],
+  "International Studies": ["international studies"],
+  "Kinesiology and Health Studies": ["kinesiology", "physical and health education", "physical education"],
+  "Languages, Literatures, and Cultures": ["languages", "linguistics"],
+  "Liberal Studies": ["liberal studies"],
+  "Life Sciences": ["life sciences"],
+  "Mathematics and Statistics": ["mathematics", "statistics"],
+  Philosophy: ["philosophy"],
+  "Physics, Engineering Physics, and Astronomy": ["physics", "astronomy", "engineering physics"],
+  "Political Studies": ["political studies", "political science", "politics"],
+  Psychology: ["psychology"],
+  Religion: ["religious studies", "religion"],
+  Sociology: ["sociology"],
+};
+// Named programs no onboarding answer covers (a student in them picks "Other").
+const otherProgramNames = ["nursing", "law", "medicine", "rehabilitation", "public health", "policy studies", "mba"];
+const programNamePattern = [...Object.values(programNames).flat(), ...otherProgramNames].sort((a, b) => b.length - a.length).map((name) => name.replace(/ /g, "\\s+")).join("|");
+const namedProgram = new RegExp(`\\b(?:${programNamePattern})\\b`, "gi");
+
+// "a student entering fourth year in Smith Engineering", "a first year engineering student". A
+// lookbehind anchors it to an applicant noun earlier in the clause, so the match (and its index,
+// used for preference detection) starts at the program name itself.
+const applicantNamesProgram = `(?<=\\b(?:students?|undergraduates?|candidates?|applicants?|recipients?)\\b[^.;]{0,160}?)\\b(?:${programNamePattern})\\b|\\b(?:${programNamePattern})(?=\\s+(?:students?|undergraduates?)\\b)`;
+
+// The "who can apply" part of a requirement sentence: from its first applicant noun up to where it
+// turns to selection or topic ("on the basis of", "judged to have submitted the best essay on any
+// aspect of theatre ... history"), so a topic word never confirms a program.
+function applicantClause(evidence: string): string {
+  // Starts a few words before the noun, so "Computing students" / "a first year engineering student" count.
+  const start = evidence.search(/(?:\b[\w&'’-]+\s+){0,3}\b(?:students?|undergraduates?|candidates?|applicants?|recipients?)\b/i);
+  if (start === -1) return evidence;
+  const rest = evidence.slice(start);
+  const end = rest.search(/\b(?:on the basis of|based on|judged|essays?|papers?|thesis|for (?:the )?best|for proficiency|who (?:has|have) (?:shown|demonstrated|made|submitted))\b/i);
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+function namedPrograms(text: string): string[] {
+  return [...text.matchAll(namedProgram)].map((match) => match[0].toLowerCase().replace(/\s+/g, " "));
+}
+
 function programLooksRelevant(text: string, program: string) {
   if (!program) return true;
   const signals = programSignals[program];
@@ -189,19 +257,21 @@ const signalRules: SignalRule[] = [
     signal: "program",
     summary: "Program, department, or faculty",
     label: "Does your program, department, or faculty match the field described?",
-    keyword: /\b((?:students?|undergraduates?|graduates?|candidates?)\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|(?:students?|undergraduates?|graduates?|candidates?)\s+in\s+(?:the\s+)?(?:department|faculty|school|program|programme)(?:\s+of)?|(?:students?|undergraduates?|graduates?|candidates?)\s+in\b.{0,50}(?:programs?|programmes?|departments?|facult(?:y|ies)|schools?)\b|open to students in|restricted to students in|available to students in|the facult(?:y|ies) of|the departments? of|the schools? of|(?:year|years|students?) (?:of|in) the (?:[\w&'-]+\s+){1,3}?program(?:me)?\b|program(?:me)? of study in)\b/i,
+    keyword: new RegExp(`${/\b((?:students?|undergraduates?|graduates?|candidates?)\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|(?:students?|undergraduates?|graduates?|candidates?)\s+in\s+(?:the\s+)?(?:department|faculty|school|program|programme)(?:\s+of)?|(?:students?|undergraduates?|graduates?|candidates?)\s+in\b.{0,50}(?:programs?|programmes?|departments?|facult(?:y|ies)|schools?)\b|open to students in|restricted to students in|available to students in|the facult(?:y|ies) of|the departments? of|the schools? of|(?:year|years|students?) (?:of|in) (?:the|an?) (?:[\w&'-]+\s+){1,5}?program(?:me)?\b|(?:program(?:me)?|years?) of study in)\b/i.source}|${applicantNamesProgram}`, "i"),
     exclude: /\b(submit(?:ted)?|send|sent|mail(?:ed)?|deliver(?:ed)?|address(?:ed)?|apply|application)\b[^.!?]{0,20}\bto\b/i,
     // "in any faculty or school" / "any degree program" open the award to everyone (but "any
-    // program in Smith Engineering" names one, so that stays); blanked so it can't read as a
+    // program in Smith Engineering" names one, so that stays); high-school course wording ("Grade
+    // 12U Mathematics") is a course condition (cannotAssessRules), not a program; blanked so it can't read as a
     // restriction, while the rest of the sentence ("a graduate of Smith Engineering") still counts.
-    ignore: /\b(?:in |of )?(?:any|all) (?:faculty|faculties|school|schools|department|departments|discipline)(?: or (?:school|faculty))?\b|\b(?:any|all) (?:[\w-]+ ){0,3}?program(?:me)?s?\b(?! (?:in|at|of|offered by) [A-Z])/gi,
+    ignore: /\b(?:in |of )?(?:any|all) (?:faculty|faculties|school|schools|department|departments|discipline)(?: or (?:school|faculty))?\b|\b(?:any|all) (?:[\w-]+ ){0,4}?program(?:me)?s?\b(?! (?:in|at|of|offered by) [A-Z])|\bgrade 1[12]u?\b[^.;]*/gi,
   },
   {
     signal: "year",
     summary: "Year or study stage",
     label: "Does your current year or study stage match the award description?",
     keyword: /entering|\b(?:first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th|final|upper|senior|graduating|current)[\s-]+year\b|\byear[\s-]+(?:one|two|three|four|five|1|2|3|4|5)\b|\bgraduat|beyond the second|second, third|third or fourth/i,
-    exclude: /\bany year\b/i,
+    // "Open to all undergraduate students, including those in the graduating year" widens, not restricts.
+    exclude: /\bany year\b|\bopen to all\b|\bincluding those in\b/i,
   },
   {
     signal: "academic",
@@ -239,7 +309,7 @@ const signalRules: SignalRule[] = [
     signal: "identity",
     summary: "Identity group named in the award",
     label: "Do you identify with the underserved or underrepresented group described in this award?",
-    keyword: /indigenous|black canadian|black student|racialized|visible minority|first[\s-]generation|\bdisabilit(?:y|ies)\b|\bdependants?\b|dependent child(?:ren)?|single parent/i,
+    keyword: /indigenous|black canadian|black student|racialized|visible minority|first[\s-]generation|first in (?:their|his|her) famil(?:y|ies)|\bdisabilit(?:y|ies)\b|\bdependants?\b|dependent child(?:ren)?|single parent/i,
   },
   {
     signal: "enrolment",
@@ -256,6 +326,14 @@ const signalRules: SignalRule[] = [
 const cannotAssessRules: { signal: string; summary: string; keyword: RegExp }[] = [
   { signal: "origin", summary: "Secondary school or home address on admission", keyword: /\b(?:graduates? of|from)\b[^.;]{0,80}\b(?:secondary schools?|high schools?|collegiate)\b|\baddress on admission\b/i },
   { signal: "plans", summary: "Stated career or study plans", keyword: /\bintention of pursuing\b|\bintends? to pursue\b|\bplanning to\b/i },
+  // "graduates of the Pathways to Education Program": an outside program, not a Queen's one.
+  { signal: "outside-program", summary: "Completed a named outside program", keyword: /\bgraduates? of the [A-Z][\w'’-]*(?: [A-Za-z][\w'’-]*){0,5} Program\b/ },
+  { signal: "courses", summary: "Completed specific courses", keyword: /\b(?:completed|taken|passed)\b[^.;]{0,40}\bcourses?\b|\ba pass in [A-Z][a-z]+ \d{3}\b|\bgrade 1[12]u?\b/i },
+  { signal: "selected", summary: "Selected for a specific program", keyword: /\bselected to attend\b|\baccepted (?:to|into) the\b/i },
+  { signal: "region", summary: "Province or region of residence", keyword: /\b(?:Ontario|Quebec|Québec|British Columbia|Alberta|Saskatchewan|Manitoba|Nova Scotia|New Brunswick|Newfoundland|Prince Edward Island|Eastern Ontario|Northern Ontario)\s+(?:students?|residents?)\b|\bresidents? of (?:the )?(?:Ontario|Quebec|Québec|British Columbia|Alberta|Saskatchewan|Manitoba|Nova Scotia|New Brunswick|Newfoundland|Prince Edward Island|province)\b/ },
+  { signal: "certificate", summary: "Enrolled in a specific certificate", keyword: /\b(?:enrolled in|entering) the Certificate in [A-Z]/ },
+  { signal: "plan", summary: "A specific option, major, or concentration", keyword: /\b[A-Z][\w]+ Option\b|\bmajoring in\b|\b(?:specialization|concentration) in\b/ },
+  { signal: "athletics", summary: "Athletics or varsity involvement", keyword: /\b(?:varsity|inter-?university athletics|athletic|athletes?)\b/i },
 ];
 
 // "...students ..., who are participating members of the Queen's Dance Club" -> qualifier
@@ -422,8 +500,10 @@ function resolveResidency(context: ScholarshipContext, evidence: string): Checkl
 function resolveProgram(context: ScholarshipContext, text: string, evidence: string): ChecklistItemStatus {
   if (!context.program) return "unknown";
   if (!programLooksRelevant(text, context.program)) return "flagged"; // defensive: initiallyLooksEligible rejects these
-  const lowerEvidence = evidence.toLowerCase();
-  return programSignals[context.program]?.some((signal) => lowerEvidence.includes(signal)) ? "met" : "unknown";
+  // Only the award naming the student's own program confirms it -- not an interest word that
+  // happens to appear ("technology" in a Commerce award). Anything else stays for the student.
+  const mine = programNames[context.program] ?? [];
+  return namedPrograms(applicantClause(evidence)).some((name) => mine.includes(name)) ? "met" : "unknown";
 }
 
 function resolveYear(context: ScholarshipContext, text: string, evidence: string): ChecklistItemStatus {

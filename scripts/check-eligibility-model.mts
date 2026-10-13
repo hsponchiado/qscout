@@ -134,6 +134,31 @@ check("'fourth year of the Civil Engineering program' is a program restriction",
 check("'any program in Smith Engineering' still is", hasProgram("Awarded to a student in third or fourth year of any program in Smith Engineering."));
 check("'any degree program' is not a program restriction", !hasProgram("Awarded on the basis of demonstrated financial need to students in any year of any degree program."));
 
+// --- False strong matches: a named program must be the student's own; uncheckable conditions keep review ---
+const statusFor = (details: string, program: string) => catalogueEvaluation(makeAward("fsm", details), { ...emptyContext, hasProfile: true, program, year: "3", residency: "canadian", academicStanding: "strong", financialNeed: "yes" }, {}).status;
+const accenture = "Established by Accenture in May 2002 and awarded to a student entering fourth year in Smith Engineering.";
+check("'entering fourth year in Smith Engineering' is not a match for a Computing student", statusFor(accenture, "Computing") !== "match");
+check("...but is for an Engineering student", statusFor(accenture, "Engineering") === "match");
+check("'a first year engineering student' names a program", hasProgram("Awarded to a first year engineering student who eased the rigors of first year."));
+check("'second year of study in Chemical Engineering' names a program", hasProgram("Awarded to a male and a female who are Canadian and entering the second year of study in Chemical Engineering or Chemistry."));
+const nursing = "This scholarship is awarded to a student entering the fourth year of the Bachelor of Nursing Science program.";
+check("a Health Sciences student doesn't confirm a Nursing award", statusFor(nursing, "Health Sciences") !== "match");
+const daveBlack = "Awarded annually to a student entering fourth year of the undergraduate Commerce program on the basis of entrepreneurial experience in the area of technology.";
+check("an interest word ('technology') doesn't confirm a Commerce award for a Computing student", statusFor(daveBlack, "Computing") !== "match");
+check("'Department of English'-style School of English isn't the English Literature program", statusFor("Awarded to a student who might not otherwise have the opportunity to study at the School of English.", "English Literature and Creative Writing") !== "match");
+check("'graduates of the Pathways to Education Program' can't be checked, so never a match", statusFor("Awarded on the basis of demonstrated financial need to students entering first year of any first entry undergraduate degree program who are graduates of the Pathways to Education Program.", "Concurrent Education") !== "match");
+check("'selected to attend Bader College' can't be checked", statusFor("Awarded on the basis of demonstrated financial need to students in any year who have been selected to attend Bader College.", "History") !== "match");
+check("completed courses can't be checked", statusFor("Awarded to students in any year who have completed one or more courses in music composition.", "Drama and Music") !== "match");
+check("Grade 12U courses are a course condition, not a program", !hasProgram("Awarded to a student entering the first year of any direct-entry undergraduate program for high standing on two or more Grade 12U Mathematics courses."));
+check("'first in their family' is a first-generation identity requirement", catalogueQuestions(makeAward("fg", "Awarded to Ontario students in any year who are the first in their family to attend postsecondary education.")).some((q) => q.signal === "identity"));
+check("'Ontario students' can't be checked", statusFor("Awarded on the basis of demonstrated financial need to Ontario students in any year.", "History") !== "match");
+check("an open any-program bursary is still a match", statusFor("Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University.", "History") === "match");
+
+check("an essay topic ('theatre ... history') doesn't confirm a History student", statusFor("Awarded annually by the DAN School of Drama and Music to a student or students enrolled in the drama program judged to have submitted the best essay on any aspect of theatre or drama practice, history, criticism.", "History") !== "match");
+check("the 'Engineering Physics' department name doesn't confirm an Engineering student for a Physics award", statusFor("Awarded on the basis of academic excellence to undergraduate students in any year of an Honours degree program with an academic plan in Physics, offered by the Department of Physics, Engineering Physics and Astronomy.", "Engineering") !== "match");
+check("a required certificate can't be checked", statusFor("Awarded on the basis of demonstrated financial need to students enrolled in a Bachelor of Commerce degree program who are enrolled in the Certificate in Social Impact.", "Commerce") !== "match");
+check("'including those in the graduating year' doesn't restrict the year", !catalogueQuestions(makeAward("stitt", "Open to all undergraduate students, including those in the graduating year.")).some((q) => q.signal === "year"));
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
