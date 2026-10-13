@@ -1,6 +1,6 @@
 // Run with: npx tsx scripts/check-eligibility-model.mts
 // Regression checks for the four-status eligibility model in app/lib/catalogue-matching.ts.
-import { catalogueEligibility, catalogueEvaluation, catalogueProfileDefaults, catalogueQuestions, emptyContext, findQuickWins, type CatalogueAward, type ScholarshipContext } from "../app/lib/catalogue-matching.ts";
+import { catalogueEligibility, catalogueEvaluation, catalogueProfileDefaults, catalogueQuestions, emptyContext, findQuickWins, initiallyLooksEligible, type CatalogueAward, type ScholarshipContext } from "../app/lib/catalogue-matching.ts";
 import { deriveStaticAnswers } from "../app/lib/scholarships-data.ts";
 
 let failures = 0;
@@ -101,9 +101,9 @@ check("a cannot-assess award is never a quick win", !findQuickWins([kingston], e
 
 // --- Counts: "N of M requirements confirmed" / "Not assessed yet" ---
 const fresh = catalogueEligibility(dance, emptyContext);
-check("an award with nothing answered reports notAssessed", fresh.notAssessed && fresh.assessed === 0 && fresh.confirmed === 0 && fresh.total === 3);
+check("an award with nothing answered reports notAssessed", fresh.notAssessed && fresh.assessed === 0 && fresh.confirmed === 0 && fresh.total === 2);
 const oneConfirmed = catalogueEligibility(dance, emptyContext, { "dance-membership": "yes" });
-check("one confirmation: 1 of 3 confirmed, assessed", !oneConfirmed.notAssessed && oneConfirmed.confirmed === 1 && oneConfirmed.total === 3);
+check("one confirmation: 1 of 2 confirmed, assessed ('any faculty or school' isn't a program requirement)", !oneConfirmed.notAssessed && oneConfirmed.confirmed === 1 && oneConfirmed.total === 2);
 const empty = catalogueEligibility(makeAward("empty", "Please visit the official website for more information."), emptyContext);
 check("an award with no detected requirements is not assessed and never a match", empty.notAssessed && empty.total === 0 && empty.status === "review");
 
@@ -124,6 +124,52 @@ check("positive: generic 'academic excellence' confirmed only by 'strong' standi
 const crossListed = makeAward("cross", "Awarded to students in any year. The terms for this award are cross listed with Exchange and Bader College awards requiring an application .");
 check("cross-listing sentence asks no experience question", !catalogueQuestions(crossListed).some((q) => q.signal === "experience"));
 check("...but a real exchange condition still does", catalogueQuestions(makeAward("ex", "Awarded to students participating in an exchange program.")).some((q) => q.signal === "experience"));
+
+const hasProgram = (details: string) => catalogueQuestions(makeAward("p", details)).some((q) => q.signal === "program");
+check("donor bio ('a member of the Department of English') asks no program question", !hasProgram("Established in April 1988 by former students of the late Beatrice Bryce, Dean of Women and a member of the Department of English. Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University."));
+check("'any Faculty or School' is not a program restriction", !hasProgram("Awarded to a student in any faculty who has completed at least one year at Queen's."));
+check("donor sentence that states the purpose still counts", hasProgram("Established in 2001 to assist students in the Faculty of Law."));
+check("'the faculties of Law or Medicine' (plural) is a program restriction", hasProgram("Awarded to a Canadian graduate continuing as a post-graduate in any faculty or as an undergraduate in the faculties of Law or Medicine."));
+check("'fourth year of the Civil Engineering program' is a program restriction", hasProgram("Awarded to a student entering the fourth year of the Civil Engineering program."));
+check("'any program in Smith Engineering' still is", hasProgram("Awarded to a student in third or fourth year of any program in Smith Engineering."));
+check("'any degree program' is not a program restriction", !hasProgram("Awarded on the basis of demonstrated financial need to students in any year of any degree program."));
+
+// --- False strong matches: a named program must be the student's own; uncheckable conditions keep review ---
+const statusFor = (details: string, program: string) => catalogueEvaluation(makeAward("fsm", details), { ...emptyContext, hasProfile: true, program, year: "3", residency: "canadian", academicStanding: "strong", financialNeed: "yes" }, {}).status;
+const accenture = "Established by Accenture in May 2002 and awarded to a student entering fourth year in Smith Engineering.";
+check("'entering fourth year in Smith Engineering' is not a match for a Computing student", statusFor(accenture, "Computing") !== "match");
+check("...but is for an Engineering student", statusFor(accenture, "Engineering") === "match");
+check("'a first year engineering student' names a program", hasProgram("Awarded to a first year engineering student who eased the rigors of first year."));
+check("'second year of study in Chemical Engineering' names a program", hasProgram("Awarded to a male and a female who are Canadian and entering the second year of study in Chemical Engineering or Chemistry."));
+const nursing = "This scholarship is awarded to a student entering the fourth year of the Bachelor of Nursing Science program.";
+check("a Health Sciences student doesn't confirm a Nursing award", statusFor(nursing, "Health Sciences") !== "match");
+const daveBlack = "Awarded annually to a student entering fourth year of the undergraduate Commerce program on the basis of entrepreneurial experience in the area of technology.";
+check("an interest word ('technology') doesn't confirm a Commerce award for a Computing student", statusFor(daveBlack, "Computing") !== "match");
+check("'Department of English'-style School of English isn't the English Literature program", statusFor("Awarded to a student who might not otherwise have the opportunity to study at the School of English.", "English Literature and Creative Writing") !== "match");
+check("'graduates of the Pathways to Education Program' can't be checked, so never a match", statusFor("Awarded on the basis of demonstrated financial need to students entering first year of any first entry undergraduate degree program who are graduates of the Pathways to Education Program.", "Concurrent Education") !== "match");
+check("'selected to attend Bader College' can't be checked", statusFor("Awarded on the basis of demonstrated financial need to students in any year who have been selected to attend Bader College.", "History") !== "match");
+check("completed courses can't be checked", statusFor("Awarded to students in any year who have completed one or more courses in music composition.", "Drama and Music") !== "match");
+check("Grade 12U courses are a course condition, not a program", !hasProgram("Awarded to a student entering the first year of any direct-entry undergraduate program for high standing on two or more Grade 12U Mathematics courses."));
+check("'first in their family' is a first-generation identity requirement", catalogueQuestions(makeAward("fg", "Awarded to Ontario students in any year who are the first in their family to attend postsecondary education.")).some((q) => q.signal === "identity"));
+check("'Ontario students' can't be checked", statusFor("Awarded on the basis of demonstrated financial need to Ontario students in any year.", "History") !== "match");
+check("an open any-program bursary is still a match", statusFor("Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University.", "History") === "match");
+
+check("an essay topic ('theatre ... history') doesn't confirm a History student", statusFor("Awarded annually by the DAN School of Drama and Music to a student or students enrolled in the drama program judged to have submitted the best essay on any aspect of theatre or drama practice, history, criticism.", "History") !== "match");
+check("the 'Engineering Physics' department name doesn't confirm an Engineering student for a Physics award", statusFor("Awarded on the basis of academic excellence to undergraduate students in any year of an Honours degree program with an academic plan in Physics, offered by the Department of Physics, Engineering Physics and Astronomy.", "Engineering") !== "match");
+check("a required certificate can't be checked", statusFor("Awarded on the basis of demonstrated financial need to students enrolled in a Bachelor of Commerce degree program who are enrolled in the Certificate in Social Impact.", "Commerce") !== "match");
+check("'including those in the graduating year' doesn't restrict the year", !catalogueQuestions(makeAward("stitt", "Open to all undergraduate students, including those in the graduating year.")).some((q) => q.signal === "year"));
+
+// --- Open awards are never hidden by program words outside the requirement ---
+const computingYr3: ScholarshipContext = { ...emptyContext, hasProfile: true, program: "Computing", year: "3", residency: "canadian" };
+const visibleTo = (details: string, context = computingYr3, audience?: string) => initiallyLooksEligible({ ...makeAward("vis", details), ...(audience ? { audience } : {}) } as CatalogueAward, context);
+check("a program in the donor bio or a preference doesn't hide an open bursary", visibleTo("Established by friends in memory of a Physical and Health Education student. Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University. Preference will be given to students enrolled in a Bachelor of Commerce degree program."));
+check("'science, medicine or other Faculty' doesn't hide the award", visibleTo("Awarded to a student in an upper year of science, medicine or other Faculty who has shown leadership."));
+check("a selection-committee sentence doesn't hide the award", visibleTo("Awarded to students in any year of any Faculty or School. Selection will be made by the Faculty of Arts and Science Awards Committee based upon nomination from the Department of Biology."));
+check("an application-instructions sentence doesn't hide the award", visibleTo("Awarded to an undergraduate student studying conservation science or natural history at the QUBS. Application by letter should be made to the Head of the Department of Biology by March 31."));
+check("'students in any year' beats an entering-undergrad page tag", visibleTo("Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University.", computingYr3, "entering-undergrad"));
+check("a real program restriction still hides the award from other programs", !visibleTo("Awarded to a student entering the fourth year of the Civil Engineering program.", { ...computingYr3, year: "3" }) && visibleTo("Awarded to a student entering the fourth year of the Civil Engineering program.", { ...computingYr3, program: "Engineering" }));
+check("a pointer row ('Commerce awards') shows only to that program", !visibleTo("Commerce awards") && visibleTo("Commerce awards", { ...computingYr3, program: "Commerce" }) && visibleTo("Arts & Science awards"));
+check("'students enrolled in the Faculty of Education' is a program restriction", !visibleTo("Fellowships are awarded to students enrolled in the Faculty of Education."));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
