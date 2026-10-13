@@ -369,18 +369,13 @@ export default function ScholarshipCheckPage() {
                   <RequirementList title="Not met" items={result.model.requirements.filter((requirement) => requirement.status === "unmet")} />
                 </>
                 : award.requirements.length > 0 && <div className={styles.reqGroup}><h3>Award requirements</h3><ul>{award.requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div>}
-              <div className={styles.actions}>
-                {result.evaluation.status === "not-eligible"
-                  ? <Link className={styles.button} href={listReturn?.href ?? "/scholarships"}>Find other scholarships</Link>
-                  : <button className={styles.button} type="button" onClick={() => document.getElementById("next-steps-title")?.focus()}>See next steps</button>}
-                {openQuestions.length > 0 && <button className={styles.secondary} type="button" onClick={() => focusQuestion(openQuestions[0]?.id)}>Review my answers</button>}
-              </div>
+              {result.evaluation.status === "not-eligible" && <div className={styles.actions}><Link className={styles.button} href={listReturn?.href ?? "/scholarships"}>Find other scholarships</Link></div>}
             </div>}
           </section>
 
           {/* The only place with application info and the page's one official-source link. */}
           <section aria-labelledby="next-steps-title" id="next-steps">
-            <h2 id="next-steps-title" tabIndex={-1}>Next steps</h2>
+            <h2 id="next-steps-title">Next steps</h2>
             {guide.type === "automatic" && <>
               <p className={styles.lead}>No separate application is needed.</p>
               {chosen}
