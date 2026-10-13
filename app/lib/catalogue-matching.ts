@@ -115,7 +115,7 @@ const programNames: Record<string, string[]> = {
   "Classics and Archaeology": ["classics", "archaeology"],
   Commerce: ["commerce", "smith school of business"],
   Computing: ["computing", "computer science"],
-  "Concurrent Education": ["concurrent education", "bachelor of education", "teacher education"],
+  "Concurrent Education": ["concurrent education", "bachelor of education", "teacher education", "faculty of education"],
   "Drama and Music": ["drama", "music", "theatre"],
   Economics: ["economics"],
   "Employment Relations": ["employment relations"],
@@ -159,24 +159,20 @@ const applicantNamesProgram = `(?<=\\b(?:students?|undergraduates?|candidates?|a
 // aspect of theatre ... history"), so a topic word never confirms a program.
 function applicantClause(evidence: string): string {
   // Starts a few words before the noun, so "Computing students" / "a first year engineering student" count.
-  const start = evidence.search(/(?:\b[\w&'’-]+\s+){0,3}\b(?:students?|undergraduates?|candidates?|applicants?|recipients?)\b/i);
-  if (start === -1) return evidence;
-  const rest = evidence.slice(start);
+  // ("Drama and Music to students" -> from "students": a preposition ends the lead-in.)
+  const nounAt = evidence.search(/\b(?:students?|undergraduates?|candidates?|applicants?|recipients?)\b/i);
+  if (nounAt === -1) return evidence;
+  const leadIn = evidence.slice(0, nounAt).match(/(?:\b[\w&'’-]+\s+){0,3}$/)?.[0] ?? "";
+  const afterPreposition = leadIn.split(/\b(?:to|by|of|from|at|for|in|on|with)\s+/i).pop() ?? "";
+  const rest = evidence.slice(nounAt - afterPreposition.length);
   const end = rest.search(/\b(?:on the basis of|based on|judged|essays?|papers?|thesis|for (?:the )?best|for proficiency|who (?:has|have) (?:shown|demonstrated|made|submitted))\b/i);
   return end === -1 ? rest : rest.slice(0, end);
 }
 
+const programOpenWording = /\bnatural history\b|\b(?:in |of )?(?:any|all) (?:faculty|faculties|school|schools|department|departments|discipline)(?: or (?:school|faculty))?\b|\b(?:any|all) (?:[\w-]+ ){0,4}?program(?:me)?s?\b(?! (?:in|at|of|offered by) [A-Z])|\bgrade 1[12]u?\b[^.;]*/gi;
+
 function namedPrograms(text: string): string[] {
   return [...text.matchAll(namedProgram)].map((match) => match[0].toLowerCase().replace(/\s+/g, " "));
-}
-
-function programLooksRelevant(text: string, program: string) {
-  if (!program) return true;
-  const signals = programSignals[program];
-  if (!signals) return true;
-  const explicitProgram = Object.values(programSignals).flat().some((signal) => text.includes(signal));
-  if (!explicitProgram) return true;
-  return signals.some((signal) => text.includes(signal));
 }
 
 // true: an explicit "in/entering/beyond/after <ordinal> year" phrase agrees with the student's
@@ -202,11 +198,26 @@ function yearLooksRelevant(text: string, year: string, studyStage?: string) {
   return !year || yearMatch(text, year, studyStage) !== false;
 }
 
+// True only when the award's program *requirement* names programs and none is the student's own.
+// Program words elsewhere (donor history, preferences, essay topics) never hide an award.
+function programRequirementConflicts(award: CatalogueAward, context: ScholarshipContext): boolean {
+  const mine = programNames[context.program];
+  if (!mine) return false; // no program, or "Other": nothing to compare
+  // A pointer row ("Commerce awards", "Nursing awards") stands for another faculty's award page.
+  const pointer = /^[\w&'’ ]{1,40} awards\.?$/i.test(award.details.trim()) ? namedPrograms(award.details) : [];
+  if (pointer.length) return !pointer.some((name) => mine.includes(name));
+  const requirement = catalogueConditions(award).requirements.find((condition) => condition.signal === "program");
+  if (!requirement) return false;
+  const named = namedPrograms(applicantClause(requirement.evidence.replace(programOpenWording, (match) => " ".repeat(match.length))));
+  return named.length > 0 && !named.some((name) => mine.includes(name));
+}
+
 export function initiallyLooksEligible(award: CatalogueAward, context: ScholarshipContext) {
   if (!context.hasProfile) return true; // no profile: nothing known, so nothing to reject on
   const text = catalogueText(award);
-  if (!programLooksRelevant(text, context.program) || !yearLooksRelevant(text, context.year, context.studyStage)) return false;
-  if (award.audience === "entering-undergrad" && context.studyStage !== "entering-undergrad") return false;
+  if (programRequirementConflicts(award, context) || !yearLooksRelevant(text, context.year, context.studyStage)) return false;
+  // The source page's audience tag loses to the award's own "students in any year" wording.
+  if (award.audience === "entering-undergrad" && context.studyStage !== "entering-undergrad" && !/\bin any year\b/.test(text)) return false;
   if (context.studyStage !== "graduate" && /\bgraduate student|graduate program|graduate degree|master'?s|doctoral\b/.test(text) && !/undergraduate|any year of an undergraduate/.test(text)) return false;
   if (context.studyStage === "graduate" && /\bundergraduate student|undergraduate degree|entering first year of an undergraduate\b/.test(text) && !/graduate/.test(text)) return false;
   if (context.residency === "canadian" && /japanese nationality|citizens of ukraine|ukrainian students/.test(text)) return false;
@@ -258,12 +269,14 @@ const signalRules: SignalRule[] = [
     summary: "Program, department, or faculty",
     label: "Does your program, department, or faculty match the field described?",
     keyword: new RegExp(`${/\b((?:students?|undergraduates?|graduates?|candidates?)\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|(?:students?|undergraduates?|graduates?|candidates?)\s+in\s+(?:the\s+)?(?:department|faculty|school|program|programme)(?:\s+of)?|(?:students?|undergraduates?|graduates?|candidates?)\s+in\b.{0,50}(?:programs?|programmes?|departments?|facult(?:y|ies)|schools?)\b|open to students in|restricted to students in|available to students in|the facult(?:y|ies) of|the departments? of|the schools? of|(?:year|years|students?) (?:of|in) (?:the|an?) (?:[\w&'-]+\s+){1,5}?program(?:me)?\b|(?:program(?:me)?|years?) of study in)\b/i.source}|${applicantNamesProgram}`, "i"),
-    exclude: /\b(submit(?:ted)?|send|sent|mail(?:ed)?|deliver(?:ed)?|address(?:ed)?|apply|application)\b[^.!?]{0,20}\bto\b/i,
+    // Also selection-process sentences ("Selection will be made by the Faculty of Arts and Science
+    // Awards Committee") and "science, medicine or other Faculty" (open to every faculty).
+    exclude: /\b(submit(?:ted)?|send|sent|mail(?:ed)?|deliver(?:ed)?|address(?:ed)?|apply|application)\b[^.!?]{0,20}\bto\b|^(?:selection|the successful candidates?|candidates will be|nominations?|recipients? will be selected|applications?)\b|\bor (?:any )?other (?:facult(?:y|ies)|programs?|schools?)\b/i,
     // "in any faculty or school" / "any degree program" open the award to everyone (but "any
     // program in Smith Engineering" names one, so that stays); high-school course wording ("Grade
     // 12U Mathematics") is a course condition (cannotAssessRules), not a program; blanked so it can't read as a
     // restriction, while the rest of the sentence ("a graduate of Smith Engineering") still counts.
-    ignore: /\b(?:in |of )?(?:any|all) (?:faculty|faculties|school|schools|department|departments|discipline)(?: or (?:school|faculty))?\b|\b(?:any|all) (?:[\w-]+ ){0,4}?program(?:me)?s?\b(?! (?:in|at|of|offered by) [A-Z])|\bgrade 1[12]u?\b[^.;]*/gi,
+    ignore: programOpenWording,
   },
   {
     signal: "year",
@@ -497,13 +510,14 @@ function resolveResidency(context: ScholarshipContext, evidence: string): Checkl
 // Profile answers confirm a requirement only on positive evidence: the student's own program
 // keywords in the published sentence, an explicit year phrase that agrees, a generic academic
 // wording with a top standing. Anything else stays unanswered for the student to confirm.
-function resolveProgram(context: ScholarshipContext, text: string, evidence: string): ChecklistItemStatus {
+function resolveProgram(context: ScholarshipContext, evidence: string): ChecklistItemStatus {
   if (!context.program) return "unknown";
-  if (!programLooksRelevant(text, context.program)) return "flagged"; // defensive: initiallyLooksEligible rejects these
   // Only the award naming the student's own program confirms it -- not an interest word that
   // happens to appear ("technology" in a Commerce award). Anything else stays for the student.
   const mine = programNames[context.program] ?? [];
-  return namedPrograms(applicantClause(evidence)).some((name) => mine.includes(name)) ? "met" : "unknown";
+  const named = namedPrograms(applicantClause(evidence.replace(programOpenWording, (match) => " ".repeat(match.length))));
+  if (mine.length && named.length && !named.some((name) => mine.includes(name))) return "flagged"; // defensive: initiallyLooksEligible rejects these
+  return named.some((name) => mine.includes(name)) ? "met" : "unknown";
 }
 
 function resolveYear(context: ScholarshipContext, text: string, evidence: string): ChecklistItemStatus {
@@ -561,7 +575,7 @@ function resolveSignal(
   // answer === "no" never reaches the checklist: any "no" makes the award not-eligible.
   switch (signal) {
     case "program":
-      return resolveProgram(context, text, evidence);
+      return resolveProgram(context, evidence);
     case "year":
       return resolveYear(context, text, evidence);
     case "residency":

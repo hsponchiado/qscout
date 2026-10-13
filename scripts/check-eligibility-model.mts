@@ -1,6 +1,6 @@
 // Run with: npx tsx scripts/check-eligibility-model.mts
 // Regression checks for the four-status eligibility model in app/lib/catalogue-matching.ts.
-import { catalogueEligibility, catalogueEvaluation, catalogueProfileDefaults, catalogueQuestions, emptyContext, findQuickWins, type CatalogueAward, type ScholarshipContext } from "../app/lib/catalogue-matching.ts";
+import { catalogueEligibility, catalogueEvaluation, catalogueProfileDefaults, catalogueQuestions, emptyContext, findQuickWins, initiallyLooksEligible, type CatalogueAward, type ScholarshipContext } from "../app/lib/catalogue-matching.ts";
 import { deriveStaticAnswers } from "../app/lib/scholarships-data.ts";
 
 let failures = 0;
@@ -158,6 +158,18 @@ check("an essay topic ('theatre ... history') doesn't confirm a History student"
 check("the 'Engineering Physics' department name doesn't confirm an Engineering student for a Physics award", statusFor("Awarded on the basis of academic excellence to undergraduate students in any year of an Honours degree program with an academic plan in Physics, offered by the Department of Physics, Engineering Physics and Astronomy.", "Engineering") !== "match");
 check("a required certificate can't be checked", statusFor("Awarded on the basis of demonstrated financial need to students enrolled in a Bachelor of Commerce degree program who are enrolled in the Certificate in Social Impact.", "Commerce") !== "match");
 check("'including those in the graduating year' doesn't restrict the year", !catalogueQuestions(makeAward("stitt", "Open to all undergraduate students, including those in the graduating year.")).some((q) => q.signal === "year"));
+
+// --- Open awards are never hidden by program words outside the requirement ---
+const computingYr3: ScholarshipContext = { ...emptyContext, hasProfile: true, program: "Computing", year: "3", residency: "canadian" };
+const visibleTo = (details: string, context = computingYr3, audience?: string) => initiallyLooksEligible({ ...makeAward("vis", details), ...(audience ? { audience } : {}) } as CatalogueAward, context);
+check("a program in the donor bio or a preference doesn't hide an open bursary", visibleTo("Established by friends in memory of a Physical and Health Education student. Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University. Preference will be given to students enrolled in a Bachelor of Commerce degree program."));
+check("'science, medicine or other Faculty' doesn't hide the award", visibleTo("Awarded to a student in an upper year of science, medicine or other Faculty who has shown leadership."));
+check("a selection-committee sentence doesn't hide the award", visibleTo("Awarded to students in any year of any Faculty or School. Selection will be made by the Faculty of Arts and Science Awards Committee based upon nomination from the Department of Biology."));
+check("an application-instructions sentence doesn't hide the award", visibleTo("Awarded to an undergraduate student studying conservation science or natural history at the QUBS. Application by letter should be made to the Head of the Department of Biology by March 31."));
+check("'students in any year' beats an entering-undergrad page tag", visibleTo("Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University.", computingYr3, "entering-undergrad"));
+check("a real program restriction still hides the award from other programs", !visibleTo("Awarded to a student entering the fourth year of the Civil Engineering program.", { ...computingYr3, year: "3" }) && visibleTo("Awarded to a student entering the fourth year of the Civil Engineering program.", { ...computingYr3, program: "Engineering" }));
+check("a pointer row ('Commerce awards') shows only to that program", !visibleTo("Commerce awards") && visibleTo("Commerce awards", { ...computingYr3, program: "Commerce" }) && visibleTo("Arts & Science awards"));
+check("'students enrolled in the Faculty of Education' is a program restriction", !visibleTo("Fellowships are awarded to students enrolled in the Faculty of Education."));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
