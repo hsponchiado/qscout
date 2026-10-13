@@ -94,8 +94,6 @@
 .reviewRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:22px}
 .reviewRow .button,.reviewRow .hint{margin:0}
 .button{text-decoration:none}
-.secondary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:transparent;border:1px solid var(--qc-114);border-radius:var(--radius-sm);color:var(--el-ink);font:600 14px 'DM Sans',sans-serif;cursor:pointer}
-.secondary:hover{border-color:var(--qc-115)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .actions .button{margin:0}
 /* Stale: full-contrast text, dashed rule instead of dimming. */
