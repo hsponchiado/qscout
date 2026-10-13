@@ -101,9 +101,9 @@ check("a cannot-assess award is never a quick win", !findQuickWins([kingston], e
 
 // --- Counts: "N of M requirements confirmed" / "Not assessed yet" ---
 const fresh = catalogueEligibility(dance, emptyContext);
-check("an award with nothing answered reports notAssessed", fresh.notAssessed && fresh.assessed === 0 && fresh.confirmed === 0 && fresh.total === 3);
+check("an award with nothing answered reports notAssessed", fresh.notAssessed && fresh.assessed === 0 && fresh.confirmed === 0 && fresh.total === 2);
 const oneConfirmed = catalogueEligibility(dance, emptyContext, { "dance-membership": "yes" });
-check("one confirmation: 1 of 3 confirmed, assessed", !oneConfirmed.notAssessed && oneConfirmed.confirmed === 1 && oneConfirmed.total === 3);
+check("one confirmation: 1 of 2 confirmed, assessed ('any faculty or school' isn't a program requirement)", !oneConfirmed.notAssessed && oneConfirmed.confirmed === 1 && oneConfirmed.total === 2);
 const empty = catalogueEligibility(makeAward("empty", "Please visit the official website for more information."), emptyContext);
 check("an award with no detected requirements is not assessed and never a match", empty.notAssessed && empty.total === 0 && empty.status === "review");
 
@@ -124,6 +124,15 @@ check("positive: generic 'academic excellence' confirmed only by 'strong' standi
 const crossListed = makeAward("cross", "Awarded to students in any year. The terms for this award are cross listed with Exchange and Bader College awards requiring an application .");
 check("cross-listing sentence asks no experience question", !catalogueQuestions(crossListed).some((q) => q.signal === "experience"));
 check("...but a real exchange condition still does", catalogueQuestions(makeAward("ex", "Awarded to students participating in an exchange program.")).some((q) => q.signal === "experience"));
+
+const hasProgram = (details: string) => catalogueQuestions(makeAward("p", details)).some((q) => q.signal === "program");
+check("donor bio ('a member of the Department of English') asks no program question", !hasProgram("Established in April 1988 by former students of the late Beatrice Bryce, Dean of Women and a member of the Department of English. Awarded on the basis of demonstrated financial need to students in any year of any Faculty or School at Queen's University."));
+check("'any Faculty or School' is not a program restriction", !hasProgram("Awarded to a student in any faculty who has completed at least one year at Queen's."));
+check("donor sentence that states the purpose still counts", hasProgram("Established in 2001 to assist students in the Faculty of Law."));
+check("'the faculties of Law or Medicine' (plural) is a program restriction", hasProgram("Awarded to a Canadian graduate continuing as a post-graduate in any faculty or as an undergraduate in the faculties of Law or Medicine."));
+check("'fourth year of the Civil Engineering program' is a program restriction", hasProgram("Awarded to a student entering the fourth year of the Civil Engineering program."));
+check("'any program in Smith Engineering' still is", hasProgram("Awarded to a student in third or fourth year of any program in Smith Engineering."));
+check("'any degree program' is not a program restriction", !hasProgram("Awarded on the basis of demonstrated financial need to students in any year of any degree program."));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

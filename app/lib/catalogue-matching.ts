@@ -181,6 +181,7 @@ type SignalRule = {
   label: string; // the question asked on /eligibility
   keyword: RegExp;
   exclude?: RegExp;
+  ignore?: RegExp; // global; matches are blanked (same length, so indexes line up) before matching
 };
 
 const signalRules: SignalRule[] = [
@@ -188,8 +189,12 @@ const signalRules: SignalRule[] = [
     signal: "program",
     summary: "Program, department, or faculty",
     label: "Does your program, department, or faculty match the field described?",
-    keyword: /\b((?:students?|undergraduates?|graduates?|candidates?)\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|(?:students?|undergraduates?|graduates?|candidates?)\s+in\s+(?:the\s+)?(?:department|faculty|school|program|programme)(?:\s+of)?|(?:students?|undergraduates?|graduates?|candidates?)\s+in\b.{0,50}(?:program|programme|department|faculty|school)\b|open to students in|restricted to students in|available to students in|the faculty of|the department of|the school of|program(?:me)? of study in)\b/i,
+    keyword: /\b((?:students?|undergraduates?|graduates?|candidates?)\s+(?:currently\s+)?(?:enrolled|registered|studying|majoring)\s+in|(?:students?|undergraduates?|graduates?|candidates?)\s+in\s+(?:the\s+)?(?:department|faculty|school|program|programme)(?:\s+of)?|(?:students?|undergraduates?|graduates?|candidates?)\s+in\b.{0,50}(?:programs?|programmes?|departments?|facult(?:y|ies)|schools?)\b|open to students in|restricted to students in|available to students in|the facult(?:y|ies) of|the departments? of|the schools? of|(?:year|years|students?) (?:of|in) the (?:[\w&'-]+\s+){1,3}?program(?:me)?\b|program(?:me)? of study in)\b/i,
     exclude: /\b(submit(?:ted)?|send|sent|mail(?:ed)?|deliver(?:ed)?|address(?:ed)?|apply|application)\b[^.!?]{0,20}\bto\b/i,
+    // "in any faculty or school" / "any degree program" open the award to everyone (but "any
+    // program in Smith Engineering" names one, so that stays); blanked so it can't read as a
+    // restriction, while the rest of the sentence ("a graduate of Smith Engineering") still counts.
+    ignore: /\b(?:in |of )?(?:any|all) (?:faculty|faculties|school|schools|department|departments|discipline)(?: or (?:school|faculty))?\b|\b(?:any|all) (?:[\w-]+ ){0,3}?program(?:me)?s?\b(?! (?:in|at|of|offered by) [A-Z])/gi,
   },
   {
     signal: "year",
@@ -268,11 +273,16 @@ const membershipPattern = /(?<=\b(?:(?:[Ss]tudents?|[Aa]pplicants?|[Cc]andidates
 // "A renewable award for Canadian citizens ..." keeps its conditions. A sentence that opens as a
 // tribute ("This award celebrates ...") states no conditions. The result is always a prefix of
 // the sentence, so match indexes still line up with it.
+const donorPurpose = /\bto (?:provide|assist|support|recognize|reward|encourage|help|benefit|be awarded|be given)\b|\bawarded\b|\b(?:open|available|given|granted) to\b|\beligib|\bfor (?:an? |the )?(?:[\w-]+\s+){0,2}?(?:students?|undergraduates?|applicants?|candidates?)\b/i;
 function eligibilityText(sentence: string): string {
   if (/^(?:this|the) (?:award|prize|scholarship|bursary|fund|fellowship) celebrates\b/i.test(sentence)) return "";
   // "The terms for this award are cross listed with Exchange and Bader College awards ..." names
   // other awards sharing an application route (routeContext), not a condition on the student.
   if (/\bcross[\s-]listed\b/i.test(sentence)) return "";
+  // Donor history ("Established in 1988 by ... a member of the Department of English.") describes
+  // the donor, not the applicant -- unless it also states who the award is for ("Established ...
+  // to assist students in Nursing.").
+  if (/^(?:established|created|endowed|founded|last revised)\b/i.test(sentence) && !donorPurpose.test(sentence)) return "";
   return sentence.replace(/\b(?:(?:is|are|be) )?renewable\b(?!\s+(?:award|scholarship|bursary|prize|grant|fellowship)s?\b)[\s\S]*$/i, "");
 }
 
@@ -308,11 +318,12 @@ type DetectedCondition = { signal: string; summary: string; label?: string; evid
 // in a sentence is examined: one hit outside a preference clause makes it a requirement, so a
 // merit word inside "on the basis of ..." can't hide a later mandatory mention ("a cumulative
 // GPA in the top 5%").
-function findCondition(sentences: string[], signal: string, pattern: RegExp, exclude?: RegExp) {
+function findCondition(sentences: string[], signal: string, pattern: RegExp, exclude?: RegExp, ignore?: RegExp) {
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
   let preference: string | undefined;
   for (const sentence of sentences) {
-    const text = eligibilityText(sentence);
+    const raw = eligibilityText(sentence);
+    const text = ignore ? raw.replace(ignore, (match) => " ".repeat(match.length)) : raw;
     if (exclude?.test(text)) continue;
     const indexes = [...text.matchAll(global)].map((match) => match.index ?? 0);
     if (indexes.length === 0) continue;
@@ -334,7 +345,7 @@ export function catalogueConditions(award: CatalogueAward): { requirements: Dete
   };
 
   for (const rule of signalRules) {
-    add(findCondition(sentences, rule.signal, rule.keyword, rule.exclude), { signal: rule.signal, summary: rule.summary, label: rule.label });
+    add(findCondition(sentences, rule.signal, rule.keyword, rule.exclude, rule.ignore), { signal: rule.signal, summary: rule.summary, label: rule.label });
   }
 
   const membershipSentence = sentences.find((sentence) => membershipPattern.test(eligibilityText(sentence)));
