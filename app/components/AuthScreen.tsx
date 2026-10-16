@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from
 import Link from "next/link";
 import { clearLocalScholarshipData, getSupabaseClient } from "../lib/profile";
 import { MIN_PASSWORD_LENGTH } from "../lib/password";
+import { isQueensEmail, QUEENSU_SUFFIX } from "../lib/queens-email";
 import Logo from "./Logo";
 import styles from "./AuthScreen.module.css";
 
@@ -16,7 +17,6 @@ function readableError(error: unknown, fallback: string) {
   return typeof message === "string" && message.trim() && message.trim() !== "{}" ? message : fallback;
 }
 
-const QUEENSU_SUFFIX = "@queensu.ca";
 
 type SendOtpResult = {
   retryAfterSeconds?: number;
@@ -104,6 +104,11 @@ export function AuthScreen({ initialMode = "sign-up" }: AuthScreenProps = {}) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMessage(readableError(error, "We could not sign you in. Check your email and password."));
       setLoading(false);
+      return;
+    }
+    if (!isQueensEmail(signUpEmail)) {
+      setLoading(false);
+      setMessage("Enter the first part of your Queen's email (letters, numbers, dots, hyphens or underscores).");
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
