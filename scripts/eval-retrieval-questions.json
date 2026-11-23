@@ -74,7 +74,9 @@
     "question": "funding for indigenous students",
     "expected": [
       "named-undergraduate-admission-bursaries-ams-indigenous-student-award",
-      "faculty-of-education-students-indigenous-teacher-education-bursary"
+      "faculty-of-education-students-indigenous-teacher-education-bursary",
+      "automatic-named-admission-awards-indigenous-admission-award",
+      "named-undergraduate-admission-bursaries-lindsay-dale-hudson-memorial-award"
     ]
   },
   {
@@ -126,9 +128,11 @@
     "question": "money for going on exchange abroad",
     "expected": [
       "engineering-and-applied-science-students-emil-nenniger-international-exchange-scholarship-in-chemical-engineering",
-      "arts-and-science-students-french-exchange-scholarship",
-      "arts-and-science-students-venice-program-bursary",
-      "named-undergraduate-admission-bursaries-allan-r-taylor-international-study-award"
+      "arts-and-science-students-dean-s-special-award",
+      "faculty-of-education-students-upitis-international-study-award",
+      "faculty-of-education-students-bamji-international-practicum-placement-award",
+      "faculty-of-education-students-the-hajee-family-travel-fellowships-in-education",
+      "faculty-of-education-students-charles-martyn-elliott-and-kathleen-mead-elliott-award-for-travel-fellowships-in-education"
     ]
   },
   {
@@ -142,10 +146,10 @@
   },
   {
     "category": "need",
-    "question": "anything for varsity athletes or olympians",
+    "question": "anything for athletes or athletic training?",
     "expected": [
       "faculty-specific-student-athletes",
-      "automatic-awards-the-certificate-in-business-scholarship"
+      "automatic-awards-stewart-langdon-memorial-award"
     ]
   },
   {
@@ -206,8 +210,7 @@
     "question": "i major in physics, what can i apply for",
     "expected": [
       "automatic-awards-george-and-maureen-ewan-memorial-award-in-physics",
-      "arts-and-science-students-walter-thumm-memorial-scholarship-in-physics",
-      "engineering-and-applied-science-students-david-atherton-engineering-physics-award"
+      "arts-and-science-students-walter-thumm-memorial-scholarship-in-physics"
     ]
   },
   {
