@@ -75,18 +75,20 @@ export async function POST(request: Request) {
   // not applied, no embeddings yet, embedding API error) falls back to the full
   // catalogue, so chat is never worse than before. CHAT_RETRIEVAL=full forces it.
   let promptAwards = [...liveAwards, ...staticAwards];
+  let usedRetrieval = false;
   if (process.env.CHAT_RETRIEVAL !== "full") {
     try {
       const matchedIds = await matchAwardIds(supabase, geminiApiKey, retrievalQuery(messages));
       const retrieved = pickRetrieved(liveAwards, matchedIds);
       if (retrieved.length === 0) throw new Error("no awards retrieved");
       promptAwards = [...retrieved, ...staticAwards];
+      usedRetrieval = true;
     } catch (retrievalError) {
       console.error("[chat] retrieval failed, using full catalogue:", retrievalError);
     }
   }
 
-  const systemPrompt = buildSystemPrompt(promptAwards, profile);
+  const systemPrompt = buildSystemPrompt(promptAwards, profile, { retrieved: usedRetrieval });
   const model = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
   const contents = messages.map((message) => ({
     role: message.role === "assistant" ? "model" : "user",

@@ -28,7 +28,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unable to load the scholarship catalogue." }, { status: 502 });
   }
 
-  // Explicit columns: select("*") would ship each award's 768-number embedding to every visitor.
+  // Explicit columns keep the 768-number embedding out of the DB read and the cached response.
   const { data, error } = await supabase
     .from("scholarships")
     .select("id, section, title, details, source_url, source_label, application_required, audience, updated_at")

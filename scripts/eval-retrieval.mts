@@ -53,7 +53,7 @@ for (const q of questions) {
   const index = ids.findIndex((id) => q.expected.includes(id));
   const rank = index === -1 ? null : index + 1;
   ranks.push(rank);
-  ragTokens.push(await countTokens(buildSystemPrompt([...pickRetrieved(live, ids), ...statics], {})));
+  ragTokens.push(await countTokens(buildSystemPrompt([...pickRetrieved(live, ids), ...statics], {}, { retrieved: true })));
   console.log(`${rank === null ? "MISS" : `#${rank}  `} [${q.category}] ${q.question}`);
 }
 

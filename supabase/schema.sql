@@ -128,6 +128,8 @@ as $$
   order by s.embedding <=> query_embedding
   limit match_count;
 $$;
+-- Only the service-role client calls this; keep it off the public API.
+revoke execute on function match_scholarships(extensions.vector, int) from public, anon, authenticated;
 
 -- Server-only counter backing app-level throttling of pre-auth actions (signup/resend
 -- OTP requests) that Supabase's own per-identifier cooldown doesn't fully cover once

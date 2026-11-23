@@ -5,6 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const EMBEDDING_MODEL = "gemini-embedding-001";
 export const EMBEDDING_DIMENSIONS = 768;
 export const RETRIEVAL_COUNT = 8;
+// A hung embed must fall back quickly rather than stall chat; 10s leaves room for a 100-item cron batch.
+const EMBED_TIMEOUT_MS = 10_000;
 const EMBED_BATCH_SIZE = 100; // Gemini batchEmbedContents request limit
 
 type ChatTurn = { role: "user" | "assistant"; text: string };
@@ -49,6 +51,7 @@ export async function embedTexts(
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
         body: JSON.stringify({
           requests: batch.map((text) => ({
             model: `models/${EMBEDDING_MODEL}`,
