@@ -78,4 +78,11 @@ Non-goals: hybrid keyword search, reranking, streaming, persisted chat history, 
 
 ## Results
 
-To be filled in after the eval runs.
+Run 2026-11-23 against the live project: 203 active awards, all embedded.
+
+- 40 questions: 10 name, 12 need, 10 program, 8 follow-up.
+- recall@1 82.5%, recall@5 100.0%, recall@8 100.0%, MRR 0.891.
+- Per category, found in the top 8: name 10/10, need 12/12, program 10/10, follow-up 8/8.
+- System prompt tokens (Gemini countTokens): full catalogue 43,184; RAG average 4,355 (89.9% fewer).
+
+Caveats: two `name` questions are near-verbatim titles, and follow-up `previous` turns mostly name the award, so name and follow-up recall are somewhat optimistic. Stub awards whose published text is only a cross-listing sentence can't be retrieved by content.
