@@ -1,27 +1,15 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 import { getSiteUrl } from "../../lib/site-url";
-import { buildSystemPrompt, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../../lib/chat";
+import { buildSystemPrompt, staticCatalogueAwards, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../../lib/chat";
+import { matchAwardIds, pickRetrieved, retrievalQuery } from "../../lib/rag";
 import type { CatalogueAward } from "../../lib/catalogue-matching";
-import { scholarships as staticScholarships } from "../../lib/scholarships-data";
-
-const STATIC_AWARDS_URL = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
 // Bounds per-request payload size/cost sent to Gemini. Independent of this route's
 // documented lack of app-level rate limiting (see CLAUDE.md) -- this caps a single
 // request's size, not the number of requests.
 const MAX_MESSAGES = 50;
 const MAX_MESSAGE_LENGTH = 2000;
-
-const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholarship) => ({
-  id: scholarship.id,
-  section: scholarship.label,
-  title: scholarship.title,
-  details: `${scholarship.summary} ${scholarship.application} ${scholarship.requirements.join(" ")}`,
-  sourceUrl: scholarship.sourceUrl ?? STATIC_AWARDS_URL,
-  sourceLabel: scholarship.sourceLabel ?? "Queen's financial aid — featured funding routes",
-  applicationRequired: true,
-}));
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 
@@ -62,7 +50,7 @@ export async function POST(request: Request) {
   }
 
   const siteUrl = getSiteUrl();
-  let catalogue: CatalogueAwardWithQScoutUrl[];
+  let liveAwards: CatalogueAwardWithQScoutUrl[];
   try {
     const catalogueResponse = await fetch(`${siteUrl}/api/scholarships`);
     if (!catalogueResponse.ok) {
@@ -70,65 +58,95 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
     }
     const catalogueData = await catalogueResponse.json();
-    const catalogueWithUrls: CatalogueAwardWithQScoutUrl[] = catalogueData.scholarships.map((award: CatalogueAward) => ({
+    liveAwards = catalogueData.scholarships.map((award: CatalogueAward) => ({
       ...award,
       qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=catalogue`,
     }));
-    const staticWithUrls: CatalogueAwardWithQScoutUrl[] = staticCatalogueAwards.map((award) => ({
-      ...award,
-      qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=static`,
-    }));
-    catalogue = [...catalogueWithUrls, ...staticWithUrls];
   } catch (fetchError) {
     console.error("[chat] Failed to fetch/parse /api/scholarships:", fetchError);
     return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
   }
-
-  const systemPrompt = buildSystemPrompt(catalogue, profile);
-  const model = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
-  const contents = messages.map((message) => ({
-    role: message.role === "assistant" ? "model" : "user",
-    parts: [{ text: message.text }],
+  const staticAwards: CatalogueAwardWithQScoutUrl[] = staticCatalogueAwards.map((award) => ({
+    ...award,
+    qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=static`,
   }));
 
+  // RAG: only the most relevant live awards go to Gemini. Any failure (migration
+  // not applied, no embeddings yet, embedding API error) falls back to the full
+  // catalogue, so chat is never worse than before. CHAT_RETRIEVAL=full forces it.
+  let promptAwards = [...liveAwards, ...staticAwards];
+  let usedRetrieval = false;
+  if (process.env.CHAT_RETRIEVAL !== "full") {
+    try {
+      const matchedIds = await matchAwardIds(supabase, geminiApiKey, retrievalQuery(messages));
+      const retrieved = pickRetrieved(liveAwards, matchedIds);
+      if (retrieved.length === 0) throw new Error("no awards retrieved");
+      promptAwards = [...retrieved, ...staticAwards];
+      usedRetrieval = true;
+    } catch (retrievalError) {
+      console.error("[chat] retrieval failed, using full catalogue:", retrievalError);
+    }
+  }
+
+  const systemPrompt = buildSystemPrompt(promptAwards, profile, { retrieved: usedRetrieval });
+  const model = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
+  // Gemini Interactions API. The older models/:generateContent endpoint started
+  // returning 404 for every model on this project's key (Nov 2026), while this
+  // endpoint works. Stateless: the full history is resent each turn as steps.
+  const input = messages.map((message) => ({
+    type: message.role === "assistant" ? "model_output" : "user_input",
+    content: [{ type: "text", text: message.text }],
+  }));
+  const requestBody = JSON.stringify({
+    model,
+    system_instruction: systemPrompt,
+    input,
+    // Don't keep conversations on Google's side; nothing here needs them later.
+    store: false,
+    generation_config: {
+      // Hard cap on reply length. Keeps answers concise and bounds free-tier
+      // token usage regardless of whether the model follows "be concise".
+      max_output_tokens: 800,
+      // Gemini 3 models think before answering, and thinking tokens count
+      // against max_output_tokens, which can cut the visible answer off.
+      // "minimal" is the lowest level the API offers.
+      thinking_level: "minimal",
+    },
+  });
+
   try {
-    const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`,
-      {
+    const callGemini = () =>
+      fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: {
-            // Hard cap on reply length. Keeps answers concise and bounds
-            // free-tier token usage regardless of whether the model follows
-            // the "be concise" instruction in the system prompt.
-            maxOutputTokens: 800,
-            // gemini-3-flash-preview is a "thinking" model: without this,
-            // it spends part of maxOutputTokens on invisible internal
-            // reasoning before writing the actual reply, which can cut the
-            // visible answer off mid-sentence. Disable that so the full
-            // token budget goes to the answer itself.
-            thinkingConfig: { thinkingBudget: 0 },
-          },
-        }),
-      }
-    );
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
+        body: requestBody,
+      });
+    let geminiResponse = await callGemini();
+    // 503 "high demand" is common on the free tier and usually clears in
+    // seconds; one retry turns most of them into an answer.
+    if (geminiResponse.status === 503) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      geminiResponse = await callGemini();
+    }
     if (!geminiResponse.ok) {
       console.error(`[chat] Gemini API error: ${geminiResponse.status} ${await geminiResponse.text()}`);
       return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
     }
     const geminiData = await geminiResponse.json();
-    const parts = geminiData.candidates?.[0]?.content?.parts;
-    const reply = Array.isArray(parts) ? parts.map((part: { text?: string }) => part.text ?? "").join("") : undefined;
+    // Replies come back as steps; "thought" steps are internal reasoning, only
+    // "model_output" steps hold the answer.
+    const steps: { type?: string; content?: { type?: string; text?: string }[] }[] = Array.isArray(geminiData.steps) ? geminiData.steps : [];
+    const reply = steps
+      .filter((step) => step.type === "model_output")
+      .flatMap((step) => step.content ?? [])
+      .map((block) => (block.type === "text" ? block.text ?? "" : ""))
+      .join("");
     if (!reply) {
       console.error("[chat] Gemini response had no text:", JSON.stringify(geminiData));
       return NextResponse.json({ error: "Something went wrong. Please try again in a moment." }, { status: 502 });
     }
-    const finishReason = geminiData.candidates?.[0]?.finishReason;
-    if (finishReason === "MAX_TOKENS") {
-      console.error("[chat] Gemini reply was truncated by maxOutputTokens");
+    if (geminiData.status === "incomplete") {
+      console.error("[chat] Gemini reply was truncated by max_output_tokens");
     }
     return NextResponse.json({ reply });
   } catch (geminiError) {

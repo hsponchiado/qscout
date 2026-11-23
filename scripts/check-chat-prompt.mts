@@ -1,3 +1,4 @@
+// Run with: npx tsx scripts/check-chat-prompt.mts
 import { buildSafeProfileSubset, buildSystemPrompt, currentTimeOfDayForGreeting, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../app/lib/chat.ts";
 import type { StudentProfile } from "../app/lib/profile.ts";
 
@@ -93,6 +94,11 @@ check("late night hint tells the model to skip a 'good night' style greeting (th
 
 const promptWithTime = buildSystemPrompt([award], safe);
 check("buildSystemPrompt tells the model the actual current time instead of leaving it to guess", promptWithTime.includes("Eastern Time") && promptWithTime.includes("Do not guess the time of day"));
+
+const retrievedPrompt = buildSystemPrompt([award], safe, { retrieved: true });
+check("retrieved prompt labels the awards as a subset", retrievedPrompt.includes("a subset of QScout's catalogue, not the full list") && !retrievedPrompt.includes("Published scholarship catalogue:"));
+check("retrieved prompt tells the model not to claim no such award exists", retrievedPrompt.includes("couldn't find a matching one here"));
+check("full prompt has neither retrieval wording and keeps its header", !prompt.includes("subset") && !prompt.includes("couldn't find a matching one here") && prompt.includes("Published scholarship catalogue:"));
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);

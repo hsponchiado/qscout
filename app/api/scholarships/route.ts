@@ -28,7 +28,11 @@ export async function GET() {
     return NextResponse.json({ error: "Unable to load the scholarship catalogue." }, { status: 502 });
   }
 
-  const { data, error } = await supabase.from("scholarships").select("*").eq("is_active", true);
+  // Explicit columns keep the 768-number embedding out of the DB read and the cached response.
+  const { data, error } = await supabase
+    .from("scholarships")
+    .select("id, section, title, details, source_url, source_label, application_required, audience, updated_at")
+    .eq("is_active", true);
   if (error || !data || data.length === 0) {
     console.error("[scholarships] failed to read scholarships table:", error);
     return NextResponse.json({ error: "Unable to load the scholarship catalogue." }, { status: 502 });

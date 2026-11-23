@@ -107,6 +107,30 @@ create table scholarships (
 alter table scholarships enable row level security;
 create policy "scholarships are publicly readable" on scholarships for select using (true);
 
+-- Chat assistant retrieval (RAG). One embedding per award, written by the
+-- scrape cron (gemini-embedding-001, 768 dims). embedded_text_hash is the
+-- SHA-256 of the embedded text, so the cron only re-embeds changed awards.
+-- Vectors hold only public award text, so the existing public-read policy covers them.
+create extension if not exists vector with schema extensions;
+alter table scholarships add column if not exists embedding extensions.vector(768);
+alter table scholarships add column if not exists embedded_text_hash text;
+
+-- No vector index: ~200 rows, a sequential scan is fast. Add HNSW if the
+-- catalogue grows into the thousands.
+create or replace function match_scholarships(query_embedding extensions.vector(768), match_count int)
+returns table (id text, similarity float)
+language sql stable
+set search_path = public, extensions
+as $$
+  select s.id, 1 - (s.embedding <=> query_embedding) as similarity
+  from scholarships s
+  where s.is_active and s.embedding is not null
+  order by s.embedding <=> query_embedding
+  limit match_count;
+$$;
+-- Only the service-role client calls this; keep it off the public API.
+revoke execute on function match_scholarships(extensions.vector, int) from public, anon, authenticated;
+
 -- Server-only counter backing app-level throttling of pre-auth actions (signup/resend
 -- OTP requests) that Supabase's own per-identifier cooldown doesn't fully cover once
 -- custom SMTP is in use. No owner column and no legitimate client-side use, so RLS

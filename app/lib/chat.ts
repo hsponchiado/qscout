@@ -1,5 +1,6 @@
 import type { StudentProfile } from "./profile";
 import type { CatalogueAward } from "./catalogue-matching";
+import { scholarships as staticScholarships } from "./scholarships-data";
 
 export type SafeProfile = Partial<Pick<StudentProfile,
   "name" | "program" | "year" | "studyStage" | "academicStanding" |
@@ -8,6 +9,20 @@ export type SafeProfile = Partial<Pick<StudentProfile,
 >>;
 
 export type CatalogueAwardWithQScoutUrl = CatalogueAward & { qscoutUrl: string };
+
+const STATIC_AWARDS_URL = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
+
+// The 11 hand-curated static awards in chat-catalogue shape. Not embedded:
+// they are always included in the chat context.
+export const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholarship) => ({
+  id: scholarship.id,
+  section: scholarship.label,
+  title: scholarship.title,
+  details: `${scholarship.summary} ${scholarship.application} ${scholarship.requirements.join(" ")}`,
+  sourceUrl: scholarship.sourceUrl ?? STATIC_AWARDS_URL,
+  sourceLabel: scholarship.sourceLabel ?? "Queen's financial aid — featured funding routes",
+  applicationRequired: true,
+}));
 
 export function buildSafeProfileSubset(profile: StudentProfile): SafeProfile {
   const { name, program, year, studyStage, academicStanding, fundingAmount, opportunityTypes, interests, skills } = profile;
@@ -35,7 +50,16 @@ export function currentTimeOfDayForGreeting(now: Date = new Date()): { timeLabel
   return { timeLabel, greetingHint };
 }
 
-export function buildSystemPrompt(catalogue: CatalogueAwardWithQScoutUrl[], profile: SafeProfile): string {
+const RETRIEVED_HEADER = "Scholarships most relevant to this question (a subset of QScout's catalogue, not the full list):";
+const RETRIEVED_NOTE = `
+
+The scholarships below are only the best matches for this question, not the whole catalogue. If none of them fits, do not claim that no such award exists. Say you couldn't find a matching one here and suggest browsing the full list on the QScout scholarships page.`;
+
+export function buildSystemPrompt(
+  catalogue: CatalogueAwardWithQScoutUrl[],
+  profile: SafeProfile,
+  options: { retrieved?: boolean } = {}
+): string {
   const catalogueBlock = catalogue
     .map((award) => `- ${award.title} (${award.section})\n  QScout page: ${award.qscoutUrl}\n  Official source: ${award.sourceUrl}\n  Details: ${award.details}`)
     .join("\n\n");
@@ -74,8 +98,8 @@ Be concise. Answer in a short paragraph or two, not an exhaustive essay. When as
 
 When you discuss a specific award, cite it as a markdown link in the form [Award Title](QScout page URL) — always use that award's QScout page URL for the link, never the Official source URL. Do not use any other markdown formatting — no bold, no headings, no bullet lists, no asterisks or hash symbols. Write in plain prose paragraphs, with links in that one exact format only.
 
-QScout is not affiliated with, endorsed by, or operated by Queen's University, and your answers are guidance, not a final decision — this is shown to the student separately in the app already, so do not repeat it in your replies.${profileSection}
+QScout is not affiliated with, endorsed by, or operated by Queen's University, and your answers are guidance, not a final decision — this is shown to the student separately in the app already, so do not repeat it in your replies.${profileSection}${options.retrieved ? RETRIEVED_NOTE : ""}
 
-Published scholarship catalogue:
+${options.retrieved ? RETRIEVED_HEADER : "Published scholarship catalogue:"}
 ${catalogueBlock}`;
 }

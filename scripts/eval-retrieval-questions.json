@@ -1,0 +1,322 @@
+[
+  {
+    "category": "name",
+    "question": "tell me more about the Susan Anderson bursary for international students",
+    "expected": [
+      "named-undergraduate-admission-bursaries-susan-anderson-international-student-bursary"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "is there an award for people in the queens dance club?",
+    "expected": [
+      "open-to-all-students-dance-club-award"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "what is the minkler award",
+    "expected": [
+      "open-to-all-students-f-w-minkler-award"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "the stitt poetry prize, how do i apply",
+    "expected": [
+      "open-to-all-students-james-h-stitt-prize-in-poetry"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "ukraine solidarity scholarship",
+    "expected": [
+      "open-to-all-students-ontario-ukraine-solidarity-scholarship"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "whats the pathways to education thing",
+    "expected": [
+      "named-undergraduate-admission-bursaries-pathways-to-education-award"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "tell me about the crandall prize",
+    "expected": [
+      "school-of-business-students-dr-robert-crandall-prize"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "madge diversity bursary details",
+    "expected": [
+      "named-undergraduate-admission-bursaries-madge-diversity-bursary"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "clifford crawley composition scholarship",
+    "expected": [
+      "automatic-awards-clifford-crawley-music-composition-scholarship"
+    ]
+  },
+  {
+    "category": "name",
+    "question": "who gets the veterans memorial bursary",
+    "expected": [
+      "named-undergraduate-admission-bursaries-veterans-memorial-bursary"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "funding for indigenous students",
+    "expected": [
+      "named-undergraduate-admission-bursaries-ams-indigenous-student-award",
+      "faculty-of-education-students-indigenous-teacher-education-bursary",
+      "automatic-named-admission-awards-indigenous-admission-award",
+      "named-undergraduate-admission-bursaries-lindsay-dale-hudson-memorial-award"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "im a first gen student, any money for me?",
+    "expected": [
+      "named-undergraduate-admission-bursaries-queen-s-first-generation-bursary",
+      "automatic-named-admission-awards-betty-harrison-awards-for-first-generation-students",
+      "automatic-named-admission-awards-churchill-first-generation-awards"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "black student looking for scholarships",
+    "expected": [
+      "named-undergraduate-admission-bursaries-betty-harrison-awards-for-black-canadian-students",
+      "named-undergraduate-admission-bursaries-robert-sutherland-harry-jerome-entrance-award",
+      "arts-and-science-students-jesse-v-deslauriers-qubs-diversity-award"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "scholarships for racialized students",
+    "expected": [
+      "named-undergraduate-admission-bursaries-betty-harrison-awards-for-visible-minority-racialized-students",
+      "arts-and-science-students-jesse-v-deslauriers-qubs-diversity-award"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "im ukrainian and need financial help",
+    "expected": [
+      "open-to-all-students-ontario-ukraine-solidarity-scholarship"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "i have financial need and im starting first year",
+    "expected": [
+      "named-undergraduate-admission-bursaries-queen-s-access-award",
+      "named-undergraduate-admission-bursaries-bader-admission-award",
+      "named-undergraduate-admission-bursaries-pathways-to-education-award",
+      "named-undergraduate-admission-bursaries-madge-diversity-bursary",
+      "named-undergraduate-admission-bursaries-catherine-e-abbott-little-entrance-bursary"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "money for going on exchange abroad",
+    "expected": [
+      "engineering-and-applied-science-students-emil-nenniger-international-exchange-scholarship-in-chemical-engineering",
+      "arts-and-science-students-dean-s-special-award",
+      "faculty-of-education-students-upitis-international-study-award",
+      "faculty-of-education-students-bamji-international-practicum-placement-award",
+      "faculty-of-education-students-the-hajee-family-travel-fellowships-in-education",
+      "faculty-of-education-students-charles-martyn-elliott-and-kathleen-mead-elliott-award-for-travel-fellowships-in-education"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "im graduating and going to grad school, any awards",
+    "expected": [
+      "school-of-business-students-outreach-scholarship-for-higher-education",
+      "engineering-and-applied-science-students-michele-mainland-memorial-graduating-scholarship-in-chemical-engineering",
+      "engineering-and-applied-science-students-s-d-lash-scholarship"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "anything for athletes or athletic training?",
+    "expected": [
+      "faculty-specific-student-athletes",
+      "automatic-awards-stewart-langdon-memorial-award"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "i write poetry and compose music, are there prizes",
+    "expected": [
+      "open-to-all-students-james-h-stitt-prize-in-poetry",
+      "automatic-awards-clifford-crawley-music-composition-scholarship"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "funding for a practicum trip to africa",
+    "expected": [
+      "faculty-of-education-students-the-hajee-family-travel-fellowships-in-education"
+    ]
+  },
+  {
+    "category": "need",
+    "question": "first year student from china or hong kong with financial need",
+    "expected": [
+      "named-undergraduate-admission-bursaries-guang-hua-admission-bursary"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "scholarships for engineering physics students",
+    "expected": [
+      "engineering-and-applied-science-students-david-atherton-engineering-physics-award"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "I'm in mining engineering, anything for me?",
+    "expected": [
+      "engineering-and-applied-science-students-mining-engineering-scholarship"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "awards for smith business students",
+    "expected": [
+      "school-of-business-students-accenture-scholarship-in-the-smith-school-of-business"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "civil engineering awards",
+    "expected": [
+      "engineering-and-applied-science-students-mike-hamze-memorial-scholarship",
+      "engineering-and-applied-science-students-civil-engineering-85-award",
+      "engineering-and-applied-science-students-conetec-geotechnical-award",
+      "engineering-and-applied-science-students-s-d-lash-scholarship"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "i major in physics, what can i apply for",
+    "expected": [
+      "automatic-awards-george-and-maureen-ewan-memorial-award-in-physics",
+      "arts-and-science-students-walter-thumm-memorial-scholarship-in-physics"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "history honours scholarship",
+    "expected": [
+      "arts-and-science-students-michael-r-g-harris-memorial-scholarship-in-history"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "nursing student bursaries and scholarships",
+    "expected": [
+      "nursing-students-joyce-family-foundation-clinical-placement-bursary",
+      "nursing-students-northern-canada-nursing-study-award",
+      "nursing-students-dr-helen-k-mussallem-award",
+      "nursing-students-susan-nelles-scholarship",
+      "nursing-students-dorothy-riches-scholarship",
+      "faculty-specific-school-of-nursing"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "im a drama student, any awards?",
+    "expected": [
+      "arts-and-science-students-fred-euringer-award-in-drama"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "chemical engineering scholarships",
+    "expected": [
+      "engineering-and-applied-science-students-michele-mainland-memorial-graduating-scholarship-in-chemical-engineering",
+      "engineering-and-applied-science-students-emil-nenniger-international-exchange-scholarship-in-chemical-engineering"
+    ]
+  },
+  {
+    "category": "program",
+    "question": "awards for music students",
+    "expected": [
+      "arts-and-science-students-kenneth-g-murray-making-a-difference-through-music",
+      "automatic-awards-clifford-crawley-music-composition-scholarship"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "what would be an example of demonstrating financial need?",
+    "previous": "tell me about the Susan Anderson International Student Bursary",
+    "expected": [
+      "named-undergraduate-admission-bursaries-susan-anderson-international-student-bursary"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "do i have to reapply every year?",
+    "previous": "tell me about the Pathways to Education award",
+    "expected": [
+      "named-undergraduate-admission-bursaries-pathways-to-education-award"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "when is the deadline for that?",
+    "previous": "what's the Mining Engineering Scholarship",
+    "expected": [
+      "engineering-and-applied-science-students-mining-engineering-scholarship"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "is it renewable?",
+    "previous": "Betty Harrison award for Black Canadian students",
+    "expected": [
+      "named-undergraduate-admission-bursaries-betty-harrison-awards-for-black-canadian-students"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "how long should the personal statement be",
+    "previous": "tell me about the Ukraine solidarity scholarship",
+    "expected": [
+      "open-to-all-students-ontario-ukraine-solidarity-scholarship"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "do i need to be a member to get it",
+    "previous": "the Dance Club Award",
+    "expected": [
+      "open-to-all-students-dance-club-award"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "what's the selection based on?",
+    "previous": "Accenture Scholarship in the Smith School of Business",
+    "expected": [
+      "school-of-business-students-accenture-scholarship-in-the-smith-school-of-business"
+    ]
+  },
+  {
+    "category": "follow-up",
+    "question": "who do i send the letter to?",
+    "previous": "Mike Hamze Memorial Scholarship",
+    "expected": [
+      "engineering-and-applied-science-students-mike-hamze-memorial-scholarship"
+    ]
+  }
+]
