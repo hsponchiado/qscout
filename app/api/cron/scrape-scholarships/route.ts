@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "../../../lib/supabase-admin";
 import { scrapeAllSources, type TaggedAward } from "../../../lib/scholarship-scraper";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeDeactivationIds, type ExistingScholarshipRow } from "../../../lib/scholarship-sync";
+import { embedTexts, embeddingText, textHash } from "../../../lib/rag";
 
 function toScholarshipRow(award: TaggedAward) {
   return {
@@ -19,6 +21,54 @@ function toScholarshipRow(award: TaggedAward) {
     // on insert, and omitting it from the upsert payload means an existing
     // row's first_seen_at is left untouched on conflict.
   };
+}
+
+// Embeds active awards whose text changed since their last embedding (or that
+// have none). Never throws: an embedding failure must not fail the scrape.
+async function embedChangedRows(supabase: SupabaseClient): Promise<{ embedded: number; embedFailed: number }> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("[scrape-scholarships] GEMINI_API_KEY is not set; skipping embeddings");
+    return { embedded: 0, embedFailed: 0 };
+  }
+
+  const { data, error } = await supabase
+    .from("scholarships")
+    .select("id, section, title, details, audience, embedded_text_hash")
+    .eq("is_active", true);
+  if (error || !data) {
+    console.error("[scrape-scholarships] failed to read rows for embedding:", error);
+    return { embedded: 0, embedFailed: 0 };
+  }
+
+  const pending = data
+    .map((row) => {
+      const text = embeddingText(row as { title: string; section: string; audience: string | null; details: string });
+      return { id: row.id as string, text, hash: textHash(text), previousHash: row.embedded_text_hash as string | null };
+    })
+    .filter((row) => row.hash !== row.previousHash);
+  if (pending.length === 0) return { embedded: 0, embedFailed: 0 };
+
+  let vectors: number[][];
+  try {
+    vectors = await embedTexts(pending.map((row) => row.text), "RETRIEVAL_DOCUMENT", apiKey);
+  } catch (embedError) {
+    console.error("[scrape-scholarships] embedding failed:", embedError);
+    return { embedded: 0, embedFailed: pending.length };
+  }
+
+  let embedFailed = 0;
+  for (const [index, row] of pending.entries()) {
+    const { error: updateError } = await supabase
+      .from("scholarships")
+      .update({ embedding: JSON.stringify(vectors[index]), embedded_text_hash: row.hash })
+      .eq("id", row.id);
+    if (updateError) {
+      embedFailed++;
+      console.error(`[scrape-scholarships] failed to store embedding for ${row.id}:`, updateError);
+    }
+  }
+  return { embedded: pending.length - embedFailed, embedFailed };
 }
 
 export async function GET(request: Request) {
@@ -75,5 +125,6 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ upserted: rows.length, deactivated: deactivateIds.length, failedUrls });
+  const embedStats = await embedChangedRows(supabase);
+  return NextResponse.json({ upserted: rows.length, deactivated: deactivateIds.length, failedUrls, ...embedStats });
 }
