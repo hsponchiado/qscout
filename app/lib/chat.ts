@@ -1,5 +1,6 @@
 import type { StudentProfile } from "./profile";
 import type { CatalogueAward } from "./catalogue-matching";
+import { scholarships as staticScholarships } from "./scholarships-data";
 
 export type SafeProfile = Partial<Pick<StudentProfile,
   "name" | "program" | "year" | "studyStage" | "academicStanding" |
@@ -8,6 +9,20 @@ export type SafeProfile = Partial<Pick<StudentProfile,
 >>;
 
 export type CatalogueAwardWithQScoutUrl = CatalogueAward & { qscoutUrl: string };
+
+const STATIC_AWARDS_URL = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
+
+// The 11 hand-curated static awards in chat-catalogue shape. Not embedded:
+// they are always included in the chat context.
+export const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholarship) => ({
+  id: scholarship.id,
+  section: scholarship.label,
+  title: scholarship.title,
+  details: `${scholarship.summary} ${scholarship.application} ${scholarship.requirements.join(" ")}`,
+  sourceUrl: scholarship.sourceUrl ?? STATIC_AWARDS_URL,
+  sourceLabel: scholarship.sourceLabel ?? "Queen's financial aid — featured funding routes",
+  applicationRequired: true,
+}));
 
 export function buildSafeProfileSubset(profile: StudentProfile): SafeProfile {
   const { name, program, year, studyStage, academicStanding, fundingAmount, opportunityTypes, interests, skills } = profile;

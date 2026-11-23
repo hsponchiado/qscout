@@ -1,27 +1,15 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 import { getSiteUrl } from "../../lib/site-url";
-import { buildSystemPrompt, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../../lib/chat";
+import { buildSystemPrompt, staticCatalogueAwards, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../../lib/chat";
+import { matchAwardIds, pickRetrieved, retrievalQuery } from "../../lib/rag";
 import type { CatalogueAward } from "../../lib/catalogue-matching";
-import { scholarships as staticScholarships } from "../../lib/scholarships-data";
-
-const STATIC_AWARDS_URL = "https://www.queensu.ca/registrar/financial-aid/application-required/current-students/scholarships-awards";
 
 // Bounds per-request payload size/cost sent to Gemini. Independent of this route's
 // documented lack of app-level rate limiting (see CLAUDE.md) -- this caps a single
 // request's size, not the number of requests.
 const MAX_MESSAGES = 50;
 const MAX_MESSAGE_LENGTH = 2000;
-
-const staticCatalogueAwards: CatalogueAward[] = staticScholarships.map((scholarship) => ({
-  id: scholarship.id,
-  section: scholarship.label,
-  title: scholarship.title,
-  details: `${scholarship.summary} ${scholarship.application} ${scholarship.requirements.join(" ")}`,
-  sourceUrl: scholarship.sourceUrl ?? STATIC_AWARDS_URL,
-  sourceLabel: scholarship.sourceLabel ?? "Queen's financial aid — featured funding routes",
-  applicationRequired: true,
-}));
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 
@@ -62,7 +50,7 @@ export async function POST(request: Request) {
   }
 
   const siteUrl = getSiteUrl();
-  let catalogue: CatalogueAwardWithQScoutUrl[];
+  let liveAwards: CatalogueAwardWithQScoutUrl[];
   try {
     const catalogueResponse = await fetch(`${siteUrl}/api/scholarships`);
     if (!catalogueResponse.ok) {
@@ -70,21 +58,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
     }
     const catalogueData = await catalogueResponse.json();
-    const catalogueWithUrls: CatalogueAwardWithQScoutUrl[] = catalogueData.scholarships.map((award: CatalogueAward) => ({
+    liveAwards = catalogueData.scholarships.map((award: CatalogueAward) => ({
       ...award,
       qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=catalogue`,
     }));
-    const staticWithUrls: CatalogueAwardWithQScoutUrl[] = staticCatalogueAwards.map((award) => ({
-      ...award,
-      qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=static`,
-    }));
-    catalogue = [...catalogueWithUrls, ...staticWithUrls];
   } catch (fetchError) {
     console.error("[chat] Failed to fetch/parse /api/scholarships:", fetchError);
     return NextResponse.json({ error: "Could not load the scholarship catalogue." }, { status: 502 });
   }
+  const staticAwards: CatalogueAwardWithQScoutUrl[] = staticCatalogueAwards.map((award) => ({
+    ...award,
+    qscoutUrl: `${siteUrl}/scholarships?highlight=${encodeURIComponent(award.id)}&highlightKind=static`,
+  }));
 
-  const systemPrompt = buildSystemPrompt(catalogue, profile);
+  // RAG: only the most relevant live awards go to Gemini. Any failure (migration
+  // not applied, no embeddings yet, embedding API error) falls back to the full
+  // catalogue, so chat is never worse than before. CHAT_RETRIEVAL=full forces it.
+  let promptAwards = [...liveAwards, ...staticAwards];
+  if (process.env.CHAT_RETRIEVAL !== "full") {
+    try {
+      const matchedIds = await matchAwardIds(supabase, geminiApiKey, retrievalQuery(messages));
+      const retrieved = pickRetrieved(liveAwards, matchedIds);
+      if (retrieved.length === 0) throw new Error("no awards retrieved");
+      promptAwards = [...retrieved, ...staticAwards];
+    } catch (retrievalError) {
+      console.error("[chat] retrieval failed, using full catalogue:", retrievalError);
+    }
+  }
+
+  const systemPrompt = buildSystemPrompt(promptAwards, profile);
   const model = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
   const contents = messages.map((message) => ({
     role: message.role === "assistant" ? "model" : "user",

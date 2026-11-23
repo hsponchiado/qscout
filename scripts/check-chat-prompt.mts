@@ -1,3 +1,4 @@
+// Run with: npx tsx scripts/check-chat-prompt.mts
 import { buildSafeProfileSubset, buildSystemPrompt, currentTimeOfDayForGreeting, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../app/lib/chat.ts";
 import type { StudentProfile } from "../app/lib/profile.ts";
 
