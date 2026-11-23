@@ -55,9 +55,9 @@ Non-goals: hybrid keyword search, reranking, streaming, persisted chat history, 
 
 ### 5. Eval (`scripts/eval-retrieval.mts`, `scripts/eval-retrieval-questions.json`)
 
-- ~40 hand-written questions, each with `expected: string[]` of catalogue award ids. Categories: by award name, by need/situation, by program/faculty, follow-up pairs, off-topic (`expected: []`).
+- ~40 hand-written questions, each with `expected: string[]` of catalogue award ids. Categories: by award name, by need/situation, by program/faculty, follow-up pairs. Off-topic questions are left out: declining them is the system prompt's job, not retrieval's.
 - For each question: embed, call `match_scholarships` with k = 8, record the rank of the first expected id.
-- Reports recall@1, recall@5, recall@8, MRR (off-topic excluded), and average prompt tokens for RAG vs full context (Gemini `countTokens` on the system prompt built each way).
+- Reports recall@1, recall@5, recall@8, MRR, per-category hit counts, and average prompt tokens for RAG vs full context (Gemini `countTokens` on the system prompt built each way).
 - Needs live Supabase (service role) and `GEMINI_API_KEY`; run by hand, read-only. Results are recorded in this spec under "Results".
 
 ## Error handling summary
