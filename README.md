@@ -1,6 +1,6 @@
 # QScout
 
-A scholarship discovery and eligibility assistant built for Queen's University students. Live at [qscout.vercel.app](https://qscout.vercel.app).
+A scholarship discovery and eligibility assistant built for Queen's University students. Live at [qscout.vercel.app](https://qscout.sponch.dev).
 
 QScout is not affiliated with, endorsed by, or operated by Queen's University. Eligibility results are guidance only; the official scholarship description and the awarding office always decide.
 
