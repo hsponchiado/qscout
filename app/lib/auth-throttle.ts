@@ -7,6 +7,8 @@ import { getSupabaseAdminClient } from "./supabase-admin";
 export const OTP_EMAIL_LIMIT = 5;
 export const OTP_IP_LIMIT = 20;
 export const OTP_WINDOW_SECONDS = 3600;
+export const CHAT_USER_LIMIT = 30;
+export const CHAT_WINDOW_SECONDS = 3600;
 
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -29,12 +31,17 @@ export function resetIpThrottleIdentifier(ip: string) {
   return `email-reset-ip:${ip}`;
 }
 
+// Keyed by account id, not IP: chat is signed-in only, and many students share campus IPs.
+export function chatThrottleIdentifier(userId: string) {
+  return `chat:${userId}`;
+}
+
 export type ThrottleResult = { allowed: boolean; retryAfterSeconds: number };
 
 // Fails open (allowed: true) whenever the throttle check itself can't run -- Supabase
 // admin client not configured, or the RPC call errors. This is a secondary
 // defense-in-depth measure on top of Supabase's own per-identifier cooldown; a hiccup
-// in it should never block a legitimate signup/resend.
+// in it should never block a legitimate signup/resend or chat message.
 export async function checkThrottle(identifier: string, limit: number, windowSeconds: number): Promise<ThrottleResult> {
   const supabase = getSupabaseAdminClient();
   if (!supabase) return { allowed: true, retryAfterSeconds: 0 };
