@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 import { getSiteUrl } from "../../lib/site-url";
 import { buildSystemPrompt, staticCatalogueAwards, type CatalogueAwardWithQScoutUrl, type SafeProfile } from "../../lib/chat";
+import { CHAT_USER_LIMIT, CHAT_WINDOW_SECONDS, chatThrottleIdentifier, checkThrottle } from "../../lib/auth-throttle";
 import { matchAwardIds, pickRetrieved, retrievalQuery } from "../../lib/rag";
 import type { CatalogueAward } from "../../lib/catalogue-matching";
 
-// Bounds per-request payload size/cost sent to Gemini. Independent of this route's
-// documented lack of app-level rate limiting (see CLAUDE.md) -- this caps a single
-// request's size, not the number of requests.
+// Bounds per-request payload size/cost sent to Gemini. The number of requests is
+// capped separately, per account, by checkThrottle below.
 const MAX_MESSAGES = 50;
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -47,6 +47,16 @@ export async function POST(request: Request) {
   const latestMessage = messages[messages.length - 1];
   if (!latestMessage || latestMessage.role !== "user") {
     return NextResponse.json({ error: "No message to answer." }, { status: 400 });
+  }
+
+  // After validation, so a rejected request costs nothing; before any Gemini call.
+  const throttle = await checkThrottle(chatThrottleIdentifier(userData.user.id), CHAT_USER_LIMIT, CHAT_WINDOW_SECONDS);
+  if (!throttle.allowed) {
+    const minutes = Math.max(1, Math.ceil(throttle.retryAfterSeconds / 60));
+    return NextResponse.json(
+      { error: `You've reached the limit of ${CHAT_USER_LIMIT} messages an hour. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` },
+      { status: 429, headers: { "Retry-After": String(throttle.retryAfterSeconds) } }
+    );
   }
 
   const siteUrl = getSiteUrl();
