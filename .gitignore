@@ -1,6 +1,8 @@
 node_modules/
 .next/
-.env.local
+.env*
+!.env.example
+.vercel/
 .DS_Store
 tsconfig.tsbuildinfo
 .worktrees/
