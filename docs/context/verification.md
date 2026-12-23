@@ -11,7 +11,7 @@ git diff --check
 
 `npm run check` runs every `scripts/check-*.mts`. New files matching that name are picked up automatically, so they must work offline and without `.env.local`.
 
-`.github/workflows/ci.yml` runs lint, check and build on every pull request and every push to `main`, with no secrets. Vercel deploys separately: a red CI run does not stop a production deploy unless branch protection on `main` requires the `verify` check. Green CI does not replace the manual checks below.
+`.github/workflows/ci.yml` runs lint, check and build on every pull request and every push to `main`, with no secrets. Branch protection on `main` requires a pull request with a green `verify` check, for admins too. Vercel deploys `main` separately and does not wait for the CI run on `main` itself. Green CI does not replace the manual checks below.
 
 For UI or matching changes, also manually verify the relevant flows:
 
