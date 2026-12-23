@@ -1,4 +1,5 @@
 // Run with: npx tsx scripts/check-profile-nudge-email.mts (plain "node" can't resolve profile-nudge-email.ts's extensionless import of ./site-url)
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-secret-for-profile-nudge-email-checks";
 import { buildProfileNudgeEmail } from "../app/lib/profile-nudge-email.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 
