@@ -85,6 +85,22 @@ npm run dev
 - Do not commit generated build output, credentials, or user data.
 - Preserve unrelated user changes in a dirty worktree.
 
+## Shipping changes (CI/CD)
+
+`main` is live: every merge to it deploys to production through Vercel. Branch protection refuses direct pushes, including the owner's, so every change, even a README edit, goes through a pull request.
+
+1. Start from the latest `main`: `git switch main && git pull`, then `git switch -c <branch>`.
+2. Make the change and run the checks under Verification.
+3. Commit, push the branch and open a PR with `gh pr create`, when the user has asked for it.
+4. Wait for the `verify` check (`.github/workflows/ci.yml`: `npm ci`, lint, check, build; about 2 minutes). If it is red, read the first error with `gh run view <run-id> --log-failed`, fix it and push to the same branch.
+5. The user tests the Vercel preview linked in the PR. Green CI does not replace this.
+6. Merge only when the user says so, then confirm that CI on `main` and the production deploy succeeded.
+
+- Never turn off or bypass branch protection, or weaken a check, to get a change through.
+- CI has no secrets. Checks and the build must work without `.env.local`.
+- If `npm ci` fails only in CI with "Missing: ... from lock file", the local npm is older than CI's. Regenerate the lockfile with CI's npm version (shown in the run's `setup-node` step): `npx npm@<version> install --package-lock-only`.
+- `supabase/schema.sql` is not part of the pipeline. Its changes are still applied by hand.
+
 ## Verification
 
 Before handing off: `npm run build`, `npm run lint`, `npm run check`, `git diff --check`. Then run the area-specific scripts and manual checks in `docs/context/verification.md`. Do not claim a feature works solely because TypeScript compiles — test the user-visible state transition.
