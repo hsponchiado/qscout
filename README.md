@@ -1,5 +1,7 @@
 # QScout
 
+[![CI](https://github.com/hsponchiado/qscout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hsponchiado/qscout/actions/workflows/ci.yml)
+
 A scholarship discovery and eligibility assistant built for Queen's University students. Live at [qscout.sponch.dev](https://qscout.sponch.dev).
 
 QScout is not affiliated with, endorsed by, or operated by Queen's University. Eligibility results are guidance only; the official scholarship description and the awarding office always decide.
@@ -11,7 +13,7 @@ QScout is not affiliated with, endorsed by, or operated by Queen's University. E
 - **Eligibility checks**: asks award-specific questions only when the profile can't answer them, and shows the published wording that caused each question.
 - **Saved awards and tracker**: save awards, follow them on a deadline timeline, track application stages, export deadlines to your calendar, and get one email reminder about 7 days before a deadline.
 - **Compare**: compare up to three awards side by side.
-- **Chat assistant**: for signed-in students, answers questions grounded in the live catalogue (Gemini with retrieval over pgvector embeddings).
+- **Chat assistant**: for signed-in students, answers questions grounded in the live catalogue (Gemini with retrieval over pgvector embeddings). Limited to 30 messages an hour per account.
 
 ## Stack
 
@@ -51,18 +53,21 @@ Run `supabase/schema.sql` in your Supabase project's SQL editor. Schema changes 
 | `/api/cron/deadline-reminders` | Daily 13:00 | Sends deadline reminder emails |
 | `/api/cron/profile-nudges` | Mondays 13:00 | Sends the weekly quick-wins email |
 
-## Checks
+## Checks and CI/CD
 
 ```bash
-npm run build
 npm run lint
+npm run check
+npm run build
 ```
 
-Matching, parsing and helper logic is covered by self-check scripts in `scripts/`, for example:
+`npm run check` runs every `scripts/check-*.mts` self-check, covering matching, parsing, auth guards, emails and other helper logic. They run offline and need no `.env.local`. To run one on its own:
 
 ```bash
 npx tsx scripts/check-eligibility-model.mts
 ```
+
+GitHub Actions runs the same three commands on every pull request and every push to `main` ([`ci.yml`](.github/workflows/ci.yml)). `main` is protected: changes need a pull request with a passing run. Vercel builds a preview for each pull request and deploys `main` to production.
 
 [`docs/context/verification.md`](docs/context/verification.md) says which script and which manual checks go with each area.
 
