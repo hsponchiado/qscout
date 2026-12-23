@@ -1,4 +1,5 @@
 // Run with: npx tsx scripts/check-reminder-email.mts (plain "node" can't resolve reminder-email.ts's extensionless import of ./site-url)
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-secret-for-reminder-email-checks";
 import { buildReminderEmail, type ReminderEmailInput } from "../app/lib/reminder-email.ts";
 import type { CatalogueAward } from "../app/lib/catalogue-matching.ts";
 

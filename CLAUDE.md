@@ -87,4 +87,4 @@ npm run dev
 
 ## Verification
 
-Before handing off: `npm run build`, `npm run lint`, `git diff --check`. Then run the area-specific scripts and manual checks in `docs/context/verification.md`. Do not claim a feature works solely because TypeScript compiles — test the user-visible state transition.
+Before handing off: `npm run build`, `npm run lint`, `npm run check`, `git diff --check`. Then run the area-specific scripts and manual checks in `docs/context/verification.md`. Do not claim a feature works solely because TypeScript compiles — test the user-visible state transition.
